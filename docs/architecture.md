@@ -19,11 +19,41 @@ flowchart TD
 
 | Component | Responsibility | Must not |
 | --- | --- | --- |
-| Core library | ICD model, numbering, validation, versioning | Depend on the UI, the host or a message broker |
+| Core library | ICD model, numbering, validation, versioning, content of `icd.json` | Access files or processes, or depend on the UI, the host or a message broker |
 | Proto reader | Convert a `FileDescriptorSet` from `buf` into the ICD model | Parse `.proto` text itself |
 | Proto writer | Write deterministic `.proto` text | Change a file whose model did not change |
 | Host | Serve the UI and API, start external tools | Listen on any address other than loopback |
 | Web UI | Edit and display the model | Access files directly |
+
+## Inside the host
+
+An endpoint only translates between HTTP and the application. Dependencies point downwards, and to the core library.
+
+```mermaid
+flowchart TD
+    Endpoints --> Session[ProjectSession<br>the open project]
+    Endpoints --> Catalog[ProjectCatalog<br>projects on this computer]
+    Session --> Store[ProjectStore<br>load, save, publish]
+    Catalog --> Store
+    Session --> Export[ExportStore]
+    Store --> Transaction[FileTransaction]
+    Export --> Transaction
+    Store --> Compiler[IProtoCompiler<br>buf]
+    Session --> Git[IGitStatusReader<br>Git]
+    Catalog --> Git
+```
+
+- Operations that use the files of the open project run one at a time. `ProjectSession` ensures this.
+- An operation that can fail for a reason that the user can solve returns an `Outcome`. It contains the value, or the issues to show. An exception means a problem of the computer, such as a full disk, or a defect.
+- The external programs are behind interfaces, so tests can replace them. Files are not: tests use temporary folders.
+
+## Inside the web UI
+
+- `api/` calls the server, and mirrors its types.
+- `model/` contains functions without React for the draft, its field types and its issues.
+- `components/` contains the screens. `Editor` connects the parts of its screen. `useDraft` holds the edited draft and its history, and `useSaving` handles saving and conflicts.
+
+The server completes and checks the draft after each edit. The UI repeats a server rule only where it must act before the server answers, such as for the name of a new module and the zero value of a renamed enum.
 
 ## Saving a project
 
