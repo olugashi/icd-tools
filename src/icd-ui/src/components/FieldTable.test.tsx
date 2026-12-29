@@ -23,7 +23,7 @@ function setup(fields: Field[]) {
     result.fields = message.fields;
     return (
       <FieldTable
-        message={message} path="modules/1/messages/0" module="nav" types={createTypeNames(draft)}
+        message={message} path="modules/1/messages/0" module="nav" types={createTypeNames(draft, 'nav')}
         edit={(change) => setDraft(change)}
         issues={[{ code: 'name.required', location: 'modules/1/messages/0/fields/1/name', parameters: [] }]}
       />
@@ -77,7 +77,7 @@ describe('FieldTable', () => {
     const result = setup(fieldsNamed('a'));
     await userEvent.click(screen.getByLabelText('Type, row 1'));
     await userEvent.click(screen.getByRole('button', { name: 'common' }));
-    await userEvent.click(screen.getByText('Position'));
+    await userEvent.click(screen.getByText('common::Position'));
 
     expect(result.fields[0]!.type).toBe('common.v1.Position');
   });
@@ -89,7 +89,7 @@ describe('FieldTable', () => {
     await userEvent.type(cell, 'common pos{ArrowDown}{Enter}');
 
     expect(result.fields[0]!.type).toBe('common.v1.Position');
-    expect(cell).toHaveProperty('value', 'Position');
+    expect(cell).toHaveProperty('value', 'common::Position');
   });
 
   it('does not accept text as a minimum', async () => {

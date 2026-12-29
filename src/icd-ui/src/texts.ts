@@ -3,6 +3,10 @@ import type { Issue } from './api/types';
 const texts = {
   // General
   'app.name': 'icd-tools',
+  'theme.label': 'Colours',
+  'theme.system': 'System colours',
+  'theme.light': 'Light',
+  'theme.dark': 'Dark',
   'action.cancel': 'Cancel',
   'action.close': 'Close',
   'action.delete': 'Delete',

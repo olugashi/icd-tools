@@ -176,7 +176,7 @@ export function TypeInput({ value, label, types, module, invalid, describedBy, d
                   className={option.type === value ? 'type-option current' : 'type-option'}
                   onClick={() => pick(option)}
                 >
-                  <code>{option.name}</code>
+                  <code>{types.label(option.type)}</code>
                   <span className="hint">{option.kind === 'standard' ? t(`types.${option.type}` as TextKey) : t(`types.kind.${option.kind}`)}</span>
                 </div>
               </div>

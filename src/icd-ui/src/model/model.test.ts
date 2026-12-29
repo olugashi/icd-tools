@@ -69,7 +69,7 @@ describe('draft', () => {
 });
 
 describe('field types', () => {
-  const types = createTypeNames(draft);
+  const types = createTypeNames(draft, 'nav');
 
   it('understands names, common words and different case', () => {
     expect(['Point', 'point', 'text', 'Integer', 'int32', 'common.v1.Point.Kind'].map(types.resolve)).toEqual([
@@ -78,10 +78,31 @@ describe('field types', () => {
     expect(types.resolve('Missing')).toBe('Missing');
   });
 
-  it('shows the full name when two types have the same short name', () => {
+  it('states the module of a type from another module', () => {
+    expect(['common.v1.Point', 'common.v1.Point.Kind', 'nav.v1.Report', 'double'].map(types.label)).toEqual([
+      'common::Point', 'common::Point.Kind', 'Report', 'double',
+    ]);
+    expect(['common::Point', 'COMMON::point.kind', 'nav::Report'].map(types.resolve)).toEqual([
+      'common.v1.Point', 'common.v1.Point.Kind', 'nav.v1.Report',
+    ]);
+    expect(filterTypes(types.options, 'common::poi', null).map((option) => option.type)).toContain('common.v1.Point');
+  });
+
+  it('never guesses between two modules, and prefers the module that is being edited', () => {
     const two = { ...draft, modules: [...draft.modules, { ...newModule('other'), messages: [newMessage('Point')] }] };
-    expect(createTypeNames(two).label('common.v1.Point')).toBe('common.v1.Point');
-    expect(createTypeNames(two).label('nav.v1.Report')).toBe('Report');
+    expect(createTypeNames(two, 'nav').resolve('Point')).toBe('Point');
+    expect(createTypeNames(two, 'nav').resolve('other::Point')).toBe('other.v1.Point');
+    expect(createTypeNames(two, 'other').resolve('Point')).toBe('other.v1.Point');
+  });
+
+  it('reads every name that it shows as the same type', () => {
+    const odd = { ...draft, modules: [...draft.modules, { ...newModule('odd'), messages: ['Timestamp', 'string', 'Point', 'point'].map(newMessage) }] };
+    for (const module of ['common', 'nav', 'odd']) {
+      const names = createTypeNames(odd, module);
+      for (const { type } of names.options) {
+        expect(names.resolve(names.label(type))).toBe(type);
+      }
+    }
   });
 
   it('offers standard types and the types of every module, and searches both', () => {

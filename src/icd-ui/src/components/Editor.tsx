@@ -5,6 +5,7 @@ import {
   allTypes, findUsages, fullName, getAt, newEnum, newMessage, newModule, type Path, removeAt, updateAt,
 } from '../model/draft';
 import { createTypeNames } from '../model/fieldTypes';
+import { ThemeSelect } from './ThemeSelect';
 import { t } from '../texts';
 import { ChangeList, ChangesPanel } from './ChangesPanel';
 import { Dialog, Problems, toIssues } from './common';
@@ -45,10 +46,11 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
 
   // Most edits do not change the list of types. Keep it, so that the rows of the table are not drawn again.
   const typeKey = JSON.stringify(allTypes(draft).map((type) => [type.module.name, type.module.package, type.name, type.kind]));
-  const types = useMemo(() => createTypeNames(draft), [typeKey]);
   const selected = selection ? getAt<Module | Message | Enum>(draft, selection) : undefined;
   const modulePath = selection.split('/').slice(0, 2).join('/');
   const module = selection ? getAt<Module>(draft, modulePath) : undefined;
+  const moduleName = module?.name ?? '';
+  const types = useMemo(() => createTypeNames(draft, moduleName), [typeKey, moduleName]);
   const hasErrors = check.errors.length > 0;
 
   const run = useCallback(
@@ -187,6 +189,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
         <button type="button" onClick={() => (dirty ? setDialog('close') : void close())}>
           {t('editor.close')}
         </button>
+        <ThemeSelect />
       </header>
       <Problems issues={model.problems} />
       <div className="columns">

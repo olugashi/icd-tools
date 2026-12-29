@@ -6,7 +6,7 @@
 
 ## Layout
 
-- **Top bar:** project, branch, published version, unsaved changes, undo, redo, save and close.
+- **Top bar:** project, branch, published version, unsaved changes, undo, redo, save, close and colours.
 - **Start side:** tree of modules, messages and enums, with search. Each module and message can add a child.
 - **Centre:** the selected module, message or enum.
 - **End side:** tabs for the preview, problems and changes.
@@ -32,6 +32,8 @@ Columns: number, name, type, repetition, unit, minimum, maximum and description.
 The user decides where a type comes from. A click in the type cell, or F4, opens a list with one group for the **standard types** and one group for **each module**, such as `common`. The buttons above the list show one source only.
 
 Typing searches names, modules and packages: `common pos` finds `Position` in `common`. Up and Down move in the list, and Enter chooses. A type from another module adds the import to the file.
+
+A type of the open module is shown by its name. A type of another module also states the module: `common::Position`. The same text can be typed or pasted. This form exists only in the editor; the `.proto` file contains `common.v1.Position`.
 
 Common words such as `text` or `integer` are accepted. A name that exists in two modules is never guessed: the cell shows an error until the user chooses one.
 

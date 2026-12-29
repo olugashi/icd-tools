@@ -18,6 +18,7 @@ All text is in English and is kept in one file, `src/icd-ui/src/texts.ts`.
 
 - Everything works with only a keyboard, and the focus is always visible.
 - Text contrast is at least 4.5:1.
+- The contrast rule holds in both light and dark colours.
 - Colour is never the only sign of a state.
 
 ## Example of an error

@@ -51,6 +51,7 @@ The user adds, changes, reorders and deletes fields in a table, without writing 
 
 - Name, type, repetition, unit, range and description can be edited.
 - The user chooses a standard type, or searches the types of any module, such as `common`. The tool never guesses between two types with the same name.
+- A type from another module is shown with its module, such as `common::Position`.
 - Rows can be pasted from a spreadsheet.
 - An error appears next to the field that caused it.
 
@@ -61,6 +62,10 @@ The user sees the resulting `.proto` text of the open module. It is read only.
 ### ICD-013: Find usages
 
 The user sees every message that uses a type before changing or deleting it.
+
+### ICD-014: Light and dark colours
+
+The user chooses light colours, dark colours, or the setting of the operating system. The browser remembers the choice.
 
 ## Milestone 3: Compare
 

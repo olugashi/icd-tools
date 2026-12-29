@@ -41,7 +41,7 @@ export interface TypeOption {
 
 /** Finds the types that contain every word of the search, in their name, module or package. */
 export function filterTypes(options: TypeOption[], search: string, source: string | null): TypeOption[] {
-  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = search.toLowerCase().split(/\s+|::/).filter(Boolean);
   const alias = aliases[search.trim().toLowerCase()];
   return options.filter(
     (option) =>
@@ -50,45 +50,65 @@ export function filterTypes(options: TypeOption[], search: string, source: strin
   );
 }
 
-/** Shows types by their last name, unless two types share it. */
-export function createTypeNames(draft: Draft): TypeNames {
-  const types = allTypes(draft);
-  const full = [...types.map((type) => type.name), ...wellKnownTypes];
-  const short = (name: string) => name.slice(name.lastIndexOf('.') + 1);
-  const count = new Map<string, number>();
-  for (const name of [...full, ...scalarTypes]) {
-    const key = short(name).toLowerCase();
-    count.set(key, (count.get(key) ?? 0) + 1);
+/** Finds the first type for each text. A text that means more than one type is left out. */
+function uniqueTexts(entries: [text: string, type: string][]): Map<string, string> {
+  const result = new Map<string, string>();
+  const ambiguous = new Set<string>();
+  for (const [text, type] of entries) {
+    if ((result.get(text) ?? type) !== type) {
+      ambiguous.add(text);
+    }
+    result.set(text, type);
   }
+  ambiguous.forEach((text) => result.delete(text));
+  return result;
+}
 
-  const label = (type: string) =>
-    full.includes(type) && count.get(short(type).toLowerCase()) === 1 ? short(type) : type;
-  const byText = new Map<string, string>();
-  for (const [alias, type] of Object.entries(aliases)) {
-    byText.set(alias, type);
+/**
+ * Creates the names that the user sees while editing a module. A type of that module has its own name, such as
+ * `Position`. A type of another module also states the module, such as `common::Position`.
+ */
+export function createTypeNames(draft: Draft, module: string): TypeNames {
+  const types = allTypes(draft).map((type) => ({
+    full: type.name,
+    name: type.name.slice(type.module.package.length + 1),
+    source: type.module.name,
+  }));
+  const standard = [...scalarTypes, ...wellKnownTypes];
+  const short = (name: string) => name.slice(name.lastIndexOf('.') + 1);
+  const standardNames = new Set(standard.map(short));
+
+  const labels = new Map<string, string>(standard.map((type) => [type, short(type)]));
+  for (const { full, name, source } of types) {
+    labels.set(full, source === module && !standardNames.has(name) ? name : `${source}::${name}`);
   }
-  for (const name of full) {
-    byText.set(name.toLowerCase(), name);
-    byText.set(label(name).toLowerCase(), name);
-  }
-  for (const type of scalarTypes) {
-    byText.set(type, type);
-  }
+  const label = (type: string) => labels.get(type) ?? type;
+
+  // The first list that knows a text decides. Text in another case, or without the module, comes last.
+  const own = types.filter((type) => type.source === module);
+  const exact = [...labels].flatMap(([type, text]): [string, string][] => [[type, type], [text, type]]);
+  const known = [
+    uniqueTexts(exact),
+    uniqueTexts([
+      ...exact.map(([text, type]): [string, string] => [text.toLowerCase(), type]),
+      ...types.map(({ full, name, source }): [string, string] => [`${source}::${name}`.toLowerCase(), full]),
+    ]),
+    uniqueTexts(Object.entries(aliases)),
+    uniqueTexts(own.map(({ full, name }) => [short(name).toLowerCase(), full])),
+    uniqueTexts(types.flatMap(({ full, name }): [string, string][] => [[name.toLowerCase(), full], [short(name).toLowerCase(), full]])),
+  ];
 
   return {
     label,
     resolve: (text) => {
       const trimmed = text.trim();
-      // Two names can differ only in upper and lower case.
-      return full.includes(trimmed) ? trimmed : (byText.get(trimmed.toLowerCase()) ?? trimmed);
+      return known[0]!.get(trimmed) ?? known.slice(1).map((texts) => texts.get(trimmed.toLowerCase())).find(Boolean) ?? trimmed;
     },
     options: [
-      ...[...scalarTypes, ...wellKnownTypes].map((type) => ({ type, name: short(type), source: '', kind: 'standard' as const })),
-      ...draft.modules.flatMap((module) =>
-        types
-          .filter((type) => type.module === module)
-          .map((type) => ({ type: type.name, name: type.name.slice(module.package.length + 1), source: module.name, kind: type.kind })),
-      ),
+      ...standard.map((type) => ({ type, name: short(type), source: '', kind: 'standard' as const })),
+      ...allTypes(draft).map((type, index) => ({
+        type: type.name, name: types[index]!.name, source: types[index]!.source, kind: type.kind,
+      })),
     ],
   };
 }

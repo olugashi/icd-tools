@@ -3,6 +3,7 @@ import { ApiError, api } from '../api/client';
 import type { AppState, GitStatus, Issue, Project, ProjectSummary } from '../api/types';
 import { issueText, t } from '../texts';
 import { Dialog, Problems, toIssues } from './common';
+import { ThemeSelect } from './ThemeSelect';
 import { FolderDialog } from './FolderDialog';
 
 export function gitText(git: GitStatus): string {
@@ -72,8 +73,11 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
   return (
     <main className="projects">
       <header className="page-header">
-        <p className="product">{t('app.name')}</p>
-        <h1>{t('projects.title')}</h1>
+        <div>
+          <p className="product">{t('app.name')}</p>
+          <h1>{t('projects.title')}</h1>
+        </div>
+        <ThemeSelect />
       </header>
       <Problems issues={[...missing, ...problems]} />
       {state && !state.root && (
