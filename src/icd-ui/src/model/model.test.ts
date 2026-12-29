@@ -96,7 +96,7 @@ describe('field types', () => {
   });
 
   it('reads every name that it shows as the same type', () => {
-    const odd = { ...draft, modules: [...draft.modules, { ...newModule('odd'), messages: ['Timestamp', 'string', 'Point', 'point'].map(newMessage) }] };
+    const odd = { ...draft, modules: [...draft.modules, { ...newModule('odd'), messages: ['Timestamp', 'string', 'Point', 'point'].map((name) => newMessage(name)) }] };
     for (const module of ['common', 'nav', 'odd']) {
       const names = createTypeNames(odd, module);
       for (const { type } of names.options) {

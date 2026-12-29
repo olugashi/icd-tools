@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { Draft, Enum, Message } from '../api/types';
-import type { Path } from '../model/draft';
+import type { Path, TypeInfo } from '../model/draft';
 import { t } from '../texts';
+
+/** What the user can add to a module or a message. */
+export type NewItem = 'messages' | 'structures' | 'enums';
 
 interface ModuleTreeProps {
   draft: Draft;
@@ -11,7 +14,7 @@ interface ModuleTreeProps {
   unlisted: string[];
   canInclude: boolean;
   onSelect: (path: Path) => void;
-  onAdd: (parent: Path, kind: 'messages' | 'enums') => void;
+  onAdd: (parent: Path, kind: NewItem) => void;
   onAddModule: () => void;
   onInclude: (path: string) => void;
 }
@@ -29,15 +32,16 @@ export function ModuleTree(props: ModuleTreeProps) {
     message.messages.some(matches) ||
     message.enums.some(matchesEnum);
 
-  const node = (path: Path, name: string, kind: string) => (
+  const node = (path: Path, name: string, kind: 'module' | TypeInfo['kind']) => (
     <button
       type="button"
       className={`node ${kind}`}
       aria-current={selection === path || undefined}
+      title={kind === 'module' ? undefined : t(`types.kind.${kind}`)}
       onClick={() => onSelect(path)}
     >
       <span className="kind" aria-hidden="true">
-        {kind === 'module' ? '▪' : kind === 'enum' ? 'E' : 'M'}
+        {{ module: '▪', message: 'M', structure: 'S', enum: 'E' }[kind]}
       </span>
       {name || '—'}
       {problems.has(path) && <span className="dot" role="img" aria-label={t('panel.problems')} />}
@@ -47,8 +51,14 @@ export function ModuleTree(props: ModuleTreeProps) {
   const adders = (path: Path) =>
     selection === path && (
       <div className="adders">
-        <button type="button" className="link" onClick={() => onAdd(path, 'messages')}>
-          {t('tree.add_message')}
+        {/* Something inside a message is a part of it, so it is not sent on its own. */}
+        {!path.includes('/messages/') && (
+          <button type="button" className="link" onClick={() => onAdd(path, 'messages')}>
+            {t('tree.add_message')}
+          </button>
+        )}
+        <button type="button" className="link" onClick={() => onAdd(path, 'structures')}>
+          {t('tree.add_structure')}
         </button>
         <button type="button" className="link" onClick={() => onAdd(path, 'enums')}>
           {t('tree.add_enum')}
@@ -62,7 +72,7 @@ export function ModuleTree(props: ModuleTreeProps) {
         (message, index) =>
           (all || matches(message)) && (
             <li key={index}>
-              {node(`${path}/messages/${index}`, message.name, 'message')}
+              {node(`${path}/messages/${index}`, message.name, message.info ? 'message' : 'structure')}
               {adders(`${path}/messages/${index}`)}
               {children(`${path}/messages/${index}`, message.messages, message.enums, all)}
             </li>

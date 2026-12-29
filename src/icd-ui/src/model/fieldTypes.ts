@@ -36,7 +36,7 @@ export interface TypeOption {
   name: string;
   /** The name of the module, or an empty text for a standard type. */
   source: string;
-  kind: 'standard' | 'message' | 'enum';
+  kind: 'standard' | 'message' | 'structure' | 'enum';
 }
 
 /** Finds the types that contain every word of the search, in their name, module or package. */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiError, api } from '../api/client';
 import type { Change, Draft, Enum, Issue, Message, Module, Project } from '../api/types';
 import {
-  allTypes, findUsages, fullName, getAt, newEnum, newMessage, newModule, type Path, removeAt, updateAt,
+  allTypes, emptyInfo, findUsages, fullName, getAt, newEnum, newMessage, newModule, type Path, removeAt, updateAt,
 } from '../model/draft';
 import { createTypeNames } from '../model/fieldTypes';
 import { ThemeSelect } from './ThemeSelect';
@@ -12,7 +12,7 @@ import { Dialog, Problems, toIssues } from './common';
 import { EnumEditor } from './EnumEditor';
 import { MessageEditor } from './MessageEditor';
 import { ModuleEditor } from './ModuleEditor';
-import { ModuleTree } from './ModuleTree';
+import { ModuleTree, type NewItem } from './ModuleTree';
 import { ProblemsPanel } from './ProblemsPanel';
 import { useDraft } from './useDraft';
 
@@ -143,12 +143,16 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
     onClose();
   };
 
-  const add = (parent: Path, kind: 'messages' | 'enums') => {
+  const add = (parent: Path, kind: NewItem) => {
+    const list = kind === 'enums' ? 'enums' : 'messages';
     const container = getAt<Module | Message>(draft, parent)!;
     const used = [...container.messages, ...container.enums].map((item) => item.name);
-    const item = kind === 'messages' ? newMessage(freeName('NewMessage', used)) : newEnum(freeName('NewEnum', used));
-    edit((current) => updateAt<unknown[]>(current, `${parent}/${kind}`, (list) => [...list, item]));
-    setSelection(`${parent}/${kind}/${container[kind].length}`);
+    const item =
+      kind === 'enums' ? newEnum(freeName('NewEnum', used))
+      : kind === 'messages' ? newMessage(freeName('NewMessage', used), emptyInfo)
+      : newMessage(freeName('NewStructure', used));
+    edit((current) => updateAt<unknown[]>(current, `${parent}/${list}`, (items) => [...items, item]));
+    setSelection(`${parent}/${list}/${container[list].length}`);
   };
 
   const remove = (path: Path) => {

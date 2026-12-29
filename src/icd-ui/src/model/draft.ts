@@ -1,4 +1,4 @@
-import type { Draft, Enum, Field, Message, Module } from '../api/types';
+import type { Draft, Enum, Field, Message, MessageInfo, Module } from '../api/types';
 
 /** A location in the draft, such as `modules/0/messages/1`. The server uses the same form for issues. */
 export type Path = string;
@@ -56,7 +56,7 @@ export function fullName(draft: Draft, path: Path): string {
 export interface TypeInfo {
   name: string;
   path: Path;
-  kind: 'message' | 'enum';
+  kind: 'message' | 'structure' | 'enum';
   module: Module;
 }
 
@@ -67,7 +67,7 @@ export function allTypes(draft: Draft): TypeInfo[] {
     messages.forEach((message, index) => {
       const name = `${scope}.${message.name}`;
       const here = `${path}/messages/${index}`;
-      result.push({ name, path: here, kind: 'message', module });
+      result.push({ name, path: here, kind: message.info ? 'message' : 'structure', module });
       visit(name, here, module, message.messages, message.enums);
     });
     enums.forEach((item, index) =>
@@ -132,7 +132,7 @@ export interface Usage {
 /** The fields outside a type or module that use it. */
 export function findUsages(draft: Draft, name: string): Usage[] {
   return allTypes(draft)
-    .filter((type) => type.kind === 'message' && !isInside(type.name, name))
+    .filter((type) => type.kind !== 'enum' && !isInside(type.name, name))
     .flatMap((type) =>
       (getAt<Message>(draft, type.path)?.fields ?? [])
         .filter((field) => isInside(field.type, name))
@@ -155,11 +155,14 @@ export const newField = (values: Partial<Field> = {}): Field => ({
   ...values,
 });
 
-export const newMessage = (name: string): Message => ({
+export const emptyInfo: MessageInfo = { source: '', target: '', rateHz: null, exchange: '', routingKey: '' };
+
+/** Creates a structure. A message that is sent also has `info`. */
+export const newMessage = (name: string, info: MessageInfo | null = null): Message => ({
   name,
   comment: '',
   deprecated: false,
-  info: { source: '', target: '', rateHz: null, exchange: '', routingKey: '' },
+  info,
   fields: [],
   groups: [],
   messages: [],

@@ -14,7 +14,8 @@ message FieldInfo {
   optional double max = 3;
 }
 
-// ICD metadata of a message.
+// ICD metadata of a message that is sent on its own. A message without this option is a structure:
+// it is only a part of other messages.
 message MessageInfo {
   // Component that sends the message.
   string source = 1;

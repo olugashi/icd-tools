@@ -68,7 +68,7 @@ public static class ProtoWriter
         var result = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var message in AllMessages(module.Messages))
         {
-            if (message.Info != new MessageInfo())
+            if (message.Info is not null)
             {
                 result.Add(OptionsImport);
             }
@@ -99,13 +99,17 @@ public static class ProtoWriter
     {
         output.Comment(message.Comment);
         output.Open($"message {message.Name}");
-        var options = message.Deprecated || message.Info != new MessageInfo();
+        var options = message.Deprecated || message.Info is not null;
         if (message.Deprecated)
         {
             output.Line("option deprecated = true;");
         }
 
-        WriteInfo(output, message.Info);
+        if (message.Info is { } info)
+        {
+            WriteInfo(output, info);
+        }
+
         output.Separate(options);
         output.Separate(WriteReserved(output, message.Reserved, MaxFieldNumber));
 
@@ -147,8 +151,10 @@ public static class ProtoWriter
 
     private static void WriteInfo(Output output, MessageInfo info)
     {
+        // The option itself marks a message that is sent, so it is written even if it is empty.
         if (info == new MessageInfo())
         {
+            output.Line("option (icd.v1.message) = {};");
             return;
         }
 

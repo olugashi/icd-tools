@@ -67,6 +67,15 @@ The user sees every message that uses a type before changing or deleting it.
 
 The user chooses light colours, dark colours, or the setting of the operating system. The browser remembers the choice.
 
+### ICD-015: Separate messages from structures
+
+The user states whether an item is a message, which is sent on its own, or a structure, which is only a part of other messages.
+
+- The tree and the type list show the kind.
+- A message has a sender, a receiver, a rate and an address. A structure does not.
+- A warning appears if a message has no sender, receiver or address.
+- The kind is stored in the `.proto` file, so that other tools can use it.
+
 ## Milestone 3: Compare
 
 ### ICD-020: Protect published numbers

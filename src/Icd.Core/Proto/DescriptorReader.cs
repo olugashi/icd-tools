@@ -137,7 +137,7 @@ public static class DescriptorReader
                 Name = source.String(1),
                 Comment = Comment(path),
                 Deprecated = options.Bool(3),
-                Info = ReadInfo(options.Message(IcdOption), path),
+                Info = options.Has(IcdOption) ? ReadInfo(options.Message(IcdOption), path) : null,
                 Fields = fields,
                 Groups = [.. groups.Select((g, i) => (Name: g.String(1), Path: $"{path},8,{i}"))
                     .Where(g => fields.Any(f => f.Group == g.Name))

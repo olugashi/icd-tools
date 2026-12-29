@@ -11,6 +11,10 @@
 - **Centre:** the selected module, message or enum.
 - **End side:** tabs for the preview, problems and changes.
 
+## Messages and structures
+
+**Add message** creates something that is sent. **Add structure** creates a part of other messages, such as a header. The tree marks them with **M** and **S**, and the **Kind** list changes one into the other. Only a message shows who sends and receives it, its rate and its address. Inside a message, only structures and enums can be added.
+
 ## Field table
 
 Columns: number, name, type, repetition, unit, minimum, maximum and description. The number cannot be edited.

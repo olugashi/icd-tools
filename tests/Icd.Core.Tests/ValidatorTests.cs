@@ -20,6 +20,25 @@ public sealed class ValidatorTests
         Assert.Empty(result.Warnings);
     }
 
+    public static IEnumerable<object?[]> Sending() =>
+    [
+        [null, 0],
+        [new MessageInfo(), 1],
+        [new MessageInfo { Source = "s", Target = "t" }, 1],
+        [new MessageInfo { Source = "s", Target = "t", Exchange = "x" }, 0],
+        [new MessageInfo { Source = "s", Target = "t", RoutingKey = "r" }, 0],
+    ];
+
+    [Theory]
+    [MemberData(nameof(Sending))]
+    public void Sent_message_needs_a_sender_a_receiver_and_an_address(MessageInfo? info, int warnings)
+    {
+        var result = Validate(Module("a", Message("M", Field("x", 1)) with { Info = info }));
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(warnings, result.Warnings.Count(w => w.Code == "message.details_missing"));
+    }
+
     public static IEnumerable<object[]> InvalidFields() =>
     [
         [Field("", 1), "name.required", "name"],

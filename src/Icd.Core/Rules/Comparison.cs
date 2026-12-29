@@ -115,13 +115,7 @@ public static class Comparison
         {
             Value("message.comment", Impact.Documentation, path, old.Comment, current.Comment);
             Value("message.deprecated", Impact.Documentation, path, $"{old.Deprecated}", $"{current.Deprecated}");
-            Value("message.source", Impact.Documentation, path, old.Info.Source, current.Info.Source);
-            Value("message.target", Impact.Documentation, path, old.Info.Target, current.Info.Target);
-            Value("message.rate", Impact.Documentation, path, Number(old.Info.RateHz), Number(current.Info.RateHz));
-
-            // Setting an address for the first time breaks nobody.
-            Value("message.exchange", old.Info.Exchange == "" ? Impact.Documentation : Impact.Breaking, path, old.Info.Exchange, current.Info.Exchange);
-            Value("message.routing_key", old.Info.RoutingKey == "" ? Impact.Documentation : Impact.Breaking, path, old.Info.RoutingKey, current.Info.RoutingKey);
+            Sending(old.Info, current.Info, path);
             Retired(old.Reserved, current.Reserved, path);
 
             foreach (var (before, after) in Pair(old.Fields, current.Fields, f => f.Number ?? 0))
@@ -154,6 +148,30 @@ public static class Comparison
 
             static string Groups(IcdMessage message) =>
                 string.Join("\n", message.Groups.Where(g => g.Comment != "").Select(g => $"{g.Name}: {g.Comment}"));
+        }
+
+        private void Sending(MessageInfo? old, MessageInfo? current, string path)
+        {
+            if (old is null || current is null)
+            {
+                // A receiver no longer gets a message that became a structure.
+                if (old is not null || current is not null)
+                {
+                    changes.Add(new Change(
+                        old is null ? "message.now_sent" : "message.now_structure",
+                        old is null ? Impact.Addition : Impact.Breaking, module, path));
+                }
+
+                return;
+            }
+
+            Value("message.source", Impact.Documentation, path, old.Source, current.Source);
+            Value("message.target", Impact.Documentation, path, old.Target, current.Target);
+            Value("message.rate", Impact.Documentation, path, Number(old.RateHz), Number(current.RateHz));
+
+            // Setting an address for the first time breaks nobody.
+            Value("message.exchange", old.Exchange == "" ? Impact.Documentation : Impact.Breaking, path, old.Exchange, current.Exchange);
+            Value("message.routing_key", old.RoutingKey == "" ? Impact.Documentation : Impact.Breaking, path, old.RoutingKey, current.RoutingKey);
         }
 
         private void Enum(IcdEnum old, IcdEnum current, string path)

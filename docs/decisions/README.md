@@ -10,3 +10,4 @@ Each decision has a short record. To change one, add a new record that replaces 
 | [0004](0004-custom-option-numbers.md) | Register the custom option numbers | Proposed |
 | [0005](0005-buf-is-the-only-compiler.md) | buf is the only external compiler | Proposed |
 | [0006](0006-changing-an-address-is-breaking.md) | Changing a transport address is breaking | Proposed |
+| [0007](0007-the-message-option-marks-sent-messages.md) | The message option marks sent messages | Accepted |

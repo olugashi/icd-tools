@@ -38,7 +38,8 @@ export interface Message {
   name: string;
   comment: string;
   deprecated: boolean;
-  info: MessageInfo;
+  /** How the message is sent, or null for a structure. */
+  info: MessageInfo | null;
   fields: Field[];
   groups: { name: string; comment: string }[];
   messages: Message[];

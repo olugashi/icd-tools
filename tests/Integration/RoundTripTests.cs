@@ -93,10 +93,28 @@ public sealed class RoundTripTests
         Assert.Equal("Block comment\nwith two lines.", message.Comment);
         Assert.Equal("Leading.\n\n  Indented.\nTrailing.", message.Fields[0].Comment);
         Assert.Equal(-1e300, message.Fields[0].Min);
-        Assert.Equal("one \"quoted\" \\ name", message.Info.Source);
+        Assert.Equal("one \"quoted\" \\ name", message.Info!.Source);
         Assert.Equal("About the choice.", Assert.Single(message.Groups).Comment);
         Assert.Equal("a.v1.Everything.Nested.Deep", message.Fields[5].Type);
         Assert.Equal(new NumberRange(9, int.MaxValue), message.Enums[0].Reserved.Numbers[1]);
+    }
+
+    [Fact]
+    public async Task Sent_messages_and_structures_stay_different()
+    {
+        using var project = TestProject.WithModule("""
+            syntax = "proto3";
+            package a.v1;
+            import "icd/v1/options.proto";
+            message Sent { option (icd.v1.message) = {}; Part part = 1; }
+            message Part { int32 x = 1; }
+            """);
+        var loaded = await project.LoadAsync();
+        var saved = await project.SaveAsync(loaded, TestProject.Edit(loaded.Draft, m => m with { Comment = "Changed" }));
+
+        Assert.Equal(new MessageInfo(), saved.Draft.Modules[0].Messages[0].Info);
+        Assert.Null(saved.Draft.Modules[0].Messages[1].Info);
+        Assert.Contains("option (icd.v1.message) = {};", project.Read(saved.Draft.Modules[0].Path));
     }
 
     [Fact]

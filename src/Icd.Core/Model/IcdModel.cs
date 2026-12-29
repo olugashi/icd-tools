@@ -34,7 +34,12 @@ public sealed record IcdMessage
     public required string Name { get; init; }
     public string Comment { get; init; } = "";
     public bool Deprecated { get; init; }
-    public MessageInfo Info { get; init; } = new();
+
+    /// <summary>
+    /// How the message is sent, or null for a structure. A structure is only a part of other messages.
+    /// </summary>
+    public MessageInfo? Info { get; init; }
+
     public IReadOnlyList<IcdField> Fields { get; init; } = [];
 
     /// <summary>The <c>oneof</c> groups that the fields refer to by name.</summary>
@@ -45,7 +50,7 @@ public sealed record IcdMessage
     public Reserved Reserved { get; init; } = new();
 }
 
-/// <summary>ICD metadata of a message.</summary>
+/// <summary>ICD metadata of a message that is sent on its own.</summary>
 public sealed record MessageInfo
 {
     public string Source { get; init; } = "";

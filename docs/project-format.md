@@ -54,6 +54,8 @@ message PositionReport {
 }
 ```
 
+The option `icd.v1.message` also marks a message that is sent on its own. A message without it is a **structure**, such as a common header, that is only a part of other messages. Programs that watch, inject or record traffic use this mark to find the messages.
+
 Protocol Buffers does not enforce these values at run time.
 
 ## Formatting
