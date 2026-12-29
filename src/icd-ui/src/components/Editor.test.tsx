@@ -163,3 +163,82 @@ it('refuses a module name that is not valid or already used', async () => {
   await userEvent.click(screen.getByText('Create'));
   expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('radio');
 });
+
+/** An answer of the server that arrives when the test decides. */
+const delayed = <T,>() => {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((done) => (resolve = done));
+  return { promise, resolve: (value: T) => act(async () => resolve(value)) };
+};
+
+it('keeps the edits and the history of the user that were made while a save ran', async () => {
+  const answer = delayed<Project>();
+  const save = vi.spyOn(api, 'save').mockReturnValueOnce(answer.promise).mockImplementation(async (draft) => project(draft, 'r3'));
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('Sent');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await describeModule('Later');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(vi.mocked(api.check).mock.lastCall![0].modules[0]!.comment).toBe('Later'));
+  const checks = vi.mocked(api.check).mock.calls.length;
+  await answer.resolve(project(save.mock.calls[0]![0], 'r2'));
+
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'Later');
+  expect(screen.getByText('Unsaved changes')).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(false);
+  await vi.waitFor(() => expect(vi.mocked(api.check).mock.calls.length).toBeGreaterThan(checks));
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await screen.findByText('Saved');
+  expect(save.mock.lastCall![0].modules[0]!.comment).toBe('Later');
+  expect(save.mock.lastCall![1]).toBe('r2');
+});
+
+it('keeps the edits that were made while "Save mine" ran', async () => {
+  const answer = delayed<Project>();
+  const save = vi.spyOn(api, 'save').mockRejectedValueOnce(changedOnDisk()).mockReturnValueOnce(answer.promise);
+  vi.spyOn(api, 'reload').mockResolvedValue(project(start, 'r2'));
+  vi.spyOn(api, 'compare').mockResolvedValue({ name: 'Example', version: '1.0.0', changes: [] });
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('Sent');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await userEvent.click(await screen.findByText('Save mine'));
+  await describeModule('Later');
+  await userEvent.tab();
+  await answer.resolve(project(save.mock.calls[1]![0], 'r3'));
+
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'Later');
+  expect(screen.getByText('Unsaved changes')).toBeTruthy();
+});
+
+it('does not allow editing while it publishes', async () => {
+  const answer = delayed<Project>();
+  vi.spyOn(api, 'save').mockImplementation(async (draft) => project(draft, 'r2'));
+  const publish = vi.spyOn(api, 'publish').mockReturnValue(answer.promise);
+  const { container } = render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('New');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await screen.findByText('Saved');
+  await userEvent.click(screen.getByRole('tab', { name: /Changes/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+  const inert = () => [...container.querySelectorAll('[inert]')].map((element) => element.className);
+  const undo = screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;
+  expect(publish).toHaveBeenCalledOnce();
+  expect(inert()).toEqual(['tree', 'content']);
+  expect(undo.disabled).toBe(true);
+  await act(async () => void fireEvent.keyDown(window, { key: 'z', ctrlKey: true }));
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'New');
+
+  await answer.resolve(project({ ...start, modules: [{ ...start.modules[0]!, comment: 'New' }] }, 'r3'));
+  expect(inert()).toEqual([]);
+  expect(undo.disabled).toBe(false);
+  await act(async () => void fireEvent.keyDown(window, { key: 'z', ctrlKey: true }));
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', '');
+});

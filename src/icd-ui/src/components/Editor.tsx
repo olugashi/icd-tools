@@ -29,9 +29,16 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
   const [dialog, setDialog] = useState<'close' | 'module' | 'export' | null>(null);
   const [deleting, setDeleting] = useState<Path | null>(null);
 
+  // Publishing fixes the numbers, so the draft must not change until the answer is there.
+  const [publishing, setPublishing] = useState(false);
+
   const saving = useSaving(model, useCallback(() => setTab('problems'), []));
   const { busy, canSave, conflict } = saving;
-  useShortcuts({ onSave: saving.saveWhenChecked, onUndo: model.undo, onRedo: model.redo });
+  useShortcuts({
+    onSave: saving.saveWhenChecked,
+    onUndo: publishing ? () => {} : model.undo,
+    onRedo: publishing ? () => {} : model.redo,
+  });
   useLeaveWarning(dirty);
 
   const selected = selection ? getAt<Module | Message | Enum>(draft, selection) : undefined;
@@ -71,6 +78,15 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
     setDeleting(null);
   };
 
+  const publish = async (version: string) => {
+    setPublishing(true);
+    try {
+      model.replace(await api.publish(version, project.revision));
+    } finally {
+      setPublishing(false);
+    }
+  };
+
   /** What the editors of a module, a message and an enum have in common. */
   const common = {
     path: selection, draft, edit, issues: issuesIn([...check.errors, ...check.warnings], selection),
@@ -90,10 +106,10 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
         <span className={dirty ? 'save-state dirty' : 'save-state'} role="status">
           {dirty ? t('editor.unsaved') : t('editor.saved')}
         </span>
-        <button type="button" disabled={!model.canUndo} onClick={model.undo}>
+        <button type="button" disabled={!model.canUndo || publishing} onClick={model.undo}>
           {t('editor.undo')}
         </button>
-        <button type="button" disabled={!model.canRedo} onClick={model.redo}>
+        <button type="button" disabled={!model.canRedo || publishing} onClick={model.redo}>
           {t('editor.redo')}
         </button>
         <button type="button" className="primary" disabled={!canSave} onClick={() => void saving.save()}>
@@ -110,6 +126,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
       <Problems issues={model.problems} />
       <div className="columns">
         <ModuleTree
+          inert={publishing}
           draft={draft}
           selection={selection}
           problems={new Set(check.errors.map((issue) => elementPathOf(issue.location)))}
@@ -120,7 +137,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
           onAddModule={() => setDialog('module')}
           onInclude={(path) => void include(path)}
         />
-        <main className="content">
+        <main className="content" inert={publishing}>
           {!selected && <p className="empty">{t('editor.select')}</p>}
           {selected && 'package' in selected && <ModuleEditor key={selection} module={selected} {...common} />}
           {selected && 'fields' in selected && <MessageEditor key={selection} message={selected} types={types} {...common} />}
@@ -131,7 +148,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
         <SidePanel
           model={model} tab={tab} busy={busy} file={module?.path} onTab={setTab}
           onSelect={(issue) => setSelection(elementPathOf(issue.location))}
-          onPublish={async (version) => model.replace(await api.publish(version, project.revision))}
+          onPublish={publish}
         />
       </div>
       {dialog === 'close' && <CloseDialog onClose={() => setDialog(null)} onDiscard={() => void close()} />}

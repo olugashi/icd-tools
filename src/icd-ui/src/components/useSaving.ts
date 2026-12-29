@@ -16,7 +16,7 @@ export interface Conflict {
  * @param onBlocked Called when the user wants to save a draft that has errors.
  */
 export function useSaving(model: DraftModel, onBlocked: () => void) {
-  const { project, draft, check, dirty, pending, problems, replace, setProblems } = model;
+  const { project, draft, check, dirty, pending, problems, beginSave, setProblems } = model;
   const [busy, setBusy] = useState(false);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const hasErrors = check.errors.length > 0;
@@ -40,7 +40,8 @@ export function useSaving(model: DraftModel, onBlocked: () => void) {
     () =>
       run(async () => {
         try {
-          replace(await api.save(draft, project.revision));
+          const finishSave = beginSave();
+          finishSave(await api.save(draft, project.revision));
         } catch (error) {
           if (!(error instanceof ApiError && error.has('project.changed_on_disk'))) {
             throw error;
@@ -50,13 +51,14 @@ export function useSaving(model: DraftModel, onBlocked: () => void) {
           setConflict({ disk, changes });
         }
       }),
-    [run, replace, draft, project],
+    [run, beginSave, draft, project],
   );
 
   const overwrite = ({ disk }: Conflict) =>
     run(async () => {
       setConflict(null);
-      replace(await api.save(draft, disk.revision));
+      const finishSave = beginSave();
+      finishSave(await api.save(draft, disk.revision));
     });
 
   // The draft can contain an edit that the server has not checked. Save when the answer is there.
