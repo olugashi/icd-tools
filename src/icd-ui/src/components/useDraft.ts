@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, toIssues } from '../api/client';
+import { ApiError, api, toIssues } from '../api/client';
 import type { Check, Draft, Issue, Project } from '../api/types';
 import type { Edit } from '../model/draft';
 
 const checkDelay = 150;
+const retryDelay = 2000;
 const historyLimit = 200;
 
 /**
@@ -30,7 +31,9 @@ export function useDraft(initial: Project) {
     if (draft === checked.current) {
       return;
     }
-    const timer = setTimeout(async () => {
+    let current = true;
+    let timer = setTimeout(run, checkDelay);
+    async function run() {
       try {
         const result = await api.check(draft);
         // Ignore the answer if the user continued to edit in the meantime.
@@ -42,9 +45,16 @@ export function useDraft(initial: Project) {
         }
       } catch (error) {
         setProblems(toIssues(error));
+        // Without an answer there is nothing to show, and Save stays disabled, so ask again.
+        if (current && error instanceof ApiError && error.has('server.unreachable')) {
+          timer = setTimeout(run, retryDelay);
+        }
       }
-    }, checkDelay);
-    return () => clearTimeout(timer);
+    }
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
   }, [draft, show]);
 
   const edit = useCallback<Edit>(

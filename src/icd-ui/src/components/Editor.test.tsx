@@ -242,3 +242,64 @@ it('does not allow editing while it publishes', async () => {
   await act(async () => void fireEvent.keyDown(window, { key: 'z', ctrlKey: true }));
   expect(screen.getByLabelText('Description')).toHaveProperty('value', '');
 });
+
+it('repeats a check that the server did not answer, until it succeeds or the draft changes', async () => {
+  vi.useFakeTimers();
+  try {
+    const unreachable = new ApiError([{ code: 'server.unreachable', location: '', parameters: [] }]);
+    const check = vi.spyOn(api, 'check').mockRejectedValue(unreachable);
+    render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+    const type = (text: string) => fireEvent.change(screen.getByLabelText('Description'), { target: { value: text } });
+    const commit = () => fireEvent.blur(screen.getByLabelText('Description'));
+    const wait = (time: number) => act(async () => void (await vi.advanceTimersByTimeAsync(time)));
+
+    type('First');
+    commit();
+    await wait(150);
+    expect(check).toHaveBeenCalledTimes(1);
+    await wait(1999);
+    expect(check).toHaveBeenCalledTimes(1);
+    await wait(1);
+    expect(check).toHaveBeenCalledTimes(2);
+
+    type('Second');
+    commit();
+    check.mockImplementation(async (draft) => checked(draft));
+    await wait(150);
+    expect(check).toHaveBeenCalledTimes(3);
+    expect(check.mock.lastCall![0].modules[0]!.comment).toBe('Second');
+    expect(saveButton().disabled).toBe(false);
+    await wait(10_000);
+    expect(check).toHaveBeenCalledTimes(3);
+
+    check.mockRejectedValueOnce(unreachable);
+    type('Third');
+    commit();
+    await wait(150);
+    expect(saveButton().disabled).toBe(true);
+    await wait(2000);
+    expect(saveButton().disabled).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('stops repeating a check when the editor is closed while it runs', async () => {
+  vi.useFakeTimers();
+  try {
+    let fail: (error: Error) => void = () => {};
+    const check = vi.spyOn(api, 'check').mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    const { unmount } = render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'New' } });
+    fireEvent.blur(screen.getByLabelText('Description'));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(150)));
+    unmount();
+    await act(async () => fail(new ApiError([{ code: 'server.unreachable', location: '', parameters: [] }])));
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(check).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});

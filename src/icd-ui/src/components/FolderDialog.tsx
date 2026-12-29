@@ -30,7 +30,9 @@ export function FolderDialog({ start, onSelect, onClose }: FolderDialogProps) {
       setPath(next.path);
       setProblems([]);
     } catch (error) {
-      setProblems(toIssues(error));
+      if (current === step.current) {
+        setProblems(toIssues(error));
+      }
     }
   }, []);
   useEffect(() => void go(start), [go, start]);

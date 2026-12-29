@@ -10,6 +10,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Fixed: saving or exporting failed for a folder path that ends with a separator, or for the root of a drive.
 - Fixed: an export into a folder of the project whose name starts with two dots was not refused.
 - Fixed: a request with a missing property gave a server error instead of a bad request.
+- Fixed: the folder dialog could show the error of an earlier request. A check that the server did not answer is repeated, so that Save becomes available again.
 
 ## 0.1.0 - 2026-12-29
 
