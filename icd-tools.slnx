@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Icd.Core/Icd.Core.csproj" />
+    <Project Path="src/Icd.Host/Icd.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Icd.Core.Tests/Icd.Core.Tests.csproj" />
+    <Project Path="tests/Icd.Host.Tests/Icd.Host.Tests.csproj" />
+  </Folder>
+</Solution>

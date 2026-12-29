@@ -1,0 +1,28 @@
+syntax = "proto3";
+
+package navigation.v1;
+
+import "common/v1/common.proto";
+import "icd/v1/options.proto";
+
+// Current position and speed of the platform.
+message PositionReport {
+  option (icd.v1.message) = {
+    source: "navigation"
+    target: "display"
+    rate_hz: 10
+    transport: { exchange: "icd.navigation" routing_key: "position.report" }
+  };
+
+  common.v1.Position position = 1;
+  // Speed over ground.
+  double speed = 2 [(icd.v1.field) = { unit: "m/s" min: 0 max: 350 }];
+  NavigationMode mode = 3;
+}
+
+// Source of the position.
+enum NavigationMode {
+  NAVIGATION_MODE_UNSPECIFIED = 0;
+  NAVIGATION_MODE_GPS = 1;
+  NAVIGATION_MODE_INERTIAL = 2;
+}

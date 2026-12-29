@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package common.v1;
+
+import "icd/v1/options.proto";
+
+// Geographic position in WGS 84.
+message Position {
+  double latitude = 1 [(icd.v1.field) = { unit: "deg" min: -90 max: 90 }];
+  double longitude = 2 [(icd.v1.field) = { unit: "deg" min: -180 max: 180 }];
+}

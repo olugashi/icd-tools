@@ -1,0 +1,93 @@
+# Requirements
+
+Requirements of milestone 1 are **Accepted**. All others are **Proposed** until a maintainer accepts them. IDs are never reused.
+
+## Milestone 1: Core
+
+### ICD-001: Open a project
+
+The tool loads a project from its `icd.json` file.
+
+- A valid project loads with all its modules.
+- An invalid `icd.json` gives an error with the property name.
+- A listed module that does not exist gives an error with its path.
+- An unlisted `.proto` file is reported and does not stop loading.
+
+### ICD-002: Check Git before opening
+
+The tool reads the local Git state of the project folder before it opens the project.
+
+- Each state in [Opening a project](architecture.md#opening-a-project) gives the documented result.
+- Changes in other folders of the same repository are ignored.
+- The repository is unchanged after the check.
+
+### ICD-003: Read modules
+
+The tool converts proto3 modules into the ICD model.
+
+- Messages, nested messages, enums, `repeated`, `map`, `oneof`, `optional` and `reserved` are read.
+- Comments and ICD metadata are read.
+- A syntax error gives the file and line.
+- An unsupported construct gives an error. It is never dropped silently.
+
+### ICD-004: Write modules
+
+The tool writes each module to its `.proto` file.
+
+- Loading, saving and loading again gives an identical model.
+- Saving twice without a change gives identical bytes.
+- A module that did not change is not rewritten.
+- If a check fails, all original files stay unchanged.
+
+## Milestone 2: Editor
+
+### ICD-010: Choose a project
+
+The user selects a root folder and sees its projects with their branch and Git state. One project is open at a time.
+
+### ICD-011: Edit a message
+
+The user adds, changes, reorders and deletes fields in a table, without writing `.proto` syntax.
+
+- Name, type, repetition, unit, range and description can be edited.
+- Rows can be pasted from a spreadsheet.
+- An error appears next to the field that caused it.
+
+### ICD-012: Preview
+
+The user sees the resulting `.proto` text of the open module. It is read only.
+
+### ICD-013: Find usages
+
+The user sees every message that uses a type before changing or deleting it.
+
+## Milestone 3: Compare
+
+### ICD-020: Protect published numbers
+
+The tool enforces the [compatibility rules](compatibility.md).
+
+- Reordering fields never changes a number.
+- Deleting a published field reserves its number and name.
+- A reserved number or name cannot be used again.
+
+### ICD-021: Compare
+
+The user compares the project with its published version or with another project folder. Breaking changes are marked.
+
+### ICD-022: Publish
+
+The user publishes a version. The tool suggests its number and updates `icd.json` and `baseline.binpb`.
+
+- Publishing is blocked while the project has errors.
+- A breaking change requires a new major version.
+
+## Milestone 4: Package
+
+### ICD-030: Run offline without installation
+
+The user copies a folder to a Windows computer and starts the executable.
+
+- It needs no administrator rights, .NET installation or network.
+- It opens the browser and accepts connections only from the same computer.
+- If Git is missing, the tool explains it at startup.
