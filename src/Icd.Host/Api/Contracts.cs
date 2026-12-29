@@ -5,15 +5,12 @@ using Icd.Host.Git;
 
 namespace Icd.Host.Api;
 
-// These types are the API contract. src/icd-ui/src/api/types.ts mirrors them.
+// These types, and the types of the application that they contain or that an endpoint returns, are the API contract.
+// src/icd-ui/src/api/types.ts mirrors them.
 
 public sealed record StateResponse(string? Root, string? OpenProject, string? BufVersion, bool GitFound);
 
 public sealed record FolderRequest(string Path);
-
-public sealed record FolderResponse(string Path, string? Parent, IReadOnlyList<string> Folders);
-
-public sealed record ProjectSummary(string Directory, string Folder, string? Name, string? Version, int Modules, GitStatus Git, IReadOnlyList<Issue> Errors);
 
 public sealed record CreateRequest(string Parent, string Folder, string Name);
 
@@ -34,8 +31,6 @@ public sealed record PublishRequest(string Version, string Revision);
 public sealed record ProjectResponse(
     string Directory, string Version, string Revision, IReadOnlyList<IcdModule>? Published,
     IReadOnlyList<Issue> LoadWarnings, GitStatus Git, DraftCheck Check);
-
-public sealed record CompareResponse(string Name, string Version, IReadOnlyList<Change> Changes);
 
 /// <param name="Version">The published version that an export uses.</param>
 /// <param name="Folder">The folder of the last export, or null.</param>

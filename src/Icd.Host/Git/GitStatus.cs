@@ -1,3 +1,5 @@
+using Icd.Core;
+
 namespace Icd.Host.Git;
 
 /// <summary>What the tool does when the user opens a project.</summary>
@@ -38,4 +40,14 @@ public sealed record GitStatus(
         Result != GitCheckResult.Ok || Conflicts is { Count: > 0 } ? OpenDecision.Refuse
         : Changed is { Count: > 0 } || IsBehind ? OpenDecision.Confirm
         : OpenDecision.Open;
+
+    /// <summary>Explains why a project does not open, or not without a confirmation.</summary>
+    internal Issue Problem => Result switch
+    {
+        GitCheckResult.GitMissing => new Issue("git.missing", ""),
+        GitCheckResult.NotARepository => new Issue("git.not_a_repository", ""),
+        GitCheckResult.Failed => new Issue("git.failed", "", Error ?? ""),
+        _ when Conflicts is { Count: > 0 } => new Issue("git.conflict", ""),
+        _ => new Issue("git.confirm", ""),
+    };
 }

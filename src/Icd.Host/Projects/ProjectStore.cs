@@ -13,6 +13,7 @@ namespace Icd.Host.Projects;
 public sealed partial class ProjectStore(IProtoCompiler compiler)
 {
     private const string FirstVersion = "1.0.0";
+    private static readonly Issue ChangedOnDisk = new("project.changed_on_disk", "");
 
     public async Task<Outcome<ProjectSnapshot>> LoadAsync(string directory, CancellationToken cancellationToken)
     {
@@ -73,7 +74,7 @@ public sealed partial class ProjectStore(IProtoCompiler compiler)
 
         // The checks above take time, in which another program can change the files.
         return ProjectFolder.Revision(directory, known.Keys) != revision
-            ? Outcome<ProjectSnapshot>.Conflict()
+            ? Outcome<ProjectSnapshot>.Conflict(ChangedOnDisk)
             : await CommitAsync(directory, transaction, cancellationToken);
     }
 
@@ -212,7 +213,7 @@ public sealed partial class ProjectStore(IProtoCompiler compiler)
     private async Task<Outcome<CompiledProject>> ReadRevisionAsync(string directory, string revision, CancellationToken cancellationToken)
     {
         var loaded = await ReadAsync(directory, cancellationToken);
-        return loaded.Value is { } project && project.Snapshot.Revision != revision ? Outcome<CompiledProject>.Conflict() : loaded;
+        return loaded.Value is { } project && project.Snapshot.Revision != revision ? Outcome<CompiledProject>.Conflict(ChangedOnDisk) : loaded;
     }
 
     private async Task<Outcome<CompiledProject>> ReadAsync(string directory, CancellationToken cancellationToken)

@@ -29,9 +29,11 @@ public static class IcdApplication
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
         });
         builder.Services.AddSingleton<IProtoCompiler>(new BufTool(BufTool.Locate(buf, AppContext.BaseDirectory)));
-        builder.Services.AddSingleton(new GitStatusReader(GitStatusReader.Locate(Environment.GetEnvironmentVariable("PATH"), AppContext.BaseDirectory)));
-        builder.Services.AddSingleton(new Workspace(settingsFile));
+        builder.Services.AddSingleton<IGitStatusReader>(new GitStatusReader(GitStatusReader.Locate(Environment.GetEnvironmentVariable("PATH"), AppContext.BaseDirectory)));
+        builder.Services.AddSingleton(new SettingsFile(settingsFile));
         builder.Services.AddSingleton<ProjectStore>();
+        builder.Services.AddSingleton<ProjectCatalog>();
+        builder.Services.AddSingleton<ProjectSession>();
 
         var app = builder.Build();
         app.UseExceptionHandler(handler => handler.Run(context =>

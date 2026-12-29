@@ -232,25 +232,6 @@ public sealed class SaveTests
         Assert.Throws<UnauthorizedAccessException>(() => new FileTransaction(project.Root).Write("../outside.txt", []));
     }
 
-    /// <summary>Uses <c>buf</c>, and lets a test change its answers.</summary>
-    private sealed class CompilerDouble : IProtoCompiler
-    {
-        private readonly BufTool _buf = TestProject.Buf;
-        private int _count;
-
-        public Func<int, CompileResult, CompileResult> AfterCompile { get; set; } = (_, result) => result;
-
-        public IReadOnlyList<Issue> Breaking { get; init; } = [];
-
-        public Task<string?> VersionAsync(CancellationToken cancellationToken) => _buf.VersionAsync(cancellationToken);
-
-        public async Task<CompileResult> CompileAsync(IReadOnlyDictionary<string, byte[]> files, CancellationToken cancellationToken) =>
-            AfterCompile(++_count, await _buf.CompileAsync(files, cancellationToken));
-
-        public Task<IReadOnlyList<Issue>> FindBreakingAsync(
-            IReadOnlyDictionary<string, byte[]> files, byte[] baseline, CancellationToken cancellationToken) => Task.FromResult(Breaking);
-    }
-
     private static IcdDraft DeleteSpeed(IcdDraft draft) =>
         TestProject.Edit(draft, m => m with { Fields = [.. m.Fields.Where(f => f.Name != "speed")] }, "navigation");
 }
