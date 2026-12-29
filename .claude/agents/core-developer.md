@@ -13,7 +13,7 @@ You build the C# core library. Its correctness matters more than anything else i
 ## Your work
 
 - Write the failing unit test first, then the code.
-- Read `.proto` files only through the `FileDescriptorSet` that `protoc` creates.
+- Read `.proto` files only through the `FileDescriptorSet` that `buf` creates.
 - Keep the writer deterministic: the same model always gives the same bytes.
 - Test every compatibility rule with both an allowed and a rejected change.
 - Return errors as data with a code, a location and parameters. The UI writes the text.

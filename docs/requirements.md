@@ -1,6 +1,6 @@
 # Requirements
 
-Requirements of milestone 1 are **Accepted**. All others are **Proposed** until a maintainer accepts them. IDs are never reused.
+All requirements are **Accepted**. IDs are never reused.
 
 ## Milestone 1: Core
 
@@ -50,6 +50,8 @@ The user selects a root folder and sees its projects with their branch and Git s
 The user adds, changes, reorders and deletes fields in a table, without writing `.proto` syntax.
 
 - Name, type, repetition, unit, range and description can be edited.
+- The user chooses a standard type, or searches the types of any module, such as `common`. The tool never guesses between two types with the same name.
+- A type from another module is shown with its full name, such as `common.v1.Position`.
 - Rows can be pasted from a spreadsheet.
 - An error appears next to the field that caused it.
 
@@ -60,6 +62,19 @@ The user sees the resulting `.proto` text of the open module. It is read only.
 ### ICD-013: Find usages
 
 The user sees every message that uses a type before changing or deleting it.
+
+### ICD-014: Light and dark colours
+
+The user chooses light colours, dark colours, or the setting of the operating system. The browser remembers the choice.
+
+### ICD-015: Separate messages from structures
+
+The user states whether an item is a message, which is sent on its own, or a structure, which is only a part of other messages.
+
+- The tree and the type list show the kind.
+- A message has a sender, a receiver, a rate and an address. A structure does not.
+- A warning appears if a message has no sender, receiver or address.
+- The kind is stored in the `.proto` file, so that other tools can use it.
 
 ## Milestone 3: Compare
 

@@ -1,0 +1,77 @@
+import type { AppState, Check, Comparison, Draft, Folder, GitStatus, Issue, Project, ProjectSummary } from './types';
+
+/** A request that the server refused, with the reasons. */
+export class ApiError extends Error {
+  constructor(
+    readonly issues: Issue[],
+    readonly git: GitStatus | null = null,
+  ) {
+    super(issues.map((issue) => issue.code).join(', '));
+  }
+
+  has(code: string) {
+    return this.issues.some((issue) => issue.code === code);
+  }
+}
+
+async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiError([{ code: 'server.unreachable', location: '', parameters: [] }]);
+  }
+
+  if (response.ok) {
+    return (response.status === 204 ? undefined : await response.json()) as T;
+  }
+
+  const content = await response.json().catch(() => null);
+  throw new ApiError(
+    content?.errors ?? [{ code: 'server.failed', location: '', parameters: [String(response.status)] }],
+    content?.git ?? null,
+  );
+}
+
+let openDirectory = '';
+
+/** Repeats a request if the program was restarted and no longer knows which project is open. */
+async function withProject<T>(request: () => Promise<T>): Promise<T> {
+  try {
+    return await request();
+  } catch (error) {
+    if (!(error instanceof ApiError && error.has('project.none_open') && openDirectory)) {
+      throw error;
+    }
+    await send('POST', '/project/open', { directory: openDirectory, confirmed: true });
+    return request();
+  }
+}
+
+export const api = {
+  state: () => send<AppState>('GET', '/state'),
+  folders: (path?: string) => send<Folder>('GET', `/folders${path ? `?path=${encodeURIComponent(path)}` : ''}`),
+  setRoot: (path: string) => send<void>('PUT', '/root', { path }),
+  projects: () => send<ProjectSummary[]>('GET', '/projects'),
+  create: (parent: string, folder: string, name: string) =>
+    send<{ path: string }>('POST', '/projects', { parent, folder, name }),
+  open: async (directory: string, confirmed: boolean) => {
+    const project = await send<Project>('POST', '/project/open', { directory, confirmed });
+    openDirectory = project.directory;
+    return project;
+  },
+  close: () => send<void>('POST', '/project/close', {}),
+  reload: () => withProject(() => send<Project>('GET', '/project')),
+  check: (draft: Draft) => withProject(() => send<Check>('POST', '/project/check', { draft })),
+  save: (draft: Draft, revision: string) =>
+    withProject(() => send<Project>('PUT', '/project', { draft, revision })),
+  include: (path: string, name: string, revision: string) =>
+    withProject(() => send<Project>('POST', '/project/include', { path, name, revision })),
+  compare: (draft: Draft, directory: string) => send<Comparison>('POST', '/project/compare', { draft, directory }),
+  publish: (version: string, revision: string) =>
+    withProject(() => send<Project>('POST', '/project/publish', { version, revision })),
+};

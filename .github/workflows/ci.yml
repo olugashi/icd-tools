@@ -20,4 +20,31 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node build/get-tools.mjs
+      - run: npm ci
+        working-directory: src/icd-ui
+      - run: npm test
+        working-directory: src/icd-ui
+      - run: npm run build
+        working-directory: src/icd-ui
       - run: dotnet test icd-tools.slnx
+
+  package:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node build/package.mjs win-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IcdTools-win-x64
+          path: artifacts/IcdTools

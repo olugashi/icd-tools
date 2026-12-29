@@ -1,5 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>IcdTools</AssemblyName>
+    <RootNamespace>Icd.Host</RootNamespace>
+  </PropertyGroup>
   <ItemGroup>
+    <!-- The UI build writes to this folder. The program looks for it next to the executable. -->
+    <Content Update="wwwroot/**" CopyToOutputDirectory="PreserveNewest" />
+    <InternalsVisibleTo Include="Icd.Host.Tests" />
     <ProjectReference Include="../Icd.Core/Icd.Core.csproj" />
   </ItemGroup>
 </Project>

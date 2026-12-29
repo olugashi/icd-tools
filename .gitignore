@@ -6,3 +6,6 @@ dist/
 .idea/
 *.user
 .env
+src/Icd.Host/wwwroot/
+tools/
+artifacts/

@@ -49,11 +49,11 @@ public sealed class GitStatusReaderTests : IDisposable
     public async Task Uncommitted_changes_need_confirmation()
     {
         Write(_project, "a.proto", "2");
-        Write(_project, "new file \u05d0.proto", "1");
+        Write(_project, "new file \u00e9.proto", "1");
 
         var status = await new GitStatusReader().ReadAsync(_project);
 
-        Assert.Equal(["project/a.proto", "project/new file \u05d0.proto"], status.Changed!);
+        Assert.Equal(["project/a.proto", "project/new file \u00e9.proto"], status.Changed!);
         Assert.Equal(OpenDecision.Confirm, status.Decision);
     }
 

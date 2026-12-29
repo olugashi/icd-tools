@@ -1,6 +1,6 @@
 ---
 name: host-developer
-description: Use for the ASP.NET Core API, running protoc, buf and Git, file access and Windows packaging in src/Icd.Host and build.
+description: Use for the ASP.NET Core API, running buf and Git, file access and Windows packaging in src/Icd.Host and build.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 

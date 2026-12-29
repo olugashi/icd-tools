@@ -14,8 +14,8 @@ The screen's file in `docs/ux/`, `docs/ux/guidelines.md`, the API contract, and 
 
 - Implement every state in the specification, including empty and error.
 - Keep the field table fast with 500 fields.
-- Put all text in translation files. English is the default.
-- Support keyboard use, and left-to-right and right-to-left layouts.
+- Put all text in `src/icd-ui/src/texts.ts`, in English.
+- Support keyboard use.
 - Write component tests for behaviour, not for internal structure.
 
 ## Limits
