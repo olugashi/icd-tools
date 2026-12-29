@@ -117,6 +117,18 @@ public sealed class ApiTests : IDisposable
         Assert.Equal("ground-station-icd", options["languages"]![1]!["package"]!.GetValue<string>());
     }
 
+    [Fact]
+    public async Task Folders_of_requests_are_kept_without_a_separator_at_the_end()
+    {
+        CommitAll();
+        var opened = await Json(await _client.PostAsJsonAsync(
+            "/api/project/open", new { directory = _project.Root + Path.DirectorySeparatorChar, confirmed = false }));
+        var state = await Json(await _client.GetAsync("/api/state"));
+
+        Assert.Equal(_project.Root, opened["directory"]!.GetValue<string>());
+        Assert.Equal(_project.Root, state["openProject"]!.GetValue<string>());
+    }
+
     [Theory]
     [InlineData("Host", "evil.example")]
     [InlineData("Origin", "http://evil.example")]

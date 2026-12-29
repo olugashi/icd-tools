@@ -29,7 +29,7 @@ public sealed class ProjectSession(ProjectStore store, IGitStatusReader git, Set
                 return Outcome<OpenedProject>.Fail(missing);
             }
 
-            directory = Path.GetFullPath(directory);
+            directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
             var status = await git.ReadAsync(directory, cancellationToken);
             if (status.Decision == OpenDecision.Refuse || (status.Decision == OpenDecision.Confirm && !confirmed))
             {

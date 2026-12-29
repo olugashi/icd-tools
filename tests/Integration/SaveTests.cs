@@ -246,6 +246,44 @@ public sealed class SaveTests
         Assert.Throws<UnauthorizedAccessException>(() => new FileTransaction(project.Root).Write("../outside.txt", []));
     }
 
+    [Fact]
+    public async Task Save_works_with_a_separator_at_the_end_of_the_folder()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+
+        var result = await project.Store.SaveAsync(
+            project.Root + Path.DirectorySeparatorChar, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+
+        Assert.Empty(result.Errors);
+        Assert.Contains("reserved \"speed\";", project.Read(Module));
+    }
+
+    [Fact]
+    public void Transaction_works_at_the_root_of_the_file_system()
+    {
+        using var project = TestProject.FromExample();
+        var root = Path.GetPathRoot(project.Root)!;
+        var transaction = new FileTransaction(root);
+
+        transaction.Write(Path.GetRelativePath(root, Path.Combine(project.Root, "added.txt")).Replace('\\', '/'), "new"u8.ToArray());
+        transaction.Commit();
+
+        Assert.Equal("new", project.Read("added.txt"));
+    }
+
+    [Fact]
+    public void Root_with_a_separator_does_not_allow_to_leave_it_or_to_follow_a_link()
+    {
+        using var project = TestProject.FromExample();
+        using var other = new TestProject();
+        Directory.CreateSymbolicLink(Path.Combine(project.Root, "link"), other.Root);
+        var transaction = new FileTransaction(project.Root + Path.DirectorySeparatorChar);
+
+        Assert.Throws<UnauthorizedAccessException>(() => transaction.Write("../outside.txt", []));
+        Assert.Throws<UnauthorizedAccessException>(() => transaction.Write("link/file.txt", []));
+    }
+
     private static IcdDraft DeleteSpeed(IcdDraft draft) =>
         TestProject.Edit(draft, m => m with { Fields = [.. m.Fields.Where(f => f.Name != "speed")] }, "navigation");
 }

@@ -31,7 +31,7 @@ public static class ExportStore
             return Outcome<ExportResult>.Fail(published.Errors);
         }
 
-        folder = Path.GetFullPath(folder);
+        folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         var relative = Path.GetRelativePath(project.Directory, folder);
         if (relative == "." || !(relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)))
         {

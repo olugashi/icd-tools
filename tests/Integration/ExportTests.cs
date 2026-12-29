@@ -92,5 +92,16 @@ public sealed class ExportTests : IDisposable
         Assert.Equal(Both, LanguageExport.All.Select(l => l.Id));
     }
 
+    [Fact]
+    public async Task Export_works_with_a_separator_at_the_end_of_the_folder()
+    {
+        var project = await _project.LoadAsync();
+
+        var result = ExportStore.Export(project, _target + Path.DirectorySeparatorChar, Both);
+
+        Assert.Equal(_target, result.Value!.Folder);
+        Assert.True(File.Exists(Path.Combine(_target, "python", "setup.py")));
+    }
+
     private string Read(string path) => File.ReadAllText(Path.Combine(_target, path));
 }
