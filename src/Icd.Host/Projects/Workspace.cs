@@ -18,22 +18,21 @@ public sealed class Workspace(string settingsFile)
     {
         get
         {
-            try
-            {
-                var root = JsonSerializer.Deserialize<Settings>(File.ReadAllText(settingsFile))?.Root;
-                return Directory.Exists(root) ? root : null;
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
-            {
-                return null;
-            }
+            var root = Read().Root;
+            return Directory.Exists(root) ? root : null;
         }
 
-        set
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(settingsFile)!);
-            File.WriteAllText(settingsFile, JsonSerializer.Serialize(new Settings(value)));
-        }
+        set => Write(Read() with { Root = value });
+    }
+
+    /// <summary>The folder of the last export of a project, if it still exists.</summary>
+    public string? ExportFolder(string project) =>
+        Read().ExportFolders?.GetValueOrDefault(project) is { } folder && Directory.Exists(folder) ? folder : null;
+
+    public void RememberExport(string project, string folder)
+    {
+        var settings = Read();
+        Write(settings with { ExportFolders = new(settings.ExportFolders ?? []) { [project] = folder } });
     }
 
     public static string DefaultSettingsFile => Path.Combine(
@@ -78,5 +77,23 @@ public sealed class Workspace(string settingsFile)
             .Order(StringComparer.OrdinalIgnoreCase);
     }
 
-    private sealed record Settings(string? Root);
+    private Settings Read()
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<Settings>(File.ReadAllText(settingsFile)) ?? new Settings(null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return new Settings(null);
+        }
+    }
+
+    private void Write(Settings settings)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(settingsFile)!);
+        File.WriteAllText(settingsFile, JsonSerializer.Serialize(settings));
+    }
+
+    private sealed record Settings(string? Root, Dictionary<string, string>? ExportFolders = null);
 }

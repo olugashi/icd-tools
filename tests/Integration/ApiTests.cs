@@ -97,6 +97,26 @@ public sealed class ApiTests : IDisposable
         Assert.True(File.Exists(Path.Combine(parent, "new-project", "icd.json")));
     }
 
+    [Fact]
+    public async Task Export_needs_a_repository_and_remembers_the_folder()
+    {
+        CommitAll();
+        await Open(confirmed: false);
+        var target = Directory.CreateTempSubdirectory("icd-export-").FullName;
+        var request = new { folder = target, languages = new[] { "csharp" } };
+
+        var refused = await _client.PostAsJsonAsync("/api/project/export", request);
+        Git("init", "--quiet", target);
+        var exported = await Json(await _client.PostAsJsonAsync("/api/project/export", request));
+        var options = await Json(await _client.GetAsync("/api/project/export"));
+
+        Assert.Equal("export.not_a_repository", (await Json(refused))["errors"]![0]!["code"]!.GetValue<string>());
+        Assert.Equal("1.0.0", exported["version"]!.GetValue<string>());
+        Assert.True(File.Exists(Path.Combine(target, "csharp", "GroundStation.Icd.csproj")));
+        Assert.Equal(target, options["folder"]!.GetValue<string>());
+        Assert.Equal("ground-station-icd", options["languages"]![1]!["package"]!.GetValue<string>());
+    }
+
     [Theory]
     [InlineData("Host", "evil.example")]
     [InlineData("Origin", "http://evil.example")]

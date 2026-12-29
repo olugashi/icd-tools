@@ -12,6 +12,7 @@ import { Dialog, Problems, toIssues } from './common';
 import { EnumEditor } from './EnumEditor';
 import { MessageEditor } from './MessageEditor';
 import { ModuleEditor } from './ModuleEditor';
+import { ExportDialog } from './ExportDialog';
 import { ModuleTree, type NewItem } from './ModuleTree';
 import { ProblemsPanel } from './ProblemsPanel';
 import { useDraft } from './useDraft';
@@ -40,7 +41,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
   const [selection, setSelection] = useState<Path>(draft.modules.length > 0 ? 'modules/0' : '');
   const [tab, setTab] = useState<Tab>('preview');
   const [busy, setBusy] = useState(false);
-  const [dialog, setDialog] = useState<'close' | 'module' | null>(null);
+  const [dialog, setDialog] = useState<'close' | 'module' | 'export' | null>(null);
   const [deleting, setDeleting] = useState<Path | null>(null);
   const [conflict, setConflict] = useState<{ disk: Project; changes: Change[] } | null>(null);
 
@@ -190,6 +191,9 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
         <button type="button" className="primary" disabled={!canSave} onClick={() => void save()}>
           {t('editor.save')}
         </button>
+        <button type="button" onClick={() => setDialog('export')}>
+          {t('export.open')}
+        </button>
         <button type="button" onClick={() => (dirty ? setDialog('close') : void close())}>
           {t('editor.close')}
         </button>
@@ -291,6 +295,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
           <p>{t('editor.close_unsaved')}</p>
         </Dialog>
       )}
+      {dialog === 'export' && <ExportDialog pending={check.changes.length > 0} onClose={() => setDialog(null)} />}
       {dialog === 'module' && (
         <NewModuleDialog
           used={draft.modules.map((item) => item.name)}

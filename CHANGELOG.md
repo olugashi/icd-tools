@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- Export of C# and Python projects added.
+
 ## 0.1.0 - 2026-12-29
 
 First version for trial use. The project format can still change.

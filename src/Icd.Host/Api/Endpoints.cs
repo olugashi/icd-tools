@@ -1,4 +1,5 @@
 using Icd.Core;
+using Icd.Core.Export;
 using Icd.Core.Model;
 using Icd.Core.Projects;
 using Icd.Core.Proto;
@@ -27,6 +28,8 @@ public static class Endpoints
         api.MapPost("/project/include", IncludeAsync);
         api.MapPost("/project/compare", CompareAsync);
         api.MapPost("/project/publish", PublishAsync);
+        api.MapGet("/project/export", ExportOptionsAsync);
+        api.MapPost("/project/export", ExportAsync);
         api.MapFallback("{**path}", () => Results.NotFound());
     }
 
@@ -183,6 +186,65 @@ public static class Endpoints
             : Results.Ok(new CompareResponse(
                 other.Value.Draft.Name, other.Value.Version, Comparison.Compare(other.Value.Draft.Modules, request.Draft.Modules)));
     }
+
+    private static Task<IResult> ExportOptionsAsync(Workspace workspace, ProjectStore store, CancellationToken cancellationToken) =>
+        Exclusive(workspace, cancellationToken, async () =>
+        {
+            if (workspace.OpenProject is not { } directory)
+            {
+                return NoProject();
+            }
+
+            var project = await store.LoadAsync(directory, cancellationToken);
+            if (project.Value is null)
+            {
+                return Failure(project);
+            }
+
+            var source = ExportStore.Source(project.Value);
+            return source.Value is null
+                ? Failure(source.Errors)
+                : Results.Ok(new ExportOptionsResponse(
+                    source.Value.Version, workspace.ExportFolder(directory),
+                    [.. LanguageExport.All.Select(l => new ExportLanguage(l.Id, l.DisplayName, l.PackageName(source.Value.Names)))]));
+        });
+
+    private static Task<IResult> ExportAsync(
+        ExportRequest request, Workspace workspace, ProjectStore store, GitStatusReader git, CancellationToken cancellationToken) =>
+        Exclusive(workspace, cancellationToken, async () =>
+        {
+            if (workspace.OpenProject is not { } directory)
+            {
+                return NoProject();
+            }
+
+            if (!Path.IsPathFullyQualified(request.Folder) || !Directory.Exists(request.Folder))
+            {
+                return Failure(new Issue("folder.not_found", "folder", request.Folder));
+            }
+
+            // Git keeps the history of the exported code, and brings back a file that was replaced by mistake.
+            var status = await git.ReadAsync(request.Folder, cancellationToken);
+            if (status.Result != GitCheckResult.Ok)
+            {
+                return Failure(status.Result == GitCheckResult.NotARepository ? new Issue("export.not_a_repository", "") : GitIssue(status));
+            }
+
+            var project = await store.LoadAsync(directory, cancellationToken);
+            if (project.Value is null)
+            {
+                return Failure(project);
+            }
+
+            var result = ExportStore.Export(project.Value, request.Folder, request.Languages);
+            if (result.Value is null)
+            {
+                return Failure(result.Errors);
+            }
+
+            workspace.RememberExport(directory, result.Value.Folder);
+            return Results.Ok(result.Value);
+        });
 
     private static Task<IResult> WithProject(
         Workspace workspace, GitStatusReader git, CancellationToken cancellationToken, Func<string, Task<Outcome<ProjectSnapshot>>> action) =>

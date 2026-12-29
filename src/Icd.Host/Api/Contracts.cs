@@ -44,4 +44,12 @@ public sealed record CheckResponse(
 
 public sealed record CompareResponse(string Name, string Version, IReadOnlyList<Change> Changes);
 
+/// <param name="Version">The published version that an export uses.</param>
+/// <param name="Folder">The folder of the last export, or null.</param>
+public sealed record ExportOptionsResponse(string Version, string? Folder, IReadOnlyList<ExportLanguage> Languages);
+
+public sealed record ExportLanguage(string Id, string Name, string Package);
+
+public sealed record ExportRequest(string Folder, IReadOnlyList<string> Languages);
+
 public sealed record ErrorResponse(IReadOnlyList<Issue> Errors, GitStatus? Git = null);
