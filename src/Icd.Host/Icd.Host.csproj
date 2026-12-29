@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>IcdTools</AssemblyName>
+    <RootNamespace>Icd.Host</RootNamespace>
+  </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="Icd.Host.Tests" />
     <ProjectReference Include="../Icd.Core/Icd.Core.csproj" />
   </ItemGroup>
 </Project>

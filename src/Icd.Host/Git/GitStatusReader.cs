@@ -1,6 +1,5 @@
 using System.ComponentModel;
-using System.Diagnostics;
-using System.Text;
+using Icd.Host.Tools;
 
 namespace Icd.Host.Git;
 
@@ -87,51 +86,19 @@ public sealed class GitStatusReader(string gitExecutable = "git", TimeSpan? time
         return new GitStatus(GitCheckResult.Ok, branch, ahead, behind, null, changed, conflicts);
     }
 
-    private static DateTimeOffset? ReadTime(string directory, GitResult fetchHead)
+    private static DateTimeOffset? ReadTime(string directory, ProcessResult fetchHead)
     {
         var path = Path.Combine(directory, fetchHead.Output.TrimEnd('\r', '\n'));
         return fetchHead.ExitCode == 0 && File.Exists(path) ? File.GetLastWriteTimeUtc(path) : null;
     }
 
-    private async Task<GitResult> RunAsync(string directory, CancellationToken cancellationToken, params string[] arguments)
-    {
-        var start = new ProcessStartInfo(gitExecutable)
-        {
-            WorkingDirectory = directory,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-        };
-
-        // Do not refresh the index, and do not run a program named in the repository's configuration.
-        foreach (var argument in (string[])["--no-optional-locks", "-c", "core.fsmonitor=false", .. arguments])
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        start.Environment["LC_ALL"] = "C";
-        start.Environment["GIT_TERMINAL_PROMPT"] = "0";
-
-        using var process = Process.Start(start)!;
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        limit.CancelAfter(_timeout);
-        try
-        {
-            var output = process.StandardOutput.ReadToEndAsync(limit.Token);
-            var error = process.StandardError.ReadToEndAsync(limit.Token);
-            await process.WaitForExitAsync(limit.Token);
-            return new GitResult(process.ExitCode, await output, await error);
-        }
-        catch (OperationCanceledException)
-        {
-            process.Kill(entireProcessTree: true);
-            cancellationToken.ThrowIfCancellationRequested();
-            throw new TimeoutException($"Git did not finish within {_timeout.TotalSeconds} seconds.");
-        }
-    }
-
-    private sealed record GitResult(int ExitCode, string Output, string Error);
+    private Task<ProcessResult> RunAsync(string directory, CancellationToken cancellationToken, params string[] arguments) =>
+        ProcessRunner.RunAsync(
+            gitExecutable,
+            directory,
+            // Do not refresh the index, and do not run a program named in the repository's configuration.
+            ["--no-optional-locks", "-c", "core.fsmonitor=false", .. arguments],
+            new Dictionary<string, string> { ["LC_ALL"] = "C", ["GIT_TERMINAL_PROMPT"] = "0" },
+            _timeout,
+            cancellationToken);
 }

@@ -13,6 +13,12 @@ public static partial class ProjectLoader
     private static readonly string[] ProjectProperties = ["formatVersion", "name", "version", "modules"];
     private static readonly string[] ModuleProperties = ["name", "path", "owner"];
 
+    public static bool IsModuleName(string name) => ModuleNamePattern().IsMatch(name);
+
+    public static bool IsModulePath(string path) => ModulePathPattern().IsMatch(path);
+
+    public static bool IsVersion(string version) => VersionPattern().IsMatch(version);
+
     public static ProjectLoadResult Load(string projectDirectory)
     {
         var root = Path.GetFullPath(projectDirectory);

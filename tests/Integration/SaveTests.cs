@@ -1,0 +1,182 @@
+using Icd.Core.Model;
+using Icd.Core.Rules;
+using Icd.Host.Projects;
+using Icd.Host.Tools;
+
+namespace Icd.Integration.Tests;
+
+/// <summary>Requirements ICD-004, ICD-020 and ICD-022.</summary>
+public sealed class SaveTests
+{
+    private const string Module = "proto/navigation/v1/navigation.proto";
+
+    [Fact]
+    public async Task Deleting_a_published_field_retires_it_and_needs_a_major_version()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+
+        var saved = await project.SaveAsync(loaded, DeleteSpeed(loaded.Draft));
+        var tooSmall = await project.Store.PublishAsync(project.Root, "1.1.0", saved.Revision, default);
+        var published = await project.Store.PublishAsync(project.Root, "2.0.0", saved.Revision, default);
+
+        Assert.Contains("  reserved 2;\n  reserved \"speed\";\n", project.Read(Module));
+        Assert.Equal("version.major_required", Assert.Single(tooSmall.Errors).Code);
+        Assert.Equal("2.0.0", published.Value!.Version);
+        Assert.Empty(await project.Store.CompareWithPublishedAsync(published.Value, default));
+    }
+
+    [Fact]
+    public async Task Publishing_without_a_change_is_refused()
+    {
+        using var project = TestProject.FromExample();
+
+        var result = await project.Store.PublishAsync(project.Root, "1.0.1", (await project.LoadAsync()).Revision, default);
+
+        Assert.Equal("publish.no_changes", Assert.Single(result.Errors).Code);
+    }
+
+    [Fact]
+    public async Task First_publish_creates_the_baseline()
+    {
+        using var project = TestProject.FromExample();
+        File.Delete(Path.Combine(project.Root, "baseline.binpb"));
+        var loaded = await project.LoadAsync();
+
+        var result = await project.Store.PublishAsync(project.Root, "1.0.0", loaded.Revision, default);
+
+        Assert.Null(loaded.Published);
+        Assert.NotNull(result.Value!.Published);
+    }
+
+    [Fact]
+    public async Task Invalid_draft_leaves_all_files_unchanged()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var before = project.Snapshot();
+
+        var result = await project.Store.SaveAsync(
+            project.Root, TestProject.Edit(loaded.Draft, m => m with { Name = "not valid" }, "navigation"), loaded.Revision, default);
+
+        Assert.Null(result.Value);
+        Assert.Equal(before.Values, project.Snapshot().Values);
+    }
+
+    [Fact]
+    public async Task Change_on_disk_is_a_conflict_and_is_kept()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        project.Write(Module, project.Read(Module).Replace("Speed over ground.", "Changed by someone else."));
+        var before = project.Snapshot();
+
+        var result = await project.Store.SaveAsync(project.Root, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+
+        Assert.Equal(FailureKind.Conflict, result.Kind);
+        Assert.Equal(before.Values, project.Snapshot().Values);
+    }
+
+    [Fact]
+    public async Task Missing_buf_is_reported()
+    {
+        using var project = TestProject.FromExample();
+
+        var result = await new ProjectStore(new BufTool("no-such-buf")).LoadAsync(project.Root, default);
+
+        Assert.Equal("tool.buf_missing", Assert.Single(result.Errors).Code);
+    }
+
+    [Fact]
+    public async Task Module_can_be_added_and_removed()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var added = new IcdModule
+        {
+            Name = "comms", Path = "proto/comms/v1/comms.proto", Package = "comms.v1", Owner = "Radio",
+            Messages = [new IcdMessage { Name = "Link", Fields = [new IcdField { Name = "position", Type = "common.v1.Position" }] }],
+        };
+
+        var saved = await project.SaveAsync(loaded, loaded.Draft with { Modules = [.. loaded.Draft.Modules, added] });
+        Assert.Contains("import \"common/v1/common.proto\";", project.Read(added.Path));
+        await project.SaveAsync(saved, loaded.Draft);
+
+        Assert.False(File.Exists(Path.Combine(project.Root, added.Path)));
+        Assert.True(ModelComparer.SameContent(loaded.Draft, (await project.LoadAsync()).Draft));
+    }
+
+    [Fact]
+    public async Task New_module_does_not_replace_an_unlisted_file()
+    {
+        using var project = TestProject.FromExample();
+        project.Write("proto/extra/v1/extra.proto", "syntax = \"proto3\";\npackage extra.v1;\n");
+        var loaded = await project.LoadAsync();
+        var module = new IcdModule { Name = "extra", Path = "proto/extra/v1/extra.proto", Package = "extra.v1" };
+
+        var refused = await project.Store.SaveAsync(
+            project.Root, loaded.Draft with { Modules = [.. loaded.Draft.Modules, module] }, loaded.Revision, default);
+        var included = await project.Store.IncludeAsync(project.Root, module.Path, module.Name, loaded.Revision, default);
+
+        Assert.Equal("project.module_unlisted", Assert.Single(loaded.Warnings).Code);
+        Assert.Equal("module.file_exists", Assert.Single(refused.Errors).Code);
+        Assert.Equal(3, included.Value!.Draft.Modules.Count);
+    }
+
+    [Fact]
+    public async Task Buf_agrees_with_every_breaking_field_change()
+    {
+        Func<IcdField, IcdField>[] edits =
+        [
+            f => f with { Name = "velocity" },
+            f => f with { Type = "float" },
+            f => f with { Cardinality = Cardinality.List },
+            f => f with { Cardinality = Cardinality.Optional },
+            f => f with { Group = "choice" },
+        ];
+        var buf = new BufTool(BufTool.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BUF"), AppContext.BaseDirectory));
+        foreach (var edit in edits)
+        {
+            using var project = TestProject.FromExample();
+            var loaded = await project.LoadAsync();
+            var saved = await project.SaveAsync(loaded, TestProject.Edit(
+                loaded.Draft, m => m with { Fields = [.. m.Fields.Select(f => f.Name == "speed" ? edit(f) : f)] }, "navigation"));
+
+            var own = Comparison.Compare(saved.Published!, saved.Draft.Modules);
+            var files = saved.Draft.Modules.ToDictionary(m => m.Path, m => File.ReadAllBytes(Path.Combine(project.Root, m.Path)));
+            var other = await buf.FindBreakingAsync(files, File.ReadAllBytes(Path.Combine(project.Root, "baseline.binpb")), default);
+
+            Assert.Contains(own, c => c.Impact == Impact.Breaking);
+            Assert.Contains(other, i => i.Code == "proto.breaking");
+        }
+    }
+
+    [Fact]
+    public void Failed_transaction_restores_every_file()
+    {
+        using var project = TestProject.FromExample();
+        var before = project.Read("icd.json");
+        Directory.CreateDirectory(Path.Combine(project.Root, "blocked", "child"));
+        var transaction = new FileTransaction(project.Root);
+        transaction.Write("icd.json", "new"u8.ToArray());
+        transaction.Write("added.txt", "new"u8.ToArray());
+        transaction.Write("blocked", "new"u8.ToArray());
+
+        Assert.ThrowsAny<Exception>(transaction.Commit);
+
+        Assert.Equal(before, project.Read("icd.json"));
+        Assert.False(File.Exists(Path.Combine(project.Root, "added.txt")));
+        Assert.Empty(Directory.EnumerateFiles(project.Root, "*.tmp", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public void Transaction_cannot_leave_the_project()
+    {
+        using var project = TestProject.FromExample();
+
+        Assert.Throws<UnauthorizedAccessException>(() => new FileTransaction(project.Root).Write("../outside.txt", []));
+    }
+
+    private static IcdDraft DeleteSpeed(IcdDraft draft) =>
+        TestProject.Edit(draft, m => m with { Fields = [.. m.Fields.Where(f => f.Name != "speed")] }, "navigation");
+}
