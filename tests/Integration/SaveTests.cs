@@ -38,6 +38,20 @@ public sealed class SaveTests
     }
 
     [Fact]
+    public async Task Publishing_a_project_without_modules_is_refused()
+    {
+        using var project = new TestProject();
+        var created = await project.Store.CreateAsync(project.Root, "empty", "Empty", default);
+
+        var result = await project.Store.PublishAsync(created.Value!.Directory, "1.0.0", created.Value.Revision, default);
+        var opened = await project.Store.LoadAsync(created.Value.Directory, default);
+
+        Assert.Equal("publish.no_modules", Assert.Single(result.Errors).Code);
+        Assert.False(File.Exists(Path.Combine(created.Value.Directory, "baseline.binpb")));
+        Assert.Empty(opened.Errors);
+    }
+
+    [Fact]
     public async Task First_publish_creates_the_baseline()
     {
         using var project = TestProject.FromExample();

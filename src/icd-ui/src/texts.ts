@@ -294,6 +294,7 @@ const texts = {
   'issue.version.invalid': '"{0}" is not a version. Use three numbers, such as 1.4.0.',
   'issue.version.not_newer': 'The version must be higher than {0}.',
   'issue.version.major_required': 'The changes break existing users. Use version {0} or higher.',
+  'issue.publish.no_modules': 'Add a module before you publish.',
   'issue.publish.no_changes': 'Nothing changed since the last published version.',
   'issue.save.verification_failed': 'The check of {location} failed, so nothing was saved. Please report this problem.',
   'issue.tool.buf_missing': 'The program buf was not found. Copy the whole icd-tools folder again, including the "tools" folder.',

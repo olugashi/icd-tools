@@ -123,6 +123,12 @@ public sealed partial class ProjectStore(IProtoCompiler compiler)
             return Outcome<ProjectSnapshot>.Fail(validation.Errors);
         }
 
+        // An empty published version cannot be told apart from a damaged one, so the project would not open again.
+        if (current.Draft.Modules.Count == 0)
+        {
+            return Outcome<ProjectSnapshot>.Fail(new Issue("publish.no_modules", ""));
+        }
+
         if (IcdVersion.TryParse(version) is not { } next)
         {
             return Outcome<ProjectSnapshot>.Fail(new Issue("version.invalid", "version", version));
