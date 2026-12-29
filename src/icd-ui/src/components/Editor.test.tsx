@@ -243,6 +243,18 @@ it('does not allow editing while it publishes', async () => {
   expect(screen.getByLabelText('Description')).toHaveProperty('value', '');
 });
 
+it('does not allow editing while it adds a file', async () => {
+  const answer = delayed<Project>();
+  vi.spyOn(api, 'include').mockReturnValue(answer.promise);
+  const unlisted = { code: 'project.module_unlisted', location: 'proto/extra/v1/extra.proto', parameters: [] };
+  const { container } = render(<Editor initial={{ ...project(start, 'r1'), loadWarnings: [unlisted] }} onClose={() => {}} />);
+  await userEvent.click(screen.getByRole('button', { name: /extra\.proto/ }));
+  expect(container.querySelectorAll('[inert]')).toHaveLength(2);
+
+  await answer.resolve(project(start, 'r2'));
+  expect(container.querySelectorAll('[inert]')).toHaveLength(0);
+});
+
 it('repeats a check that the server did not answer, until it succeeds or the draft changes', async () => {
   vi.useFakeTimers();
   try {

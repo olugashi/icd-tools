@@ -6,7 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 - Export of C# and Python projects added.
 - Fixed: publishing a project without modules made it impossible to open. It is refused now.
-- Fixed: edits made while a save ran were lost. Editing is blocked while publishing runs.
+- Fixed: edits made while a save ran were lost. Editing is blocked while publishing or adding a file runs.
 - Fixed: saving or exporting failed for a folder path that ends with a separator, or for the root of a drive.
 - Fixed: an export into a folder of the project whose name starts with two dots was not refused.
 - Fixed: a request with a missing property gave a server error instead of a bad request.

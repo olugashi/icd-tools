@@ -29,15 +29,23 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
   const [dialog, setDialog] = useState<'close' | 'module' | 'export' | null>(null);
   const [deleting, setDeleting] = useState<Path | null>(null);
 
-  // Publishing fixes the numbers, so the draft must not change until the answer is there.
-  const [publishing, setPublishing] = useState(false);
+  // Publishing and adding a file replace the draft, so it must not change until the answer is there.
+  const [locked, setLocked] = useState(false);
+  const replaceWith = async (request: () => Promise<Project>) => {
+    setLocked(true);
+    try {
+      model.replace(await request());
+    } finally {
+      setLocked(false);
+    }
+  };
 
   const saving = useSaving(model, useCallback(() => setTab('problems'), []));
   const { busy, canSave, conflict } = saving;
   useShortcuts({
     onSave: saving.saveWhenChecked,
-    onUndo: publishing ? () => {} : model.undo,
-    onRedo: publishing ? () => {} : model.redo,
+    onUndo: locked ? () => {} : model.undo,
+    onRedo: locked ? () => {} : model.redo,
   });
   useLeaveWarning(dirty);
 
@@ -68,7 +76,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
   const include = (path: string) =>
     saving.run(async () => {
       const name = path.split('/').at(-1)!.replace(/\.proto$/, '').replace(/^\d+/, '');
-      model.replace(await api.include(path, name, project.revision));
+      await replaceWith(() => api.include(path, name, project.revision));
       setSelection(`modules/${draft.modules.length}`);
     });
 
@@ -76,15 +84,6 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
     edit((current) => removeAt(current, path));
     setSelection(parentPathOf(path) || (draft.modules.length > 1 ? 'modules/0' : ''));
     setDeleting(null);
-  };
-
-  const publish = async (version: string) => {
-    setPublishing(true);
-    try {
-      model.replace(await api.publish(version, project.revision));
-    } finally {
-      setPublishing(false);
-    }
   };
 
   /** What the editors of a module, a message and an enum have in common. */
@@ -106,10 +105,10 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
         <span className={dirty ? 'save-state dirty' : 'save-state'} role="status">
           {dirty ? t('editor.unsaved') : t('editor.saved')}
         </span>
-        <button type="button" disabled={!model.canUndo || publishing} onClick={model.undo}>
+        <button type="button" disabled={!model.canUndo || locked} onClick={model.undo}>
           {t('editor.undo')}
         </button>
-        <button type="button" disabled={!model.canRedo || publishing} onClick={model.redo}>
+        <button type="button" disabled={!model.canRedo || locked} onClick={model.redo}>
           {t('editor.redo')}
         </button>
         <button type="button" className="primary" disabled={!canSave} onClick={() => void saving.save()}>
@@ -126,7 +125,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
       <Problems issues={model.problems} />
       <div className="columns">
         <ModuleTree
-          inert={publishing}
+          inert={locked}
           draft={draft}
           selection={selection}
           problems={new Set(check.errors.map((issue) => elementPathOf(issue.location)))}
@@ -137,7 +136,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
           onAddModule={() => setDialog('module')}
           onInclude={(path) => void include(path)}
         />
-        <main className="content" inert={publishing}>
+        <main className="content" inert={locked}>
           {!selected && <p className="empty">{t('editor.select')}</p>}
           {selected && 'package' in selected && <ModuleEditor key={selection} module={selected} {...common} />}
           {selected && 'fields' in selected && <MessageEditor key={selection} message={selected} types={types} {...common} />}
@@ -148,7 +147,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
         <SidePanel
           model={model} tab={tab} busy={busy} file={module?.path} onTab={setTab}
           onSelect={(issue) => setSelection(elementPathOf(issue.location))}
-          onPublish={publish}
+          onPublish={(version) => replaceWith(() => api.publish(version, project.revision))}
         />
       </div>
       {dialog === 'close' && <CloseDialog onClose={() => setDialog(null)} onDiscard={() => void close()} />}
