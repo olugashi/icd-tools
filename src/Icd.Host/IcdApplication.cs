@@ -28,7 +28,7 @@ public static class IcdApplication
             options.SerializerOptions.RespectNullableAnnotations = true;
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
         });
-        builder.Services.AddSingleton(new BufTool(BufTool.Locate(buf, AppContext.BaseDirectory)));
+        builder.Services.AddSingleton<IProtoCompiler>(new BufTool(BufTool.Locate(buf, AppContext.BaseDirectory)));
         builder.Services.AddSingleton(new GitStatusReader(GitStatusReader.Locate(Environment.GetEnvironmentVariable("PATH"), AppContext.BaseDirectory)));
         builder.Services.AddSingleton(new Workspace(settingsFile));
         builder.Services.AddSingleton<ProjectStore>();

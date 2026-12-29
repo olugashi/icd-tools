@@ -1,8 +1,5 @@
 using Icd.Core;
 using Icd.Core.Export;
-using Icd.Core.Model;
-using Icd.Core.Projects;
-using Icd.Core.Proto;
 using Icd.Core.Rules;
 using Icd.Host.Git;
 using Icd.Host.Projects;
@@ -33,11 +30,11 @@ public static class Endpoints
         api.MapFallback("{**path}", () => Results.NotFound());
     }
 
-    private static async Task<IResult> StateAsync(Workspace workspace, BufTool buf, GitStatusReader git, CancellationToken cancellationToken)
+    private static async Task<IResult> StateAsync(Workspace workspace, IProtoCompiler compiler, GitStatusReader git, CancellationToken cancellationToken)
     {
         var status = await git.ReadAsync(AppContext.BaseDirectory, cancellationToken);
         return Results.Ok(new StateResponse(
-            workspace.Root, workspace.OpenProject, await buf.VersionAsync(cancellationToken), status.Result != GitCheckResult.GitMissing));
+            workspace.Root, workspace.OpenProject, await compiler.VersionAsync(cancellationToken), status.Result != GitCheckResult.GitMissing));
     }
 
     private static IResult Folders(string? path)
@@ -155,22 +152,14 @@ public static class Endpoints
         WithProject(workspace, git, cancellationToken, directory =>
             store.PublishAsync(directory, request.Version, request.Revision, cancellationToken));
 
-    /// <summary>Checks a draft without saving it. It reads only the published version from disk.</summary>
-    private static async Task<IResult> CheckAsync(DraftRequest request, Workspace workspace, CancellationToken cancellationToken)
+    private static async Task<IResult> CheckAsync(DraftRequest request, Workspace workspace, ProjectStore store, CancellationToken cancellationToken)
     {
         if (workspace.OpenProject is not { } directory)
         {
             return NoProject();
         }
 
-        IReadOnlyList<IcdModule>? published = null;
-        var baseline = Path.Combine(directory, ProjectStore.BaselineFile);
-        if (File.Exists(baseline))
-        {
-            published = DescriptorReader.Read(await File.ReadAllBytesAsync(baseline, cancellationToken)).Modules;
-        }
-
-        return Results.Ok(Check(request.Draft, published, ProjectLoader.Load(directory).Project?.Version ?? "1.0.0"));
+        return Results.Ok(await store.CheckAsync(directory, request.Draft, cancellationToken));
     }
 
     private static async Task<IResult> CompareAsync(CompareRequest request, ProjectStore store, CancellationToken cancellationToken)
@@ -274,20 +263,7 @@ public static class Endpoints
 
     private static ProjectResponse Describe(ProjectSnapshot project, GitStatus git) => new(
         project.Directory, project.Version, project.Revision, project.Published, project.Warnings, git,
-        Check(project.Draft, project.Published, project.Version));
-
-    private static CheckResponse Check(IcdDraft draft, IReadOnlyList<IcdModule>? published, string version)
-    {
-        var complete = Normalizer.Normalize(draft, published);
-        var validation = Validator.Validate(complete);
-        var types = new TypeIndex(complete.Modules);
-        var changes = published is null ? [] : Comparison.Compare(published, complete.Modules);
-        return new CheckResponse(
-            complete, validation.Errors, validation.Warnings,
-            complete.Modules.DistinctBy(m => m.Path).ToDictionary(m => m.Path, m => ProtoWriter.Write(m, types)),
-            changes,
-            published is null || changes.Count == 0 ? version : IcdVersion.TryParse(version)?.Next(changes).ToString() ?? version);
-    }
+        DraftCheck.Run(project.Draft, project.Published, project.Version));
 
     private static Issue GitIssue(GitStatus status) => status.Result switch
     {

@@ -1,3 +1,5 @@
+using Icd.Core.Projects;
+
 namespace Icd.Core.Rules;
 
 /// <summary>A semantic version with three numbers.</summary>
@@ -6,7 +8,7 @@ public sealed record IcdVersion(int Major, int Minor, int Patch) : IComparable<I
     public static IcdVersion? TryParse(string text)
     {
         var parts = text.Split('.');
-        return Projects.ProjectLoader.IsVersion(text)
+        return ProjectFile.IsVersion(text)
             && int.TryParse(parts[0], out var major) && int.TryParse(parts[1], out var minor) && int.TryParse(parts[2], out var patch)
             ? new IcdVersion(major, minor, patch)
             : null;

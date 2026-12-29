@@ -9,8 +9,10 @@ internal sealed class TestProject : IDisposable
 {
     public string Root { get; } = Directory.CreateTempSubdirectory("icd-int-").FullName;
 
-    public ProjectStore Store { get; } =
-        new(new BufTool(BufTool.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BUF"), AppContext.BaseDirectory)));
+    public static BufTool Buf { get; } =
+        new(BufTool.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BUF"), AppContext.BaseDirectory));
+
+    public ProjectStore Store { get; } = new(Buf);
 
     public static string Example
     {

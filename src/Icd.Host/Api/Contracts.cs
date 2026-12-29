@@ -33,14 +33,7 @@ public sealed record PublishRequest(string Version, string Revision);
 /// <param name="Published">The modules of the last published version, or null.</param>
 public sealed record ProjectResponse(
     string Directory, string Version, string Revision, IReadOnlyList<IcdModule>? Published,
-    IReadOnlyList<Issue> LoadWarnings, GitStatus Git, CheckResponse Check);
-
-/// <param name="Draft">The draft with assigned numbers and retired members.</param>
-/// <param name="Previews">The resulting <c>.proto</c> text by module path.</param>
-/// <param name="Changes">Changes since the last published version.</param>
-public sealed record CheckResponse(
-    IcdDraft Draft, IReadOnlyList<Issue> Errors, IReadOnlyList<Issue> Warnings, IReadOnlyDictionary<string, string> Previews,
-    IReadOnlyList<Change> Changes, string SuggestedVersion);
+    IReadOnlyList<Issue> LoadWarnings, GitStatus Git, DraftCheck Check);
 
 public sealed record CompareResponse(string Name, string Version, IReadOnlyList<Change> Changes);
 

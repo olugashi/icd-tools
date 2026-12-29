@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 
 namespace Icd.Core.Proto;
@@ -5,6 +6,12 @@ namespace Icd.Core.Proto;
 /// <summary>Text helpers shared by the reader, the writer and the rules.</summary>
 public static class Text
 {
+    /// <summary>The end of the name of the first enum value, which means that nothing was set.</summary>
+    public const string UnspecifiedSuffix = "_UNSPECIFIED";
+
+    /// <summary>The shortest text that gives the same number again, or an empty text for null.</summary>
+    public static string Number(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "";
+
     /// <summary>Removes trailing spaces and the empty lines around a comment.</summary>
     public static string CleanComment(string comment)
     {

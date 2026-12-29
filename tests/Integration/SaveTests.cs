@@ -1,3 +1,4 @@
+using Icd.Core;
 using Icd.Core.Model;
 using Icd.Core.Rules;
 using Icd.Host.Projects;
@@ -88,6 +89,61 @@ public sealed class SaveTests
     }
 
     [Fact]
+    public async Task Content_that_the_compiler_loses_is_never_saved()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var before = project.Snapshot();
+        var compiler = new CompilerDouble();
+        var store = new ProjectStore(compiler);
+
+        // The second answer is the same as the first, so it does not contain the change of the user.
+        CompileResult? first = null;
+        compiler.AfterCompile = (_, result) => first ??= result;
+        var saved = await store.SaveAsync(project.Root, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+
+        Assert.Equal("save.verification_failed", Assert.Single(saved.Errors).Code);
+        Assert.Equal(before.Values, project.Snapshot().Values);
+    }
+
+    [Fact]
+    public async Task Change_on_disk_during_the_checks_is_a_conflict()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var compiler = new CompilerDouble();
+        compiler.AfterCompile = (count, result) =>
+        {
+            if (count == 2)
+            {
+                project.Write(Module, "// Someone else.\n" + project.Read(Module));
+            }
+
+            return result;
+        };
+
+        var saved = await new ProjectStore(compiler).SaveAsync(project.Root, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+
+        Assert.Equal(FailureKind.Conflict, saved.Kind);
+        Assert.StartsWith("// Someone else.", project.Read(Module));
+    }
+
+    [Fact]
+    public async Task Breaking_change_that_only_the_compiler_finds_needs_a_major_version()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var saved = await project.SaveAsync(loaded, TestProject.Edit(loaded.Draft, m => m with { Comment = "Other" }, "navigation"));
+        var store = new ProjectStore(new CompilerDouble { Breaking = [new Issue("proto.breaking", Module, "Only buf knows.")] });
+
+        var change = Assert.Single(await store.CompareWithPublishedAsync(saved, default), c => c.Impact == Impact.Breaking);
+        var result = await store.PublishAsync(project.Root, "1.0.1", saved.Revision, default);
+
+        Assert.Equal("Only buf knows.", change.After);
+        Assert.Equal("version.major_required", Assert.Single(result.Errors).Code);
+    }
+
+    [Fact]
     public async Task Module_can_be_added_and_removed()
     {
         using var project = TestProject.FromExample();
@@ -134,7 +190,6 @@ public sealed class SaveTests
             f => f with { Cardinality = Cardinality.Optional },
             f => f with { Group = "choice" },
         ];
-        var buf = new BufTool(BufTool.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BUF"), AppContext.BaseDirectory));
         foreach (var edit in edits)
         {
             using var project = TestProject.FromExample();
@@ -144,7 +199,7 @@ public sealed class SaveTests
 
             var own = Comparison.Compare(saved.Published!, saved.Draft.Modules);
             var files = saved.Draft.Modules.ToDictionary(m => m.Path, m => File.ReadAllBytes(Path.Combine(project.Root, m.Path)));
-            var other = await buf.FindBreakingAsync(files, File.ReadAllBytes(Path.Combine(project.Root, "baseline.binpb")), default);
+            var other = await TestProject.Buf.FindBreakingAsync(files, File.ReadAllBytes(Path.Combine(project.Root, "baseline.binpb")), default);
 
             Assert.Contains(own, c => c.Impact == Impact.Breaking);
             Assert.Contains(other, i => i.Code == "proto.breaking");
@@ -175,6 +230,25 @@ public sealed class SaveTests
         using var project = TestProject.FromExample();
 
         Assert.Throws<UnauthorizedAccessException>(() => new FileTransaction(project.Root).Write("../outside.txt", []));
+    }
+
+    /// <summary>Uses <c>buf</c>, and lets a test change its answers.</summary>
+    private sealed class CompilerDouble : IProtoCompiler
+    {
+        private readonly BufTool _buf = TestProject.Buf;
+        private int _count;
+
+        public Func<int, CompileResult, CompileResult> AfterCompile { get; set; } = (_, result) => result;
+
+        public IReadOnlyList<Issue> Breaking { get; init; } = [];
+
+        public Task<string?> VersionAsync(CancellationToken cancellationToken) => _buf.VersionAsync(cancellationToken);
+
+        public async Task<CompileResult> CompileAsync(IReadOnlyDictionary<string, byte[]> files, CancellationToken cancellationToken) =>
+            AfterCompile(++_count, await _buf.CompileAsync(files, cancellationToken));
+
+        public Task<IReadOnlyList<Issue>> FindBreakingAsync(
+            IReadOnlyDictionary<string, byte[]> files, byte[] baseline, CancellationToken cancellationToken) => Task.FromResult(Breaking);
     }
 
     private static IcdDraft DeleteSpeed(IcdDraft draft) =>

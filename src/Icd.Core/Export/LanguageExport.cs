@@ -1,4 +1,3 @@
-using System.Globalization;
 using Icd.Core.Model;
 using Icd.Core.Proto;
 
@@ -45,14 +44,14 @@ public abstract class LanguageExport
             Info = null,
             Comment = Join(
                 message.Comment,
-                Line("Sent by", info.Source), Line("Received by", info.Target), Line("Messages per second", Number(info.RateHz)),
+                Line("Sent by", info.Source), Line("Received by", info.Target), Line("Messages per second", Text.Number(info.RateHz)),
                 Line("Exchange", info.Exchange), Line("Routing key", info.RoutingKey)),
             Fields = [.. message.Fields.Select(f => f with
             {
                 Unit = "",
                 Min = null,
                 Max = null,
-                Comment = Join(f.Comment, Line("Unit", f.Unit), Line("Minimum", Number(f.Min)), Line("Maximum", Number(f.Max))),
+                Comment = Join(f.Comment, Line("Unit", f.Unit), Line("Minimum", Text.Number(f.Min)), Line("Maximum", Text.Number(f.Max))),
             })],
             Messages = [.. message.Messages.Select(Describe)],
         };
@@ -61,6 +60,4 @@ public abstract class LanguageExport
     private static string Join(params IEnumerable<string> lines) => string.Join('\n', lines.Where(l => l != ""));
 
     private static string Line(string label, string value) => value == "" ? "" : $"{label}: {value}";
-
-    private static string Number(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "";
 }

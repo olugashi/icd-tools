@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Icd.Core;
@@ -10,57 +9,25 @@ using Icd.Host.Tools;
 
 namespace Icd.Host.Projects;
 
-/// <summary>A project as it is on disk.</summary>
-/// <param name="Published">The modules of the last published version, or null.</param>
-/// <param name="Revision">Identifies the content of all project files.</param>
-public sealed record ProjectSnapshot(
-    string Directory, string Version, IcdDraft Draft, IReadOnlyList<IcdModule>? Published, string Revision, IReadOnlyList<Issue> Warnings);
-
-public enum FailureKind
-{
-    /// <summary>The content is not valid.</summary>
-    Invalid,
-
-    /// <summary>The files changed on disk.</summary>
-    Conflict,
-}
-
-/// <summary>A value, or the reasons why there is none.</summary>
-public sealed record Outcome<T>(T? Value, IReadOnlyList<Issue> Errors, FailureKind Kind = FailureKind.Invalid) where T : class
-{
-    public static implicit operator Outcome<T>(T value) => new(value, []);
-
-    public static Outcome<T> Fail(params IReadOnlyList<Issue> errors) => new(null, errors);
-
-    public static Outcome<T> Conflict() => new(null, [new Issue("project.changed_on_disk", "")], FailureKind.Conflict);
-}
-
 /// <summary>Loads and saves projects. No file changes unless every check passes.</summary>
-public sealed partial class ProjectStore(BufTool buf)
+public sealed partial class ProjectStore(IProtoCompiler compiler)
 {
-    public const string BaselineFile = "baseline.binpb";
+    private const string FirstVersion = "1.0.0";
 
     public async Task<Outcome<ProjectSnapshot>> LoadAsync(string directory, CancellationToken cancellationToken)
     {
-        var loaded = ProjectLoader.Load(directory);
-        return loaded.Project is null
-            ? Outcome<ProjectSnapshot>.Fail(loaded.Errors)
-            : (await LoadAsync(loaded.Project, loaded.Warnings, cancellationToken)).Snapshot;
+        var loaded = await ReadAsync(directory, cancellationToken);
+        return loaded.Value is { } project ? project.Snapshot : loaded.Failure<ProjectSnapshot>();
     }
 
     /// <summary>Saves a draft. Only modules with a different content are written.</summary>
     public async Task<Outcome<ProjectSnapshot>> SaveAsync(
         string directory, IcdDraft draft, string revision, CancellationToken cancellationToken)
     {
-        var loaded = await LoadAsync(directory, cancellationToken);
-        if (loaded.Value is not { } current)
+        var loaded = await ReadRevisionAsync(directory, revision, cancellationToken);
+        if (loaded.Value is not { Snapshot: var current })
         {
-            return loaded;
-        }
-
-        if (current.Revision != revision)
-        {
-            return Outcome<ProjectSnapshot>.Conflict();
+            return loaded.Failure<ProjectSnapshot>();
         }
 
         draft = Normalizer.Normalize(Normalizer.CleanComments(draft), current.Published);
@@ -70,58 +37,42 @@ public sealed partial class ProjectStore(BufTool buf)
             return Outcome<ProjectSnapshot>.Fail(validation.Errors);
         }
 
+        var known = current.Draft.Modules.ToDictionary(m => m.Path);
+        if (draft.Modules.FirstOrDefault(m => !known.ContainsKey(m.Path) && File.Exists(Path.Combine(directory, m.Path))) is { } unlisted)
+        {
+            return Outcome<ProjectSnapshot>.Fail(new Issue("module.file_exists", unlisted.Path));
+        }
+
+        var changed = draft.Modules.Where(m => !known.TryGetValue(m.Path, out var old) || !SameFile(old, m)).ToList();
         var types = new TypeIndex(draft.Modules);
+        var written = changed.ToDictionary(m => m.Path, m => Encoding.UTF8.GetBytes(ProtoWriter.Write(m, types)));
+        var kept = ProjectFolder.ReadModules(directory, draft.Modules.Select(m => m.Path).Where(p => !written.ContainsKey(p)));
+        if (await VerifyAsync(draft, written.Concat(kept).ToDictionary(), cancellationToken) is { Count: > 0 } problems)
+        {
+            return Outcome<ProjectSnapshot>.Fail(problems);
+        }
+
         var transaction = new FileTransaction(directory);
-        var files = new Dictionary<string, byte[]>();
-        foreach (var module in draft.Modules)
+        foreach (var (path, content) in written)
         {
-            var original = current.Draft.Modules.FirstOrDefault(m => m.Path == module.Path);
-            var file = Path.Combine(directory, module.Path);
-            if (original is null && File.Exists(file))
-            {
-                return Outcome<ProjectSnapshot>.Fail(new Issue("module.file_exists", module.Path));
-            }
-
-            if (original is not null && ModelComparer.SameContent(Content(original), Content(module)))
-            {
-                files[module.Path] = await File.ReadAllBytesAsync(file, cancellationToken);
-                continue;
-            }
-
-            files[module.Path] = Encoding.UTF8.GetBytes(ProtoWriter.Write(module, types));
-            transaction.Write(module.Path, files[module.Path]);
+            transaction.Write(path, content);
         }
 
-        var compiled = await buf.CompileAsync(files, cancellationToken);
-        if (compiled.Image is null)
+        foreach (var path in known.Keys.Except(draft.Modules.Select(m => m.Path)))
         {
-            return Outcome<ProjectSnapshot>.Fail(compiled.Errors);
-        }
-
-        // Read the result back. This proves that nothing was lost before a file is replaced.
-        var written = DescriptorReader.Read(compiled.Image);
-        foreach (var module in draft.Modules)
-        {
-            var result = written.Modules.FirstOrDefault(m => m.Path == module.Path);
-            if (result is null || !ModelComparer.SameContent(Content(result), Content(module)))
-            {
-                return Outcome<ProjectSnapshot>.Fail(new Issue("save.verification_failed", module.Path));
-            }
-        }
-
-        foreach (var removed in current.Draft.Modules.Where(m => draft.Modules.All(d => d.Path != m.Path)))
-        {
-            transaction.Delete(removed.Path);
+            transaction.Delete(path);
         }
 
         var entries = Entries(draft).ToList();
         if (draft.Name != current.Draft.Name || !entries.SequenceEqual(Entries(current.Draft)))
         {
-            transaction.Write(ProjectLoader.FileName, ProjectJson(draft.Name, current.Version, entries));
+            transaction.Write(ProjectFile.FileName, ProjectJson(draft.Name, current.Version, entries));
         }
 
         WriteOptions(directory, transaction);
-        return Revision(directory, current.Draft.Modules.Select(m => m.Path)) != revision
+
+        // The checks above take time, in which another program can change the files.
+        return ProjectFolder.Revision(directory, known.Keys) != revision
             ? Outcome<ProjectSnapshot>.Conflict()
             : await CommitAsync(directory, transaction, cancellationToken);
     }
@@ -130,32 +81,28 @@ public sealed partial class ProjectStore(BufTool buf)
     public async Task<Outcome<ProjectSnapshot>> IncludeAsync(
         string directory, string path, string name, string revision, CancellationToken cancellationToken)
     {
-        var loaded = await LoadAsync(directory, cancellationToken);
-        if (loaded.Value is not { } current)
+        var loaded = await ReadRevisionAsync(directory, revision, cancellationToken);
+        if (loaded.Value is not { Snapshot: var current })
         {
-            return loaded;
+            return loaded.Failure<ProjectSnapshot>();
         }
 
-        if (current.Revision != revision)
-        {
-            return Outcome<ProjectSnapshot>.Conflict();
-        }
-
-        if (!ProjectLoader.IsModulePath(path) || !ProjectLoader.IsModuleName(name)
+        if (!ProjectFile.IsModulePath(path) || !ProjectFile.IsModuleName(name)
             || current.Draft.Modules.Any(m => m.Name == name || m.Path == path) || !File.Exists(Path.Combine(directory, path)))
         {
             return Outcome<ProjectSnapshot>.Fail(new Issue("module.cannot_include", path));
         }
 
+        // Compile the larger project first. A file that does not fit would make the project unreadable.
         List<ModuleEntry> entries = [.. Entries(current.Draft), new ModuleEntry(name, path, null)];
-        var (candidate, _) = await LoadAsync(new IcdProject(directory, current.Draft.Name, current.Version, entries), [], cancellationToken);
+        var candidate = await CompileAsync(directory, new IcdProject(current.Draft.Name, current.Version, entries), [], cancellationToken);
         if (candidate.Value is null)
         {
-            return candidate;
+            return candidate.Failure<ProjectSnapshot>();
         }
 
         var transaction = new FileTransaction(directory);
-        transaction.Write(ProjectLoader.FileName, ProjectJson(current.Draft.Name, current.Version, entries));
+        transaction.Write(ProjectFile.FileName, ProjectJson(current.Draft.Name, current.Version, entries));
         return await CommitAsync(directory, transaction, cancellationToken);
     }
 
@@ -163,21 +110,10 @@ public sealed partial class ProjectStore(BufTool buf)
     public async Task<Outcome<ProjectSnapshot>> PublishAsync(
         string directory, string version, string revision, CancellationToken cancellationToken)
     {
-        var project = ProjectLoader.Load(directory);
-        if (project.Project is null)
+        var loaded = await ReadRevisionAsync(directory, revision, cancellationToken);
+        if (loaded.Value is not { Snapshot: var current, Image: var image })
         {
-            return Outcome<ProjectSnapshot>.Fail(project.Errors);
-        }
-
-        var (loaded, image) = await LoadAsync(project.Project, project.Warnings, cancellationToken);
-        if (loaded.Value is not { } current)
-        {
-            return loaded;
-        }
-
-        if (current.Revision != revision)
-        {
-            return Outcome<ProjectSnapshot>.Conflict();
+            return loaded.Failure<ProjectSnapshot>();
         }
 
         var validation = Validator.Validate(current.Draft);
@@ -206,8 +142,8 @@ public sealed partial class ProjectStore(BufTool buf)
         }
 
         var transaction = new FileTransaction(directory);
-        transaction.Write(BaselineFile, image!);
-        transaction.Write(ProjectLoader.FileName, ProjectJson(current.Draft.Name, next.ToString(), Entries(current.Draft)));
+        transaction.Write(ProjectFolder.BaselineFile, image);
+        transaction.Write(ProjectFile.FileName, ProjectJson(current.Draft.Name, next.ToString(), Entries(current.Draft)));
         return await CommitAsync(directory, transaction, cancellationToken);
     }
 
@@ -228,9 +164,23 @@ public sealed partial class ProjectStore(BufTool buf)
             return changes;
         }
 
-        var baseline = await File.ReadAllBytesAsync(Path.Combine(project.Directory, BaselineFile), cancellationToken);
-        var breaking = await buf.FindBreakingAsync(ReadFiles(project.Directory, project.Draft.Modules.Select(m => m.Path)), baseline, cancellationToken);
+        var baseline = await File.ReadAllBytesAsync(Path.Combine(project.Directory, ProjectFolder.BaselineFile), cancellationToken);
+        var files = ProjectFolder.ReadModules(project.Directory, project.Draft.Modules.Select(m => m.Path));
+        var breaking = await compiler.FindBreakingAsync(files, baseline, cancellationToken);
         return [.. changes, .. breaking.Select(b => new Change("other", Impact.Breaking, "", b.Location, null, b.Parameters.FirstOrDefault()))];
+    }
+
+    /// <summary>
+    /// Checks a draft of a project without saving it. It reads only the version and the published modules from disk,
+    /// so that it is fast enough to run after each edit.
+    /// </summary>
+    public async Task<DraftCheck> CheckAsync(string directory, IcdDraft draft, CancellationToken cancellationToken)
+    {
+        var baseline = await ProjectFolder.ReadBaselineAsync(directory, cancellationToken);
+        return DraftCheck.Run(
+            draft,
+            baseline is null ? null : DescriptorReader.Read(baseline).Modules,
+            ProjectLoader.Load(directory).Project?.Version ?? FirstVersion);
     }
 
     /// <summary>Creates an empty project in a new folder.</summary>
@@ -253,9 +203,78 @@ public sealed partial class ProjectStore(BufTool buf)
         }
 
         var transaction = new FileTransaction(directory);
-        transaction.Write(ProjectLoader.FileName, ProjectJson(name, "1.0.0", []));
+        transaction.Write(ProjectFile.FileName, ProjectJson(name, FirstVersion, []));
         WriteOptions(directory, transaction);
         return await CommitAsync(directory, transaction, cancellationToken);
+    }
+
+    /// <summary>Reads the project, and fails if its files are not the ones that the user edited.</summary>
+    private async Task<Outcome<CompiledProject>> ReadRevisionAsync(string directory, string revision, CancellationToken cancellationToken)
+    {
+        var loaded = await ReadAsync(directory, cancellationToken);
+        return loaded.Value is { } project && project.Snapshot.Revision != revision ? Outcome<CompiledProject>.Conflict() : loaded;
+    }
+
+    private async Task<Outcome<CompiledProject>> ReadAsync(string directory, CancellationToken cancellationToken)
+    {
+        directory = Path.GetFullPath(directory);
+        var loaded = ProjectLoader.Load(directory);
+        return loaded.Project is null
+            ? Outcome<CompiledProject>.Fail(loaded.Errors)
+            : await CompileAsync(directory, loaded.Project, loaded.Warnings, cancellationToken);
+    }
+
+    private async Task<Outcome<CompiledProject>> CompileAsync(
+        string directory, IcdProject project, IReadOnlyList<Issue> warnings, CancellationToken cancellationToken)
+    {
+        var paths = project.Modules.Select(m => m.Path).ToList();
+        var revision = ProjectFolder.Revision(directory, paths);
+        var compiled = await compiler.CompileAsync(ProjectFolder.ReadModules(directory, paths), cancellationToken);
+        if (compiled.Image is null)
+        {
+            return Outcome<CompiledProject>.Fail(compiled.Errors);
+        }
+
+        var read = DescriptorReader.Read(compiled.Image);
+        if (read.Errors.Count > 0)
+        {
+            return Outcome<CompiledProject>.Fail(read.Errors);
+        }
+
+        IReadOnlyList<IcdModule>? published = null;
+        if (await ProjectFolder.ReadBaselineAsync(directory, cancellationToken) is { } baseline)
+        {
+            var result = DescriptorReader.Read(baseline);
+            if (result.Errors.Count > 0 || result.Modules.Count == 0)
+            {
+                return Outcome<CompiledProject>.Fail(new Issue("project.baseline_invalid", ProjectFolder.BaselineFile));
+            }
+
+            published = result.Modules;
+        }
+
+        var modules = project.Modules
+            .Select(entry => read.Modules.First(m => m.Path == entry.Path) with { Name = entry.Name, Owner = entry.Owner })
+            .ToList();
+        return new CompiledProject(
+            new ProjectSnapshot(
+                directory, project.Version, new IcdDraft(project.Name, modules), published, revision, [.. warnings, .. read.Warnings]),
+            compiled.Image);
+    }
+
+    /// <summary>Reads the new files back. This proves that nothing was lost before a file is replaced.</summary>
+    private async Task<IReadOnlyList<Issue>> VerifyAsync(
+        IcdDraft draft, IReadOnlyDictionary<string, byte[]> files, CancellationToken cancellationToken)
+    {
+        var compiled = await compiler.CompileAsync(files, cancellationToken);
+        if (compiled.Image is null)
+        {
+            return compiled.Errors;
+        }
+
+        var result = DescriptorReader.Read(compiled.Image).Modules;
+        var lost = draft.Modules.FirstOrDefault(m => result.FirstOrDefault(r => r.Path == m.Path) is not { } same || !SameFile(same, m));
+        return lost is null ? [] : [new Issue("save.verification_failed", lost.Path)];
     }
 
     private async Task<Outcome<ProjectSnapshot>> CommitAsync(string directory, FileTransaction transaction, CancellationToken cancellationToken)
@@ -266,58 +285,21 @@ public sealed partial class ProjectStore(BufTool buf)
         return await LoadAsync(directory, CancellationToken.None);
     }
 
-    private async Task<(Outcome<ProjectSnapshot> Snapshot, byte[]? Image)> LoadAsync(
-        IcdProject project, IReadOnlyList<Issue> warnings, CancellationToken cancellationToken)
-    {
-        var paths = project.Modules.Select(m => m.Path).ToList();
-        var revision = Revision(project.Directory, paths);
-        var compiled = await buf.CompileAsync(ReadFiles(project.Directory, paths), cancellationToken);
-        if (compiled.Image is null)
-        {
-            return (Outcome<ProjectSnapshot>.Fail(compiled.Errors), null);
-        }
-
-        var read = DescriptorReader.Read(compiled.Image);
-        if (read.Errors.Count > 0)
-        {
-            return (Outcome<ProjectSnapshot>.Fail(read.Errors), null);
-        }
-
-        IReadOnlyList<IcdModule>? published = null;
-        var baseline = Path.Combine(project.Directory, BaselineFile);
-        if (File.Exists(baseline))
-        {
-            var result = DescriptorReader.Read(await File.ReadAllBytesAsync(baseline, cancellationToken));
-            if (result.Errors.Count > 0 || result.Modules.Count == 0)
-            {
-                return (Outcome<ProjectSnapshot>.Fail(new Issue("project.baseline_invalid", BaselineFile)), null);
-            }
-
-            published = result.Modules;
-        }
-
-        var modules = project.Modules
-            .Select(entry => read.Modules.First(m => m.Path == entry.Path) with { Name = entry.Name, Owner = entry.Owner })
-            .ToList();
-        return (new ProjectSnapshot(
-            project.Directory, project.Version, new IcdDraft(project.Name, modules), published, revision,
-            [.. warnings, .. read.Warnings]), compiled.Image);
-    }
-
     private static void WriteOptions(string directory, FileTransaction transaction)
     {
-        var content = Encoding.UTF8.GetBytes(ProtoWriter.OptionsFile);
-        var file = Path.Combine(directory, ProjectLoader.OptionsPath);
-
-        // Git can check the file out with Windows line endings. That is not a difference.
-        if (!File.Exists(file) || File.ReadAllText(file).ReplaceLineEndings("\n") != ProtoWriter.OptionsFile)
+        if (!ProjectFolder.HasCurrentOptions(directory))
         {
-            transaction.Write(ProjectLoader.OptionsPath, content);
+            transaction.Write(OptionsProto.ProjectPath, Encoding.UTF8.GetBytes(OptionsProto.Content));
         }
     }
 
-    /// <summary>The part of a module that is stored in its <c>.proto</c> file.</summary>
-    private static IcdModule Content(IcdModule module) => module with { Name = "", Owner = null };
+    /// <summary>Compares the part of two modules that is stored in their <c>.proto</c> file.</summary>
+    private static bool SameFile(IcdModule left, IcdModule right)
+    {
+        return ModelComparer.SameContent(Content(left), Content(right));
+
+        static IcdModule Content(IcdModule module) => module with { Name = "", Owner = null };
+    }
 
     private static IEnumerable<ModuleEntry> Entries(IcdDraft draft) =>
         draft.Modules.Select(m => new ModuleEntry(m.Name, m.Path, string.IsNullOrEmpty(m.Owner) ? null : m.Owner));
@@ -325,23 +307,9 @@ public sealed partial class ProjectStore(BufTool buf)
     private static byte[] ProjectJson(string name, string version, IEnumerable<ModuleEntry> modules) =>
         Encoding.UTF8.GetBytes(ProjectFile.Write(name, version, modules));
 
-    private static Dictionary<string, byte[]> ReadFiles(string directory, IEnumerable<string> paths) =>
-        paths.ToDictionary(p => p, p => File.ReadAllBytes(Path.Combine(directory, p)));
-
-    private static string Revision(string directory, IEnumerable<string> paths)
-    {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        foreach (var path in paths.Order(StringComparer.Ordinal).Prepend(BaselineFile).Prepend(ProjectLoader.FileName))
-        {
-            var file = Path.Combine(directory, path);
-            var content = File.Exists(file) ? SHA256.HashData(File.ReadAllBytes(file)) : [];
-            hash.AppendData(Encoding.UTF8.GetBytes(path + "\0"));
-            hash.AppendData(content);
-        }
-
-        return Convert.ToHexString(hash.GetHashAndReset());
-    }
-
     [GeneratedRegex(@"\A[A-Za-z0-9_][A-Za-z0-9_.-]*[A-Za-z0-9_-]\z")]
     private static partial Regex FolderName();
+
+    /// <param name="Image">The descriptor set of the modules. Publishing keeps it as the baseline.</param>
+    private sealed record CompiledProject(ProjectSnapshot Snapshot, byte[] Image);
 }

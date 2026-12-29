@@ -48,7 +48,7 @@ public sealed class Workspace(string settingsFile)
 
         void Visit(string directory, int depth)
         {
-            if (File.Exists(Path.Combine(directory, ProjectLoader.FileName)))
+            if (File.Exists(Path.Combine(directory, ProjectFile.FileName)))
             {
                 result.Add(directory);
                 return;

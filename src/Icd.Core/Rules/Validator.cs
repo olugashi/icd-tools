@@ -13,8 +13,6 @@ public sealed record ValidationResult(IReadOnlyList<Issue> Errors, IReadOnlyList
 /// </summary>
 public static partial class Validator
 {
-    public const int MaxFieldNumber = 536870911;
-
     public static ValidationResult Validate(IcdDraft draft)
     {
         var run = new Run(new TypeIndex(draft.Modules));
@@ -58,7 +56,7 @@ public static partial class Validator
                 var module = draft.Modules[i];
                 var at = $"modules/{i}";
                 var others = draft.Modules.Take(i).ToList();
-                if (!ProjectLoader.IsModuleName(module.Name))
+                if (!ProjectFile.IsModuleName(module.Name))
                 {
                     Error("module.name_invalid", $"{at}/name", module.Name);
                 }
@@ -67,7 +65,7 @@ public static partial class Validator
                     Error("name.duplicate", $"{at}/name", module.Name);
                 }
 
-                if (!ProjectLoader.IsModulePath(module.Path) || module.Path == ProjectLoader.OptionsPath)
+                if (!ProjectFile.IsModulePath(module.Path) || module.Path == OptionsProto.ProjectPath)
                 {
                     Error("module.path_invalid", $"{at}/path", module.Path);
                 }
@@ -138,9 +136,9 @@ public static partial class Validator
                 }
 
                 Number(field.Number, message.Reserved, numbers, $"{here}/number");
-                if (field.Number is < 1 or > MaxFieldNumber or (>= 19000 and <= 19999))
+                if (field.Number is { } number && !FieldNumbers.IsAllowed(number))
                 {
-                    Error("number.not_allowed", $"{here}/number", $"{field.Number}");
+                    Error("number.not_allowed", $"{here}/number", $"{number}");
                 }
 
                 if (message.Reserved.Names.Contains(field.Name))
@@ -161,7 +159,7 @@ public static partial class Validator
             {
                 Error("type.required", $"{at}/type");
             }
-            else if (!ScalarTypes.IsScalar(field.Type) && types.Find(field.Type) is null)
+            else if (!ScalarTypes.IsScalar(field.Type) && types.FileOf(field.Type) is null)
             {
                 Error("type.unknown", $"{at}/type", field.Type);
             }
@@ -212,7 +210,7 @@ public static partial class Validator
             {
                 Error("enum.first_not_zero", $"{at}/values/0/number");
             }
-            else if (item.Values.Count > 0 && !item.Values[0].Name.EndsWith("_UNSPECIFIED", StringComparison.Ordinal))
+            else if (item.Values.Count > 0 && !item.Values[0].Name.EndsWith(Text.UnspecifiedSuffix, StringComparison.Ordinal))
             {
                 Warning("enum.zero_has_meaning", $"{at}/values/0/name", item.Values[0].Name);
             }

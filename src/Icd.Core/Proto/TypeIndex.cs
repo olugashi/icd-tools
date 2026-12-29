@@ -5,14 +5,14 @@ namespace Icd.Core.Proto;
 /// <summary>Finds the types of a project by their full name.</summary>
 public sealed class TypeIndex
 {
-    private readonly Dictionary<string, TypeEntry> _types = [];
+    private readonly Dictionary<string, string> _files = [];
     private readonly HashSet<string> _symbols = [];
 
     public TypeIndex(IEnumerable<IcdModule> modules)
     {
         foreach (var (type, file) in ScalarTypes.WellKnown)
         {
-            _types[type] = new TypeEntry(file, false);
+            _files[type] = file;
             AddSymbol(type);
         }
 
@@ -26,7 +26,8 @@ public sealed class TypeIndex
         }
     }
 
-    public TypeEntry? Find(string fullName) => _types.GetValueOrDefault(fullName);
+    /// <summary>The import path of the file that defines a type, or null if there is no such type.</summary>
+    public string? FileOf(string fullName) => _files.GetValueOrDefault(fullName);
 
     /// <summary>The path that other files use to import a module.</summary>
     public static string ImportPath(string modulePath) =>
@@ -35,7 +36,7 @@ public sealed class TypeIndex
     /// <summary>The shortest clear way to refer to a type from inside a message.</summary>
     public string Reference(string fullName, string package, string scope)
     {
-        if (ScalarTypes.IsScalar(fullName) || !_types.ContainsKey(fullName))
+        if (ScalarTypes.IsScalar(fullName) || !_files.ContainsKey(fullName))
         {
             return fullName;
         }
@@ -81,7 +82,7 @@ public sealed class TypeIndex
         foreach (var message in messages)
         {
             var name = $"{scope}.{message.Name}";
-            _types[name] = new TypeEntry(file, false);
+            _files[name] = file;
             AddSymbol(name);
             foreach (var member in message.Fields.Select(f => f.Name).Concat(message.Groups.Select(g => g.Name)))
             {
@@ -97,7 +98,7 @@ public sealed class TypeIndex
     {
         foreach (var item in enums)
         {
-            _types[$"{scope}.{item.Name}"] = new TypeEntry(file, true);
+            _files[$"{scope}.{item.Name}"] = file;
             AddSymbol($"{scope}.{item.Name}");
             foreach (var value in item.Values)
             {
@@ -113,6 +114,3 @@ public sealed class TypeIndex
         }
     }
 }
-
-/// <param name="File">The import path of the file that defines the type.</param>
-public sealed record TypeEntry(string File, bool IsEnum);
