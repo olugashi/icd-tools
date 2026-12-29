@@ -1,10 +1,11 @@
-import { useId } from 'react';
+import { Fragment, useId } from 'react';
 import type { Draft, Enum, EnumValue, Issue, Module } from '../api/types';
-import { allTypes, fullName, getAt, moveItem, type Path, renameEnum, updateAt } from '../model/draft';
-import { issueText, t } from '../texts';
+import { type Edit, fullName, moveItem, type Path, publishedNumbers, renameEnum, updateAt } from '../model/draft';
+import { concerns, issuesByRow, issuesOf } from '../model/issues';
+import { t } from '../texts';
 import { FormField, TextInput } from './common';
-import { type Edit, issuesOf, Usages } from './Editor';
-import { Outdated, Retired } from './MessageEditor';
+import { ElementTitle, Outdated, Retired, Usages } from './elementParts';
+import { RowActions, RowIssues } from './gridParts';
 import { useGrid } from './useGrid';
 
 interface EnumEditorProps {
@@ -30,18 +31,12 @@ export function EnumEditor({ item, path, draft, published, edit, issues, onDelet
   const move = (from: number, to: number) => setValues((list) => moveItem(list, from, to));
   const grid = useGrid({ rows: item.values.length, onMove: move, onDelete: remove, onAppend: append });
 
-  const old: Draft = { name: '', modules: published ?? [] };
-  const before = allTypes(old).find((type) => type.kind === 'enum' && type.name === fullName(draft, path));
-  const locked = new Set(before ? getAt<Enum>(old, before.path)?.values.map((value) => value.number) : []);
+  const locked = publishedNumbers(published, fullName(draft, path));
+  const byRow = issuesByRow(issues, `${path}/values`);
 
   return (
     <article>
-      <div className="title-row">
-        <h1>{item.name}</h1>
-        <button type="button" className="danger" onClick={onDelete}>
-          {t('action.delete')}
-        </button>
-      </div>
+      <ElementTitle name={item.name} onDelete={onDelete} />
       <FormField
         label={t('type.name')} value={item.name} issues={issuesOf(issues, path, 'name')}
         onCommit={(name) => edit((current) => renameEnum(current, path, name.trim(), !locked.has(0)))}
@@ -61,62 +56,42 @@ export function EnumEditor({ item, path, draft, published, edit, issues, onDelet
           </thead>
           <tbody>
             {item.values.map((value, index) => {
-              const rowIssues = issues.filter((issue) => issue.location.startsWith(`${path}/values/${index}/`));
-              const invalid = (column: string) => rowIssues.some((issue) => issue.location.endsWith(`/${column}`));
+              const issuesHere = byRow.get(index) ?? [];
+              const describedBy = issuesHere.length > 0 ? `${id}-${index}` : undefined;
               const cell = (column: string) => ({ 'data-row': index, 'data-column': column });
-              const isLocked = value.number !== null && locked.has(value.number);
-              return [
-                <tr key={index}>
-                  <td className="number">
-                    {isLocked ? (
-                      <span title={t('enum.number_locked')}>{value.number}</span>
-                    ) : (
-                      <TextInput
-                        value={value.number?.toString() ?? ''} label={t('field.cell', t('field.number'), index + 1)}
-                        invalid={invalid('number')} describedBy={rowIssues.length > 0 ? `${id}-${index}` : undefined} data={cell('number')}
-                        check={(text) => (/^-?\d{1,9}$/.test(text.trim()) ? null : t('field.not_number'))}
-                        onCommit={(text) => setValue(index, { number: Number(text) })}
-                      />
-                    )}
-                  </td>
-                  <td className="name">
-                    <TextInput
-                      value={value.name} label={t('field.cell', t('field.name'), index + 1)} invalid={invalid('name')}
-                      describedBy={rowIssues.length > 0 ? `${id}-${index}` : undefined} data={cell('name')}
-                      onCommit={(name) => setValue(index, { name: name.trim() })}
-                    />
-                  </td>
-                  <td className="comment">
-                    <TextInput
-                      value={value.comment.replaceAll('\n', ' ')} label={t('field.cell', t('field.comment'), index + 1)}
-                      data={cell('comment')} onCommit={(comment) => setValue(index, { comment })}
-                    />
-                  </td>
-                  <td className="actions">
-                    <button type="button" tabIndex={-1} disabled={index === 0} aria-label={t('field.move_up', index + 1)} onClick={() => move(index, index - 1)}>
-                      ↑
-                    </button>
-                    <button type="button" tabIndex={-1} disabled={index === item.values.length - 1} aria-label={t('field.move_down', index + 1)} onClick={() => move(index, index + 1)}>
-                      ↓
-                    </button>
-                    <button type="button" tabIndex={-1} aria-label={t('field.delete', index + 1)} onClick={() => remove(index)}>
-                      ×
-                    </button>
-                  </td>
-                </tr>,
-                rowIssues.length > 0 && (
-                  <tr key={`${index}-issues`} className="row-issues">
-                    <td />
-                    <td colSpan={3} id={`${id}-${index}`}>
-                      {rowIssues.map((issue, i) => (
-                        <p key={i} className="problem">
-                          {issueText(issue)}
-                        </p>
-                      ))}
+              return (
+                <Fragment key={index}>
+                  <tr>
+                    <td className="number">
+                      {value.number !== null && locked.has(value.number) ? (
+                        <span title={t('enum.number_locked')}>{value.number}</span>
+                      ) : (
+                        <TextInput
+                          value={value.number?.toString() ?? ''} label={t('field.cell', t('field.number'), index + 1)}
+                          invalid={concerns(issuesHere, 'number')} describedBy={describedBy} data={cell('number')}
+                          check={(text) => (/^-?\d{1,9}$/.test(text.trim()) ? null : t('field.not_number'))}
+                          onCommit={(text) => setValue(index, { number: Number(text) })}
+                        />
+                      )}
                     </td>
+                    <td className="name">
+                      <TextInput
+                        value={value.name} label={t('field.cell', t('field.name'), index + 1)}
+                        invalid={concerns(issuesHere, 'name')} describedBy={describedBy} data={cell('name')}
+                        onCommit={(name) => setValue(index, { name: name.trim() })}
+                      />
+                    </td>
+                    <td className="comment">
+                      <TextInput
+                        value={value.comment.replaceAll('\n', ' ')} label={t('field.cell', t('field.comment'), index + 1)}
+                        data={cell('comment')} onCommit={(comment) => setValue(index, { comment })}
+                      />
+                    </td>
+                    <RowActions index={index} last={index === item.values.length - 1} onMove={move} onDelete={remove} />
                   </tr>
-                ),
-              ];
+                  <RowIssues issues={issuesHere} id={`${id}-${index}`} columns={3} />
+                </Fragment>
+              );
             })}
           </tbody>
         </table>

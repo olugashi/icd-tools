@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api } from '../api/client';
+import { api, toIssues } from '../api/client';
 import type { Check, Draft, Issue, Project } from '../api/types';
-import { toIssues } from './common';
+import type { Edit } from '../model/draft';
 
 const checkDelay = 150;
 const historyLimit = 200;
@@ -46,8 +46,8 @@ export function useDraft(initial: Project) {
     return () => clearTimeout(timer);
   }, [draft, show]);
 
-  const edit = useCallback(
-    (change: (draft: Draft) => Draft) => {
+  const edit = useCallback<Edit>(
+    (change) => {
       const before = latest.current;
       const next = change(before);
       if (next !== before) {
@@ -101,3 +101,5 @@ export function useDraft(initial: Project) {
     edit, undo, redo, replace, setProblems,
   };
 }
+
+export type DraftModel = ReturnType<typeof useDraft>;

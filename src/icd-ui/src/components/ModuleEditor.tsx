@@ -1,8 +1,9 @@
 import type { Draft, Issue, Module } from '../api/types';
-import { type Path, rename, updateAt } from '../model/draft';
-import { issueText, t } from '../texts';
-import { FormField } from './common';
-import { type Edit, issuesOf, Usages } from './Editor';
+import { type Edit, type Path, rename, updateAt } from '../model/draft';
+import { issuesOf } from '../model/issues';
+import { t } from '../texts';
+import { FormField, IssueTexts } from './common';
+import { ElementTitle, Usages } from './elementParts';
 
 interface ModuleEditorProps {
   module: Module;
@@ -18,15 +19,8 @@ export function ModuleEditor({ module, path, draft, edit, issues, onDelete, onSe
   const set = (values: Partial<Module>) => edit((current) => updateAt<Module>(current, path, (item) => ({ ...item, ...values })));
   return (
     <article>
-      <div className="title-row">
-        <h1>{module.name}</h1>
-        <button type="button" className="danger" onClick={onDelete}>
-          {t('action.delete')}
-        </button>
-      </div>
-      {issues.filter((issue) => issue.location === path).length > 0 && (
-        <FormProblems issues={issues.filter((issue) => issue.location === path)} />
-      )}
+      <ElementTitle name={module.name} onDelete={onDelete} />
+      <IssueTexts issues={issues.filter((issue) => issue.location === path)} />
       <div className="form-grid">
         <FormField label={t('module.name')} value={module.name} issues={issuesOf(issues, path, 'name')} onCommit={(name) => set({ name: name.trim() })} />
         <FormField
@@ -41,7 +35,7 @@ export function ModuleEditor({ module, path, draft, edit, issues, onDelete, onSe
         <dt>{t('module.path')}</dt>
         <dd>
           <code>{module.path}</code>
-          {issuesOf(issues, path, 'path').length > 0 && <FormProblems issues={issuesOf(issues, path, 'path')} />}
+          <IssueTexts issues={issuesOf(issues, path, 'path')} />
         </dd>
         {module.options.length > 0 && (
           <>
@@ -57,12 +51,4 @@ export function ModuleEditor({ module, path, draft, edit, issues, onDelete, onSe
       <Usages draft={draft} path={path} onSelect={onSelect} />
     </article>
   );
-}
-
-function FormProblems({ issues }: { issues: Issue[] }) {
-  return issues.map((issue, index) => (
-    <p key={index} className="problem">
-      {issueText(issue)}
-    </p>
-  ));
 }

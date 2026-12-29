@@ -69,14 +69,22 @@ public sealed class NormalizerTests
         Assert.Equal("g", Assert.Single(result.Groups).Name);
     }
 
-    [Fact]
-    public void Empty_enum_gets_a_zero_value()
+    /// <summary>The UI has the same rule to rename the value, and <c>model.test.ts</c> has the same names.</summary>
+    [Theory]
+    [InlineData("NavMode", "NAV_MODE_UNSPECIFIED")]
+    [InlineData("Link", "LINK_UNSPECIFIED")]
+    [InlineData("GPSMode", "GPS_MODE_UNSPECIFIED")]
+    [InlineData("ABc", "A_BC_UNSPECIFIED")]
+    [InlineData("Mode2D", "MODE2_D_UNSPECIFIED")]
+    [InlineData("Nav_Mode", "NAV_MODE_UNSPECIFIED")]
+    [InlineData("HTTPServerState", "HTTP_SERVER_STATE_UNSPECIFIED")]
+    public void Empty_enum_gets_a_zero_value(string name, string expected)
     {
-        var module = Module("a") with { Enums = [Enum("NavMode")] };
+        var module = Module("a") with { Enums = [Enum(name)] };
 
         var value = Assert.Single(Rules.Normalizer.Normalize(Draft(module), null).Modules[0].Enums[0].Values);
 
-        Assert.Equal("NAV_MODE_UNSPECIFIED", value.Name);
+        Assert.Equal(expected, value.Name);
         Assert.Equal(0, value.Number);
     }
 

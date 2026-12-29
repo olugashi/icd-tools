@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, toIssues } from '../api/client';
 import type { ExportOptions, Issue } from '../api/types';
 import { t } from '../texts';
-import { Dialog, Problems, toIssues } from './common';
+import { Dialog, Problems } from './common';
 import { FolderDialog } from './FolderDialog';
 
 /** Writes projects that build packages for programs, such as a NuGet package. */

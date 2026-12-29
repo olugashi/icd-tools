@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { api } from '../api/client';
+import { api, toIssues } from '../api/client';
 import type { Folder, Issue } from '../api/types';
 import { t } from '../texts';
-import { Dialog, Problems, toIssues } from './common';
+import { Dialog, Problems } from './common';
 
 interface FolderDialogProps {
   start?: string;

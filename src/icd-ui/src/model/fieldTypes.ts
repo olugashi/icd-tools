@@ -1,5 +1,5 @@
 import type { Cardinality, Draft, Field } from '../api/types';
-import { allTypes } from './draft';
+import { allTypes, newField } from './draft';
 
 /** Scalar types in the order of the suggestions. */
 export const scalarTypes = [
@@ -185,4 +185,17 @@ export function parseCells(text: string): string[][] {
       }
     }
   }
+}
+
+/** Writes copied cells over the fields, starting at one cell. Rows that do not exist yet are added. */
+export function pasteCells(fields: Field[], cells: string[][], row: number, column: Column, types: TypeNames): Field[] {
+  const result = [...fields];
+  const first = columns.indexOf(column);
+  cells.forEach((values, offset) => {
+    result[row + offset] = values.reduce((field, value, index) => {
+      const target = columns[first + index];
+      return target ? setCell(field, target, value, types) : field;
+    }, result[row + offset] ?? newField());
+  });
+  return result;
 }

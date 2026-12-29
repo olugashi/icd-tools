@@ -14,6 +14,10 @@ export class ApiError extends Error {
   }
 }
 
+/** The reasons why a request failed, for every kind of error. */
+export const toIssues = (error: unknown): Issue[] =>
+  error instanceof ApiError ? error.issues : [{ code: 'server.failed', location: '', parameters: [String(error)] }];
+
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
   try {

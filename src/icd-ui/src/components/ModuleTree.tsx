@@ -1,10 +1,7 @@
 import { useState } from 'react';
 import type { Draft, Enum, Message } from '../api/types';
-import type { Path, TypeInfo } from '../model/draft';
+import type { NewItem, Path, TypeInfo } from '../model/draft';
 import { t } from '../texts';
-
-/** What the user can add to a module or a message. */
-export type NewItem = 'messages' | 'structures' | 'enums';
 
 interface ModuleTreeProps {
   draft: Draft;
