@@ -26,8 +26,11 @@ public static class IcdApplication
         builder.Services.ConfigureHttpJsonOptions(options =>
         {
             options.SerializerOptions.RespectNullableAnnotations = true;
+            options.SerializerOptions.RespectRequiredConstructorParameters = true;
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
         });
+        // Without this, only the development environment gives a bad request a body.
+        builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
         builder.Services.AddSingleton<IProtoCompiler>(new BufTool(BufTool.Locate(buf, AppContext.BaseDirectory)));
         builder.Services.AddSingleton<IGitStatusReader>(new GitStatusReader(GitStatusReader.Locate(Environment.GetEnvironmentVariable("PATH"), AppContext.BaseDirectory)));
         builder.Services.AddSingleton(new SettingsFile(settingsFile));
@@ -39,8 +42,14 @@ public static class IcdApplication
         app.UseExceptionHandler(handler => handler.Run(context =>
         {
             var error = context.Features.Get<IExceptionHandlerFeature>()?.Error;
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-            var code = error is IOException or UnauthorizedAccessException ? "file.failed" : "server.failed";
+            // A bad request is an IOException too, so it must be checked first.
+            var (status, code) = error switch
+            {
+                BadHttpRequestException bad => (bad.StatusCode, "server.failed"),
+                IOException or UnauthorizedAccessException => (StatusCodes.Status500InternalServerError, "file.failed"),
+                _ => (StatusCodes.Status500InternalServerError, "server.failed"),
+            };
+            context.Response.StatusCode = status;
             return context.Response.WriteAsJsonAsync(new ErrorResponse([new Issue(code, "", error?.Message ?? "")]));
         }));
         app.UseLocalRequestGuard();

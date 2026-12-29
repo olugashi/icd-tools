@@ -129,6 +129,25 @@ public sealed class ApiTests : IDisposable
         Assert.Equal(_project.Root, state["openProject"]!.GetValue<string>());
     }
 
+    [Fact]
+    public async Task Request_with_a_missing_property_is_a_bad_request()
+    {
+        var response = await _client.PutAsJsonAsync("/api/root", new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("server.failed", (await Json(response))["errors"]![0]!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Property_with_a_default_can_be_missing()
+    {
+        CommitAll();
+
+        var response = await _client.PostAsJsonAsync("/api/project/open", new { directory = _project.Root });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("Host", "evil.example")]
     [InlineData("Origin", "http://evil.example")]
