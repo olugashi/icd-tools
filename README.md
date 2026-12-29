@@ -59,7 +59,9 @@ npm test --prefix src/icd-ui
 node build/package.mjs win-x64
 ```
 
-This creates `artifacts/IcdTools`. Users copy the folder to a Windows computer and start `IcdTools.exe`. They need Git, but no .NET, no administrator rights and no network.
+This creates `artifacts/IcdTools` with the program, `buf` and Git. CI turns it into one setup file, `IcdTools-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
+
+Users copy the setup file to a Windows computer and start it. They need no .NET, no Git, no administrator rights and no network. The file is not signed, so Windows can show a warning.
 
 ## Documentation
 

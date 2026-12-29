@@ -36,6 +36,22 @@ public sealed class GitStatusReaderTests : IDisposable
     }
 
     [Fact]
+    public void Git_of_the_user_comes_before_the_included_copy()
+    {
+        var name = OperatingSystem.IsWindows() ? "git.exe" : "git";
+        var user = Path.Combine(_root, "user");
+        var package = Path.Combine(_root, "package");
+        var included = Path.Combine(package, "tools", "git", "cmd");
+        Write(user, name, "");
+        Write(included, name, "");
+        var path = $"relative{Path.PathSeparator}{Path.Combine(_root, "missing")}{Path.PathSeparator}";
+
+        Assert.Equal(Path.Combine(user, name), GitStatusReader.Locate(path + user, package));
+        Assert.Equal(Path.Combine(included, name), GitStatusReader.Locate(path, package));
+        Assert.Equal(name, GitStatusReader.Locate(null, _root));
+    }
+
+    [Fact]
     public async Task Clean_project_opens()
     {
         var status = await new GitStatusReader().ReadAsync(_project);
