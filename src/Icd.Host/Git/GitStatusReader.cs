@@ -8,6 +8,21 @@ public sealed class GitStatusReader(string gitExecutable = "git", TimeSpan? time
 {
     private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(30);
 
+    /// <summary>
+    /// Finds Git on the PATH, or else the copy that the Windows package includes.
+    /// The Git of the user comes first, because it is the one that the user updates.
+    /// </summary>
+    public static string Locate(string? path, string baseDirectory)
+    {
+        var name = OperatingSystem.IsWindows() ? "git.exe" : "git";
+        return (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(folder => folder.Trim('"'))
+            .Where(Path.IsPathFullyQualified)
+            .Append(Path.Combine(baseDirectory, "tools", "git", "cmd"))
+            .Select(folder => Path.Combine(folder, name))
+            .FirstOrDefault(File.Exists) ?? name;
+    }
+
     public async Task<GitStatus> ReadAsync(string directory, CancellationToken cancellationToken = default)
     {
         try

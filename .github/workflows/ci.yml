@@ -44,7 +44,15 @@ jobs:
         with:
           node-version: 22
       - run: node build/package.mjs win-x64
+      - name: Create the setup file
+        run: |
+          $version = ([xml](Get-Content Directory.Build.props)).Project.PropertyGroup.Version
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=$version" build\installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test the setup file
+        run: build/test-installer.ps1 (Get-Item artifacts/IcdTools-Setup-*.exe).FullName
       - uses: actions/upload-artifact@v4
         with:
-          name: IcdTools-win-x64
-          path: artifacts/IcdTools
+          name: IcdTools-Setup
+          path: artifacts/IcdTools-Setup-*.exe
+          compression-level: 0

@@ -99,10 +99,11 @@ The user publishes a version. The tool suggests its number and updates `icd.json
 
 ## Milestone 4: Package
 
-### ICD-030: Run offline without installation
+### ICD-030: Install offline
 
-The user copies a folder to a Windows computer and starts the executable.
+The user starts one setup file on a Windows computer. It contains everything that the program needs.
 
 - It needs no administrator rights, .NET installation or network.
 - It opens the browser and accepts connections only from the same computer.
-- If Git is missing, the tool explains it at startup.
+- It includes Git. If the computer already has Git, the program uses that one.
+- An update keeps the settings, and removing the program keeps the projects.

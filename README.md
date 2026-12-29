@@ -4,7 +4,7 @@ A local, offline editor for Interface Control Documents (ICDs) that are stored a
 
 System engineers define messages in tables. The tool writes clean `.proto` files, one per module, and blocks changes that would break existing consumers.
 
-> **Status: early development.** The editor works, but there is no release yet and the file format can still change.
+> **Status: early development.** Version 0.1.0 is for trial use, and the file format can still change.
 
 ## Why
 
@@ -55,11 +55,15 @@ npm test --prefix src/icd-ui
 
 ### Package
 
+The version is in `Directory.Build.props`. Each version has a Git tag, such as `v0.1.0`.
+
 ```sh
 node build/package.mjs win-x64
 ```
 
-This creates `artifacts/IcdTools`. Users copy the folder to a Windows computer and start `IcdTools.exe`. They need Git, but no .NET, no administrator rights and no network.
+This creates `artifacts/IcdTools` with the program, `buf` and Git. CI turns it into one setup file, `IcdTools-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
+
+Users copy the setup file to a Windows computer and start it. They need no .NET, no Git, no administrator rights and no network. The file is not signed, so Windows can show a warning.
 
 ## Documentation
 

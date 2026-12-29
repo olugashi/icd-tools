@@ -4,10 +4,14 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-29
+
+First version for trial use. The project format can still change.
+
 - Project format, compatibility rules and architecture proposed.
 - Example project added.
 - Project loading and the local Git check added.
 - Editor, comparison and publishing added.
 - Messages and structures are separate.
 - Light and dark colours added.
-- Packaging for Windows added.
+- Setup file for Windows added. It includes Git.
