@@ -10,11 +10,9 @@ The user is a system engineer who knows the interface but not Protocol Buffers.
 4. **Errors where they happen.** Show the error at the field, with a way to fix it.
 5. **Always visible.** The open project, its branch, unsaved changes and the published version are always on screen.
 
-## Language and layout
+## Language
 
-- English is the default. All text is translatable.
-- Both left-to-right and right-to-left layouts are supported.
-- Type names, field names and `.proto` text are always left to right.
+All text is in English and is kept in one file, `src/icd-ui/src/texts.ts`.
 
 ## Accessibility
 

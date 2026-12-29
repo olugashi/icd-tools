@@ -18,7 +18,7 @@ The [development process](docs/development-process.md) applies to people and AI 
 
 ## Language
 
-Code, comments, documentation, issues and commit messages are in English. User interface text is translatable, with English as the default.
+Code, comments, documentation, the user interface, issues and commit messages are in English.
 
 ## Confidential material
 

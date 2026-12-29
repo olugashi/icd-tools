@@ -13,6 +13,7 @@ A module can be changed freely until its first publish. After that, these rules 
 | Rename a field | Breaking for generated code and JSON |
 | Change a field type | Breaking |
 | Change a field number | Not possible in the tool |
+| Change or remove a published exchange or routing key | Breaking |
 
 ## Numbering
 

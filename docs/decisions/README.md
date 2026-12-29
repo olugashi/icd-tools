@@ -8,3 +8,5 @@ Each decision has a short record. To change one, add a new record that replaces 
 | [0002](0002-one-file-per-module.md) | One `.proto` file per module | Accepted |
 | [0003](0003-git-stays-outside-the-tool.md) | Git stays outside the tool | Accepted |
 | [0004](0004-custom-option-numbers.md) | Register the custom option numbers | Proposed |
+| [0005](0005-buf-is-the-only-compiler.md) | buf is the only external compiler | Proposed |
+| [0006](0006-changing-an-address-is-breaking.md) | Changing a transport address is breaking | Proposed |

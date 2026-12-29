@@ -1,6 +1,6 @@
 # Requirements
 
-Requirements of milestone 1 are **Accepted**. All others are **Proposed** until a maintainer accepts them. IDs are never reused.
+All requirements are **Accepted**. IDs are never reused.
 
 ## Milestone 1: Core
 
@@ -50,6 +50,7 @@ The user selects a root folder and sees its projects with their branch and Git s
 The user adds, changes, reorders and deletes fields in a table, without writing `.proto` syntax.
 
 - Name, type, repetition, unit, range and description can be edited.
+- The user chooses a standard type, or searches the types of any module, such as `common`. The tool never guesses between two types with the same name.
 - Rows can be pasted from a spreadsheet.
 - An error appears next to the field that caused it.
 

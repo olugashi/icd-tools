@@ -4,7 +4,7 @@ A local, offline editor for Interface Control Documents (ICDs) that are stored a
 
 System engineers define messages in tables. The tool writes clean `.proto` files, one per module, and blocks changes that would break existing consumers.
 
-> **Status: early development.** Project loading and the Git check exist. There is no editor or release yet, and the file format can still change.
+> **Status: early development.** The editor works, but there is no release yet and the file format can still change.
 
 ## Why
 
@@ -31,15 +31,35 @@ A project is a folder with an `icd.json` file and a `proto/` directory. The `.pr
 
 See [`examples/ground-station`](examples/ground-station) for a complete project.
 
-## Build and test
+## Build and run
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and Git, then run:
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 22](https://nodejs.org/) and Git. Then run:
+
+```sh
+node build/get-tools.mjs
+cd src/icd-ui
+npm ci
+npm run build
+cd ../..
+dotnet run --project src/Icd.Host
+```
+
+The browser opens. Choose a folder that contains a project. The project must be in a Git repository, so copy `examples/ground-station` to a repository of your own to try it.
+
+### Test
 
 ```sh
 dotnet test icd-tools.slnx
+npm test --prefix src/icd-ui
 ```
 
-The first build downloads the test packages from NuGet.
+### Package
+
+```sh
+node build/package.mjs win-x64
+```
+
+This creates `artifacts/IcdTools`. Users copy the folder to a Windows computer and start `IcdTools.exe`. They need Git, but no .NET, no administrator rights and no network.
 
 ## Documentation
 
@@ -58,4 +78,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). Report security problems as described i
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[Apache License 2.0](LICENSE). Releases contain [third-party software](THIRD_PARTY_NOTICES.md).
