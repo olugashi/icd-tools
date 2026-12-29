@@ -103,5 +103,16 @@ public sealed class ExportTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_target, "python", "setup.py")));
     }
 
+    [Fact]
+    public async Task Folder_in_the_project_whose_name_starts_with_two_dots_is_refused()
+    {
+        var project = await _project.LoadAsync();
+
+        var result = ExportStore.Export(project, Path.Combine(_project.Root, "..name"), Both);
+
+        Assert.Equal("export.folder_in_project", Assert.Single(result.Errors).Code);
+        Assert.False(Directory.Exists(Path.Combine(_project.Root, "..name")));
+    }
+
     private string Read(string path) => File.ReadAllText(Path.Combine(_target, path));
 }

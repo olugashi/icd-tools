@@ -8,6 +8,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - Fixed: publishing a project without modules made it impossible to open. It is refused now.
 - Fixed: edits made while a save ran were lost. Editing is blocked while publishing runs.
 - Fixed: saving or exporting failed for a folder path that ends with a separator, or for the root of a drive.
+- Fixed: an export into a folder of the project whose name starts with two dots was not refused.
 
 ## 0.1.0 - 2026-12-29
 

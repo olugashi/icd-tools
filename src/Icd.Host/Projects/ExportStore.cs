@@ -33,7 +33,9 @@ public static class ExportStore
 
         folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
         var relative = Path.GetRelativePath(project.Directory, folder);
-        if (relative == "." || !(relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)))
+        // A folder of the project can have a name such as "..name".
+        var outside = relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+        if (relative == "." || !(outside || Path.IsPathRooted(relative)))
         {
             return Outcome<ExportResult>.Fail(new Issue("export.folder_in_project", folder));
         }
