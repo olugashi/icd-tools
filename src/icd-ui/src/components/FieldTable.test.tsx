@@ -77,7 +77,7 @@ describe('FieldTable', () => {
     const result = setup(fieldsNamed('a'));
     await userEvent.click(screen.getByLabelText('Type, row 1'));
     await userEvent.click(screen.getByRole('button', { name: 'common' }));
-    await userEvent.click(screen.getByText('common::Position'));
+    await userEvent.click(screen.getByText('common.v1.Position'));
 
     expect(result.fields[0]!.type).toBe('common.v1.Position');
   });
@@ -89,7 +89,7 @@ describe('FieldTable', () => {
     await userEvent.type(cell, 'common pos{ArrowDown}{Enter}');
 
     expect(result.fields[0]!.type).toBe('common.v1.Position');
-    expect(cell).toHaveProperty('value', 'common::Position');
+    expect(cell).toHaveProperty('value', 'common.v1.Position');
   });
 
   it('does not accept text as a minimum', async () => {

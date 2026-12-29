@@ -33,7 +33,7 @@ The user decides where a type comes from. A click in the type cell, or F4, opens
 
 Typing searches names, modules and packages: `common pos` finds `Position` in `common`. Up and Down move in the list, and Enter chooses. A type from another module adds the import to the file.
 
-A type of the open module is shown by its name. A type of another module also states the module: `common::Position`. The same text can be typed or pasted. This form exists only in the editor; the `.proto` file contains `common.v1.Position`.
+A type of the open module is shown by its name. A type of another module is shown by its full name, exactly as in the file: `common.v1.Position`. The short form `common::Position` can also be typed or pasted.
 
 Common words such as `text` or `integer` are accepted. A name that exists in two modules is never guessed: the cell shows an error until the user chooses one.
 

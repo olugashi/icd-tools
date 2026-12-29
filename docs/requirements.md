@@ -51,7 +51,7 @@ The user adds, changes, reorders and deletes fields in a table, without writing 
 
 - Name, type, repetition, unit, range and description can be edited.
 - The user chooses a standard type, or searches the types of any module, such as `common`. The tool never guesses between two types with the same name.
-- A type from another module is shown with its module, such as `common::Position`.
+- A type from another module is shown with its full name, such as `common.v1.Position`.
 - Rows can be pasted from a spreadsheet.
 - An error appears next to the field that caused it.
 

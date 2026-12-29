@@ -66,7 +66,8 @@ function uniqueTexts(entries: [text: string, type: string][]): Map<string, strin
 
 /**
  * Creates the names that the user sees while editing a module. A type of that module has its own name, such as
- * `Position`. A type of another module also states the module, such as `common::Position`.
+ * `Position`. A type of another module has its full name, such as `common.v1.Position`,
+ * exactly as in the file. The text `common::Position` is also understood.
  */
 export function createTypeNames(draft: Draft, module: string): TypeNames {
   const types = allTypes(draft).map((type) => ({
@@ -80,7 +81,7 @@ export function createTypeNames(draft: Draft, module: string): TypeNames {
 
   const labels = new Map<string, string>(standard.map((type) => [type, short(type)]));
   for (const { full, name, source } of types) {
-    labels.set(full, source === module && !standardNames.has(name) ? name : `${source}::${name}`);
+    labels.set(full, source === module && !standardNames.has(name) ? name : full);
   }
   const label = (type: string) => labels.get(type) ?? type;
 

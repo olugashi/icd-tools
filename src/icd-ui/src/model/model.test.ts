@@ -78,9 +78,9 @@ describe('field types', () => {
     expect(types.resolve('Missing')).toBe('Missing');
   });
 
-  it('states the module of a type from another module', () => {
+  it('shows the full name of a type from another module, and also reads the short form', () => {
     expect(['common.v1.Point', 'common.v1.Point.Kind', 'nav.v1.Report', 'double'].map(types.label)).toEqual([
-      'common::Point', 'common::Point.Kind', 'Report', 'double',
+      'common.v1.Point', 'common.v1.Point.Kind', 'Report', 'double',
     ]);
     expect(['common::Point', 'COMMON::point.kind', 'nav::Report'].map(types.resolve)).toEqual([
       'common.v1.Point', 'common.v1.Point.Kind', 'nav.v1.Report',
