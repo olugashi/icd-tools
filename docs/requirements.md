@@ -85,6 +85,16 @@ The project uses the [names in the compatibility rules](compatibility.md#names).
 - When an enum that is not published gets a new name, the names of its values follow.
 - If no value of an enum has this start, the tool does not add it.
 
+### ICD-017: Move types between modules
+
+The user moves a message, a structure or an enum to another module, to correct a mistake or to reorganize the project.
+
+- A type is dragged in the tree and dropped on a module, or the module is chosen from a list.
+- Every field that uses the type, or a type inside it, is updated.
+- A move to a module that already uses the name is refused, with the reason.
+- If the type was published, the tool says that the move is a breaking change.
+- The move can be undone.
+
 ## Milestone 3: Compare
 
 ### ICD-020: Protect published numbers

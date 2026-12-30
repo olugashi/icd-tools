@@ -120,6 +120,23 @@ export function rename(draft: Draft, path: Path, property: 'name' | 'package', v
 }
 
 /**
+ * Moves a message, a structure or an enum to the end of a module, together with every reference to it.
+ * A type inside a message moves out of it. Returns null if the module already uses the name.
+ */
+export function moveToModule(draft: Draft, path: Path, target: number): { draft: Draft; path: Path } | null {
+  const kind = path.split('/').at(-2) as 'messages' | 'enums';
+  const item = getAt<Message | Enum>(draft, path)!;
+  const module = draft.modules[target]!;
+  if ([...module.messages, ...module.enums].some((other) => other.name === item.name)) {
+    return null;
+  }
+  const list = `modules/${target}/${kind}`;
+  const moved = updateAt<unknown[]>(removeAt(draft, path), list, (items) => [...items, item]);
+  const to = `${list}/${getAt<unknown[]>(moved, list)!.length - 1}`;
+  return { draft: renameReferences(moved, fullName(draft, path), fullName(moved, to)), path: to };
+}
+
+/**
  * The start of the names of the values of an enum: `NAV_MODE_` for `NavMode`.
  * `Text.UpperSnake` on the server has the same rule, for the zero value of a new enum.
  */

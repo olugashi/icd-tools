@@ -341,3 +341,38 @@ it('stops repeating a check when the editor is closed while it runs', async () =
     vi.useRealTimers();
   }
 });
+
+const twoModules: Draft = {
+  ...start,
+  modules: [start.modules[0]!, { ...newModule('common'), messages: [newMessage('Header')] }],
+};
+const treeNode = (name: string) => within(screen.getByRole('navigation')).getByRole('button', { name: new RegExp(`${name}$`) });
+
+it('moves a type by dropping it on another module, and undoes it', async () => {
+  const published = { ...project(twoModules, 'r1'), published: twoModules.modules };
+  render(<Editor initial={published} onClose={() => {}} />);
+  const dataTransfer = { setData: () => {}, effectAllowed: '' };
+
+  fireEvent.dragStart(treeNode('Report'), { dataTransfer });
+  fireEvent.dragOver(treeNode('Header'), { dataTransfer });
+  fireEvent.drop(treeNode('Header'), { dataTransfer });
+
+  expect(screen.getByText(/Report is now in common.*breaking change/)).toBeTruthy();
+  expect((screen.getByLabelText('Module') as HTMLSelectElement).selectedOptions[0]!.text).toBe('common');
+
+  await userEvent.click(screen.getByText('Undo'));
+  expect(screen.queryByText(/Report is now in common/)).toBeNull();
+});
+
+it('moves a type with the list of modules, unless the name is used there', async () => {
+  const used = { ...twoModules, modules: [start.modules[0]!, { ...newModule('common'), messages: [newMessage('Header'), newMessage('Report')] }] };
+  render(<Editor initial={project(used, 'r1')} onClose={() => {}} />);
+
+  await userEvent.click(treeNode('Header'));
+  await userEvent.selectOptions(screen.getByLabelText('Module'), 'nav');
+  expect(screen.getByText(/Header is now in nav/)).toBeTruthy();
+
+  await userEvent.click(screen.getAllByRole('button', { name: /Report$/ })[0]!);
+  await userEvent.selectOptions(screen.getByLabelText('Module'), 'common');
+  expect(screen.getByText(/common already contains the name Report/)).toBeTruthy();
+});

@@ -12,6 +12,7 @@ A module can be changed freely until its first publish. After that, these rules 
 | Delete a field or enum value | Breaking. Its number and name become `reserved` |
 | Rename a field | Breaking for generated code and JSON |
 | Change a field type | Breaking |
+| Move a type to another module | Breaking |
 | Change a field number | Not possible in the tool |
 | Change a message to a structure | Breaking |
 | Change a structure to a message | Allowed |

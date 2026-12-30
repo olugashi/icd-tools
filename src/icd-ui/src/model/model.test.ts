@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft, Enum } from '../api/types';
 import {
-  allTypes, elementPathOf, findUsages, getAt, moveItem, newEnum, newField, newMessage, newModule, publishedNumbers, removeAt, rename,
+  allTypes, elementPathOf, findUsages, getAt, moveItem, moveToModule, newEnum, newField, newMessage, newModule, publishedNumbers, removeAt, rename,
   renameEnum, updateAt,
 } from './draft';
 import { createTypeNames, filterTypes, parseCells, parseNumber, setCell } from './fieldTypes';
@@ -46,6 +46,29 @@ describe('draft', () => {
   it('does not move references to another type that already has the new name', () => {
     const two = { ...draft, modules: [{ ...draft.modules[0]!, messages: [...draft.modules[0]!.messages, newMessage('Other')] }, draft.modules[1]!] };
     expect(typesOf(rename(two, 'modules/0/messages/0', 'name', 'Other'))[0]).toBe('common.v1.Point');
+  });
+
+  it('moves a type to another module together with every reference', () => {
+    const moved = moveToModule(draft, 'modules/0/messages/0', 1)!;
+
+    expect(moved.path).toBe('modules/1/messages/1');
+    expect(allTypes(moved.draft).map((type) => type.name)).toEqual(['nav.v1.Report', 'nav.v1.Point', 'nav.v1.Point.Kind']);
+    expect(typesOf(moved.draft)).toEqual(['nav.v1.Point', 'nav.v1.Point.Kind']);
+    // Moving it back gives the same references again.
+    expect(typesOf(moveToModule(moved.draft, moved.path, 0)!.draft)).toEqual(typesOf(draft));
+  });
+
+  it('moves a type out of its message, also in the same module', () => {
+    const moved = moveToModule(draft, 'modules/0/messages/0/enums/0', 0)!;
+
+    expect(moved.path).toBe('modules/0/enums/0');
+    expect(typesOf(moved.draft)).toEqual(['common.v1.Point', 'common.v1.Kind']);
+  });
+
+  it('does not move a type to a module that uses its name', () => {
+    const used = updateAt(draft, 'modules/1/enums', () => [newEnum('Point')]);
+
+    expect(moveToModule(used, 'modules/0/messages/0', 1)).toBeNull();
   });
 
   it('renames the generated zero value of an enum that is not published', () => {

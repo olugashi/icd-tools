@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { type DragEvent, useState } from 'react';
 import type { Draft, Enum, Message } from '../api/types';
-import type { NewItem, Path, TypeInfo } from '../model/draft';
+import { parentPathOf, type NewItem, type Path, type TypeInfo } from '../model/draft';
 import { t } from '../texts';
 
 interface ModuleTreeProps {
@@ -14,6 +14,8 @@ interface ModuleTreeProps {
   canInclude: boolean;
   onSelect: (path: Path) => void;
   onAdd: (parent: Path, kind: NewItem) => void;
+  /** The user dropped a type on a module. */
+  onMove: (path: Path, module: number) => void;
   onAddModule: () => void;
   onInclude: (path: string) => void;
 }
@@ -21,6 +23,8 @@ interface ModuleTreeProps {
 export function ModuleTree(props: ModuleTreeProps) {
   const { draft, selection, problems, onSelect, onAdd } = props;
   const [search, setSearch] = useState('');
+  const [dragged, setDragged] = useState<Path | null>(null);
+  const [over, setOver] = useState<number | null>(null);
   const query = search.trim().toLowerCase();
 
   // A message matches by its own name, by a field, or by something inside it.
@@ -31,6 +35,36 @@ export function ModuleTree(props: ModuleTreeProps) {
     message.messages.some(matches) ||
     message.enums.some(matchesEnum);
 
+  const endDrag = () => {
+    setDragged(null);
+    setOver(null);
+  };
+  /** Everything inside a module is a place to drop on it. A type that is already directly in it cannot move there. */
+  const dropOn = (index: number) => {
+    const accepts = dragged !== null && parentPathOf(dragged) !== `modules/${index}`;
+    return {
+      className: accepts && over === index ? 'drop' : undefined,
+      onDragOver: (event: DragEvent) => {
+        if (accepts) {
+          event.preventDefault();
+          setOver(index);
+        }
+      },
+      onDragLeave: (event: DragEvent) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setOver(null);
+        }
+      },
+      onDrop: (event: DragEvent) => {
+        event.preventDefault();
+        if (accepts) {
+          props.onMove(dragged, index);
+        }
+        endDrag();
+      },
+    };
+  };
+
   const node = (path: Path, name: string, kind: 'module' | TypeInfo['kind']) => (
     <button
       type="button"
@@ -38,6 +72,15 @@ export function ModuleTree(props: ModuleTreeProps) {
       aria-current={selection === path || undefined}
       title={kind === 'module' ? undefined : t(`types.kind.${kind}`)}
       onClick={() => onSelect(path)}
+      draggable={kind !== 'module'}
+      onDragStart={(event) => {
+        // Accept the text of the open cell before the elements change.
+        (document.activeElement as HTMLElement | null)?.blur();
+        event.dataTransfer.setData('text/plain', name);
+        event.dataTransfer.effectAllowed = 'move';
+        setDragged(path);
+      }}
+      onDragEnd={endDrag}
     >
       <span className="kind" aria-hidden="true">
         {{ module: '▪', message: 'M', structure: 'S', enum: 'E' }[kind]}
@@ -102,7 +145,7 @@ export function ModuleTree(props: ModuleTreeProps) {
           const path = `modules/${index}`;
           return (
             visible[index] && (
-              <li key={index}>
+              <li key={index} {...dropOn(index)}>
                 {node(path, module.name, 'module')}
                 {adders(path)}
                 {children(path, module.messages, module.enums, module.name.toLowerCase().includes(query))}
