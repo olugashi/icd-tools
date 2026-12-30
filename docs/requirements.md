@@ -76,6 +76,15 @@ The user states whether an item is a message, which is sent on its own, or a str
 - A warning appears if a message has no sender, receiver or address.
 - The kind is stored in the `.proto` file, so that other tools can use it.
 
+### ICD-016: Names
+
+The project uses the [names in the compatibility rules](compatibility.md#names). The tool helps to follow them.
+
+- The name of a new enum value starts with the name of its enum, such as `UNIT_TYPE_`. The user types only the rest.
+- A name that has only this start counts as missing.
+- When an enum that is not published gets a new name, the names of its values follow.
+- If no value of an enum has this start, the tool does not add it.
+
 ## Milestone 3: Compare
 
 ### ICD-020: Protect published numbers

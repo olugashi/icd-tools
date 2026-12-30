@@ -21,7 +21,12 @@ export function useGrid({ rows, onMove, onDelete, onAppend }: GridActions) {
       const cell = ref.current?.querySelector<HTMLElement>(`[data-row="${target.row}"][data-column="${target.column}"]`);
       cell?.focus();
       if (cell instanceof HTMLInputElement && cell.type === 'text') {
-        cell.select();
+        // A name that is only started continues at its end.
+        if (cell.dataset.caret === 'end') {
+          cell.setSelectionRange(cell.value.length, cell.value.length);
+        } else {
+          cell.select();
+        }
       }
       setTarget(null);
     }

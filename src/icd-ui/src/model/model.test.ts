@@ -75,6 +75,18 @@ describe('draft', () => {
     expect(getAt<Enum>(renameEnum(start, path, 'Other', true), path)!.values[0]!.name).toBe('OTHER_UNSPECIFIED');
   });
 
+  it('renames all values of an enum that is not published, except names of another style', () => {
+    const value = (name: string, number: number) => ({ name, number, comment: '', deprecated: false });
+    const path = 'modules/0/messages/0/enums/0';
+    const start = updateAt(draft, `${path}/values`, () => [value('KIND_NONE', 0), value('KIND_FAST', 1), value('OTHER', 2)]);
+    const namesAfter = (name: string, canRename: boolean) =>
+      getAt<Enum>(renameEnum(start, path, name, canRename), path)!.values.map((item) => item.name);
+
+    expect(namesAfter('UnitType', true)).toEqual(['UNIT_TYPE_NONE', 'UNIT_TYPE_FAST', 'OTHER']);
+    expect(namesAfter('UnitType', false)).toEqual(['KIND_NONE', 'KIND_FAST', 'OTHER']);
+    expect(namesAfter('', true)).toEqual(['KIND_NONE', 'KIND_FAST', 'OTHER']);
+  });
+
   it('protects the published numbers of an enum, also inside a message', () => {
     const values = [{ name: 'KIND_UNSPECIFIED', number: 0, comment: '', deprecated: false }];
     const published = updateAt(draft, 'modules/0/messages/0/enums/0/values', () => values).modules;

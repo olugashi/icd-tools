@@ -31,6 +31,10 @@ Columns: number, name, type, repetition, unit, minimum, maximum and description.
 | Ctrl+Z, Ctrl+Y | Undo, redo |
 | Ctrl+S | Save |
 
+### Enum values
+
+The name of a new value starts with the name of the enum, such as `UNIT_TYPE_`, and the cursor is after it.
+
 ### Choosing a type
 
 The user decides where a type comes from. A click in the type cell, or F4, opens a list with one group for the **standard types** and one group for **each module**, such as `common`. The buttons above the list show one source only.

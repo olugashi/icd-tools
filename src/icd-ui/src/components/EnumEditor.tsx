@@ -1,6 +1,6 @@
 import { Fragment, useId } from 'react';
 import type { Draft, Enum, EnumValue, Issue, Module } from '../api/types';
-import { type Edit, fullName, moveItem, type Path, publishedNumbers, renameEnum, updateAt } from '../model/draft';
+import { type Edit, fullName, moveItem, newValuePrefix, type Path, publishedNumbers, renameEnum, updateAt } from '../model/draft';
 import { concerns, issuesByRow, issuesOf } from '../model/issues';
 import { t } from '../texts';
 import { FormField, TextInput } from './common';
@@ -32,6 +32,12 @@ export function EnumEditor({ item, path, draft, published, edit, issues, onDelet
   const grid = useGrid({ rows: item.values.length, onMove: move, onDelete: remove, onAppend: append });
 
   const locked = publishedNumbers(published, fullName(draft, path));
+  const prefix = newValuePrefix(item);
+  /** Only the start of a name is no name yet. A pasted full name does not get the start twice. */
+  const nameOf = (text: string) => {
+    const name = text.trim();
+    return name === prefix ? '' : prefix && name.startsWith(prefix + prefix) ? name.slice(prefix.length) : name;
+  };
   const byRow = issuesByRow(issues, `${path}/values`);
 
   return (
@@ -39,7 +45,7 @@ export function EnumEditor({ item, path, draft, published, edit, issues, onDelet
       <ElementTitle name={item.name} onDelete={onDelete} />
       <FormField
         label={t('type.name')} value={item.name} issues={issuesOf(issues, path, 'name')}
-        onCommit={(name) => edit((current) => renameEnum(current, path, name.trim(), !locked.has(0)))}
+        onCommit={(name) => edit((current) => renameEnum(current, path, name.trim(), locked.size === 0))}
       />
       <FormField multiline label={t('type.comment')} value={item.comment} onCommit={(comment) => set({ comment })} />
       <Outdated value={item.deprecated} onChange={(deprecated) => set({ deprecated })} />
@@ -76,9 +82,10 @@ export function EnumEditor({ item, path, draft, published, edit, issues, onDelet
                     </td>
                     <td className="name">
                       <TextInput
-                        value={value.name} label={t('field.cell', t('field.name'), index + 1)}
-                        invalid={concerns(issuesHere, 'name')} describedBy={describedBy} data={cell('name')}
-                        onCommit={(name) => setValue(index, { name: name.trim() })}
+                        value={value.name || prefix} label={t('field.cell', t('field.name'), index + 1)}
+                        invalid={concerns(issuesHere, 'name')} describedBy={describedBy}
+                        data={{ ...cell('name'), 'data-caret': value.name ? 'all' : 'end' }}
+                        onCommit={(name) => setValue(index, { name: nameOf(name) })}
                       />
                     </td>
                     <td className="comment">

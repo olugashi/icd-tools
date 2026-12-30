@@ -17,6 +17,18 @@ A module can be changed freely until its first publish. After that, these rules 
 | Change a structure to a message | Allowed |
 | Change or remove a published exchange or routing key | Breaking |
 
+## Names
+
+| Item | Example | Rule |
+| --- | --- | --- |
+| Message, structure, enum | `PositionReport` | Each word starts with a capital letter |
+| Field | `ground_speed` | Small letters and underscores |
+| Enum value | `UNIT_TYPE_METER` | Capital letters, starting with the name of the enum |
+| Enum value 0 | `UNIT_TYPE_UNSPECIFIED` | Ends with `_UNSPECIFIED`, or with `_NONE` if that means the same |
+| Module | `fuel_tank` | Small letters, digits and underscores. The package is `fuel_tank.v1` |
+
+The tool requires the rule for modules. For the letters of the other names and for value 0 it shows a recommendation. It does not check that a value starts with the name of its enum.
+
 ## Numbering
 
 - Numbers 1 to 15 use a one-byte tag, so the tool suggests them for frequently sent fields.
