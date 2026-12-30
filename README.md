@@ -4,7 +4,7 @@ A local, offline editor for Interface Control Documents (ICDs) that are stored a
 
 System engineers define messages in tables. The tool writes clean `.proto` files, one per module, and blocks changes that would break existing consumers.
 
-> **Status: early development.** Version 0.1.0 is for trial use, and the file format can still change.
+> **Status: early development.** The current version is for trial use, and the file format can still change.
 
 ## Why
 
@@ -32,6 +32,12 @@ A project is a folder with an `icd.json` file and a `proto/` directory. The `.pr
 
 See [`examples/ground-station`](examples/ground-station) for a complete project.
 
+## Download
+
+[Download the setup file for Windows](https://github.com/olugashi/icd-tools/releases/latest/download/IcdTools-Setup.exe). It contains everything, and needs no administrator rights and no network. All versions are on the [releases page](https://github.com/olugashi/icd-tools/releases).
+
+The file is not signed, so Windows can show a warning.
+
 ## Build and run
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 22](https://nodejs.org/) and Git. Then run:
@@ -56,7 +62,7 @@ npm test --prefix src/icd-ui
 
 ### Package
 
-The version is in `Directory.Build.props`. Each version has a Git tag, such as `v0.1.0`.
+The version is in `Directory.Build.props`. To publish it, describe it in `CHANGELOG.md`, and start the **Release** workflow on the Actions page. It runs all checks, and creates the Git tag and the release with the setup file.
 
 ```sh
 node build/package.mjs win-x64

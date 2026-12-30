@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-30
+
 - Export of C# and Python projects added.
 - Fixed: publishing a project without modules made it impossible to open. It is refused now.
 - Fixed: edits made while a save ran were lost. Editing is blocked while publishing or adding a file runs.
