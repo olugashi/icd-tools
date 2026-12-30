@@ -6,6 +6,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## 0.2.0 - 2026-12-30
 
+- A new project opens immediately, and gets its own Git repository if its folder is not in one.
 - Export of C# and Python projects added.
 - Fixed: publishing a project without modules made it impossible to open. It is refused now.
 - Fixed: edits made while a save ran were lost. Editing is blocked while publishing or adding a file runs.

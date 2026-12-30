@@ -45,6 +45,8 @@ The tool writes each module to its `.proto` file.
 
 The user selects a root folder and sees its projects with their branch and Git state. One project is open at a time.
 
+A new project opens immediately. If its folder is not in a Git repository, the tool creates one for the project.
+
 ### ICD-011: Edit a message
 
 The user adds, changes, reorders and deletes fields in a table, without writing `.proto` syntax.

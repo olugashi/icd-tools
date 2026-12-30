@@ -32,7 +32,9 @@ public static class IcdApplication
         // Without this, only the development environment gives a bad request a body.
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
         builder.Services.AddSingleton<IProtoCompiler>(new BufTool(BufTool.Locate(buf, AppContext.BaseDirectory)));
-        builder.Services.AddSingleton<IGitStatusReader>(new GitStatusReader(GitStatusReader.Locate(Environment.GetEnvironmentVariable("PATH"), AppContext.BaseDirectory)));
+        var git = GitStatusReader.Locate(Environment.GetEnvironmentVariable("PATH"), AppContext.BaseDirectory);
+        builder.Services.AddSingleton<IGitStatusReader>(new GitStatusReader(git));
+        builder.Services.AddSingleton(new GitInitializer(git));
         builder.Services.AddSingleton(new SettingsFile(settingsFile));
         builder.Services.AddSingleton<ProjectStore>();
         builder.Services.AddSingleton<ProjectCatalog>();

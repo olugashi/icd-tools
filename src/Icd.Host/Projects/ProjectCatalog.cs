@@ -13,7 +13,7 @@ public sealed record ProjectSummary(string Directory, string Folder, string? Nam
 public sealed record ProjectComparison(string Name, string Version, IReadOnlyList<Change> Changes);
 
 /// <summary>The projects on this computer, whether they are open or not.</summary>
-public sealed class ProjectCatalog(ProjectStore store, IGitStatusReader git, SettingsFile settings)
+public sealed class ProjectCatalog(ProjectStore store, IGitStatusReader git, GitInitializer initializer, SettingsFile settings)
 {
     /// <summary>Selects the folder that contains the projects. Returns null, or the reason why it cannot be used.</summary>
     public Issue? SelectRoot(string path)
@@ -43,7 +43,7 @@ public sealed class ProjectCatalog(ProjectStore store, IGitStatusReader git, Set
         }));
     }
 
-    /// <summary>Creates a project inside a Git repository.</summary>
+    /// <summary>Creates a project. If its folder is not in a Git repository, the project gets a repository of its own.</summary>
     public async Task<Outcome<ProjectSnapshot>> CreateAsync(string parent, string folder, string name, CancellationToken cancellationToken)
     {
         if (Folders.Missing(parent, "path") is { } missing)
@@ -52,9 +52,26 @@ public sealed class ProjectCatalog(ProjectStore store, IGitStatusReader git, Set
         }
 
         var status = await git.ReadAsync(parent, cancellationToken);
-        return status.Result == GitCheckResult.Ok
-            ? await store.CreateAsync(parent, folder, name, cancellationToken)
-            : Outcome<ProjectSnapshot>.Fail(status.Problem) with { Git = status };
+        if (status.Result is not (GitCheckResult.Ok or GitCheckResult.NotARepository))
+        {
+            return Outcome<ProjectSnapshot>.Fail(status.Problem) with { Git = status };
+        }
+
+        var created = await store.CreateAsync(parent, folder, name, cancellationToken);
+        if (created.Value is not { } project || status.Result == GitCheckResult.Ok)
+        {
+            return created;
+        }
+
+        // The files are already written, so the repository must follow even if the browser disconnects.
+        if (await initializer.CreateAsync(project.Directory, CancellationToken.None) is not { } problem)
+        {
+            return created;
+        }
+
+        // Without a repository the project cannot be opened. Remove the new folder, so that the user can try again.
+        Directory.Delete(project.Directory, recursive: true);
+        return Outcome<ProjectSnapshot>.Fail(problem);
     }
 
     /// <summary>Compares a draft with another project, such as a copy of an older version.</summary>

@@ -46,6 +46,16 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
     }
   };
 
+  /** The files of a new project are not committed yet. The user knows that, so do not ask. */
+  const openNew = async (directory: string) => {
+    try {
+      onOpen(await api.open(directory, true));
+    } catch (error) {
+      await load();
+      setProblems(toIssues(error));
+    }
+  };
+
   const missing: Issue[] = [];
   if (state && !state.bufVersion) {
     missing.push({ code: 'tool.buf_missing', location: '', parameters: [] });
@@ -110,9 +120,9 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
         <NewProjectDialog
           parent={state.root}
           onClose={() => setDialog(null)}
-          onCreated={() => {
+          onCreated={(directory) => {
             setDialog(null);
-            void load();
+            void openNew(directory);
           }}
         />
       )}

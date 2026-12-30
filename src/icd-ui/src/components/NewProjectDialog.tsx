@@ -5,7 +5,7 @@ import { t } from '../texts';
 import { Dialog, Problems } from './common';
 
 /** Creates an empty project in the projects folder. */
-export function NewProjectDialog({ parent, onClose, onCreated }: { parent: string; onClose: () => void; onCreated: () => void }) {
+export function NewProjectDialog({ parent, onClose, onCreated }: { parent: string; onClose: () => void; onCreated: (directory: string) => void }) {
   const [name, setName] = useState('');
   const [folder, setFolder] = useState<string | null>(null);
   const [problems, setProblems] = useState<Issue[]>([]);
@@ -13,8 +13,7 @@ export function NewProjectDialog({ parent, onClose, onCreated }: { parent: strin
 
   const create = async () => {
     try {
-      await api.create(parent, folder ?? suggested, name.trim());
-      onCreated();
+      onCreated((await api.create(parent, folder ?? suggested, name.trim())).path);
     } catch (error) {
       setProblems(toIssues(error));
     }

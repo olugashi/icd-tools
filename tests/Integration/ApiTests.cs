@@ -82,19 +82,33 @@ public sealed class ApiTests : IDisposable
     }
 
     [Fact]
-    public async Task New_project_is_created_inside_a_repository_only()
+    public async Task New_project_outside_a_repository_gets_its_own()
     {
         var parent = Path.Combine(_project.Root, "parent");
         Directory.CreateDirectory(parent);
-        var request = new { parent, folder = "new-project", name = "New" };
 
-        var refused = await _client.PostAsJsonAsync("/api/projects", request);
+        var created = await _client.PostAsJsonAsync("/api/projects", new { parent, folder = "new-project", name = "New" });
+        var directory = Path.Combine(parent, "new-project");
+        var opened = await _client.PostAsJsonAsync("/api/project/open", new { directory, confirmed = true });
+
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        Assert.True(File.Exists(Path.Combine(directory, "icd.json")));
+        Assert.False(Directory.Exists(Path.Combine(parent, ".git")));
+        Assert.Equal("main", (await Json(opened))["git"]!["branch"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task New_project_inside_a_repository_uses_that_repository()
+    {
+        var parent = Path.Combine(_project.Root, "parent");
+        Directory.CreateDirectory(parent);
         Git("init", "--quiet");
-        var created = await _client.PostAsJsonAsync("/api/projects", request);
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        var created = await _client.PostAsJsonAsync("/api/projects", new { parent, folder = "new-project", name = "New" });
+
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
         Assert.True(File.Exists(Path.Combine(parent, "new-project", "icd.json")));
+        Assert.False(Directory.Exists(Path.Combine(parent, "new-project", ".git")));
     }
 
     [Fact]
