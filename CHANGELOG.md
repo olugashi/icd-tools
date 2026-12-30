@@ -4,6 +4,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- A [beginner's guide](docs/user-guide/icd-tools-guide.pdf) explains with pictures how to create an ICD, and what every field means.
 - **New folder** creates a folder while choosing one for an export or a new project.
 - Publishing is one step: **Save and publish** saves the changes, publishes the version and creates its documents. **Create documents again** appears only if a file could not be created.
 
