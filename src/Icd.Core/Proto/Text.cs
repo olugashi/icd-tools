@@ -9,6 +9,11 @@ public static class Text
     /// <summary>The end of the name of the first enum value, which means that nothing was set.</summary>
     public const string UnspecifiedSuffix = "_UNSPECIFIED";
 
+    private static readonly string[] EmptyWords = ["UNSPECIFIED", "NONE", "NA", "UNKNOWN"];
+
+    /// <summary>The name of an enum value says that nothing was set, such as <c>NONE</c> or <c>MODE_NA</c>.</summary>
+    public static bool MeansNothing(string name) => EmptyWords.Contains(name[(name.LastIndexOf('_') + 1)..]);
+
     /// <summary>The shortest text that gives the same number again, or an empty text for null.</summary>
     public static string Number(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "";
 

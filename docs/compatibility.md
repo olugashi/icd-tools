@@ -21,7 +21,7 @@ A module can be changed freely until its first publish. After that, these rules 
 
 - Numbers 1 to 15 use a one-byte tag, so the tool suggests them for frequently sent fields.
 - Numbers 19000 to 19999 are reserved by Protocol Buffers and are rejected.
-- The first value of each enum is `0` and ends with `_UNSPECIFIED`.
+- The first value of each enum is `0` and ends with `_UNSPECIFIED`. A name that ends with `NONE`, `NA` or `UNKNOWN` is accepted too.
 
 ## Versions
 
