@@ -24,7 +24,7 @@ internal sealed class TestProject : IDisposable
                 directory = Path.GetDirectoryName(directory)!;
             }
 
-            return Path.Combine(directory, "examples", "ground-station");
+            return Path.Combine(directory, "examples", "town-bakery");
         }
     }
 

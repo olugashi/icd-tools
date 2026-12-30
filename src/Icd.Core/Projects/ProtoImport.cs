@@ -99,7 +99,7 @@ public static partial class ProtoImport
 
     private static string FileName(string path) => path[(path.LastIndexOfAny(['/', '\\']) + 1)..];
 
-    /// <summary>The name of the module: <c>camera_status</c> for <c>CameraStatus.proto</c>.</summary>
+    /// <summary>The name of the module: <c>mixer_status</c> for <c>MixerStatus.proto</c>.</summary>
     private static string ModuleName(string fileName)
     {
         var name = fileName.EndsWith(".proto", StringComparison.OrdinalIgnoreCase) ? fileName[..^".proto".Length] : fileName;

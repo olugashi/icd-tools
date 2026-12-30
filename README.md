@@ -29,7 +29,7 @@ System engineers define messages in tables. The tool writes clean `.proto` files
 
 A project is a folder with an `icd.json` file and a `proto/` directory. The `.proto` files are the source of truth. There is no database and no network access.
 
-See [`examples/ground-station`](examples/ground-station) for a complete project.
+See [`examples/town-bakery`](examples/town-bakery) for a complete project.
 
 ## Download
 
@@ -50,7 +50,7 @@ cd ../..
 dotnet run --project src/Icd.Host
 ```
 
-The browser opens. Open the folder of a project, such as a copy of `examples/ground-station`, or create a new project in an empty folder.
+The browser opens. Open the folder of a project, such as a copy of `examples/town-bakery`, or create a new project in an empty folder.
 
 ### Test
 

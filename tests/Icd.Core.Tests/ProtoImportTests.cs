@@ -13,24 +13,24 @@ public class ProtoImportTests
     {
         var plan = ProtoImport.Plan(
             [
-                new("CameraStatus.proto", """
+                new("MixerStatus.proto", """
                     syntax = "proto3";
-                    package cam.v1;
+                    package mix.v1;
                     import "shared/common.proto";
-                    import public "Lens.proto";
+                    import public "Bowl.proto";
                     import "google/protobuf/timestamp.proto";
                     import "lib/icd/v1/options.proto";
                     """),
-                new("Lens.proto", "syntax = \"proto3\";\npackage cam.lens.v1;\n"),
+                new("Bowl.proto", "syntax = \"proto3\";\npackage mix.bowl.v1;\n"),
                 new("options.proto", "syntax = \"proto3\";\npackage icd.v1;\n"),
             ],
             Existing);
 
         Assert.Empty(plan.Errors);
-        Assert.Equal(["camera_status", "lens"], plan.Modules.Select(m => m.Name));
-        var content = Encoding.UTF8.GetString(plan.Files["proto/cam/v1/camera_status.proto"]);
+        Assert.Equal(["mixer_status", "bowl"], plan.Modules.Select(m => m.Name));
+        var content = Encoding.UTF8.GetString(plan.Files["proto/mix/v1/mixer_status.proto"]);
         Assert.Contains("import \"common/v1/common.proto\";", content);
-        Assert.Contains("import public \"cam/lens/v1/lens.proto\";", content);
+        Assert.Contains("import public \"mix/bowl/v1/bowl.proto\";", content);
         Assert.Contains("import \"google/protobuf/timestamp.proto\";", content);
         Assert.Contains("import \"icd/v1/options.proto\";", content);
     }

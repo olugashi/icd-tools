@@ -9,12 +9,12 @@ import { Editor } from './Editor';
 const start: Draft = {
   name: 'Example',
   modules: [
-    { ...newModule('nav'), messages: [{ ...newMessage('Report', emptyInfo), fields: [newField({ name: 'speed', number: 1 })] }] },
+    { ...newModule('oven'), messages: [{ ...newMessage('Report', emptyInfo), fields: [newField({ name: 'temperature', number: 1 })] }] },
   ],
 };
 
 const checked = (draft: Draft, errors: Issue[] = []): Check => ({
-  draft, errors, warnings: [], previews: { 'proto/nav/v1/nav.proto': `file of ${draft.modules[0]?.comment}` }, changes: [], suggestedVersion: '1.0.0',
+  draft, errors, warnings: [], previews: { 'proto/oven/v1/oven.proto': `file of ${draft.modules[0]?.comment}` }, changes: [], suggestedVersion: '1.0.0',
 });
 
 const project = (draft: Draft, revision: string): Project => ({
@@ -67,7 +67,7 @@ it('saves over a change on disk only when the user decides so', async () => {
   vi.spyOn(api, 'reload').mockResolvedValue(project(disk, 'r2'));
   vi.spyOn(api, 'compare').mockResolvedValue({
     name: 'Example', version: '1.0.0',
-    changes: [{ code: 'module.comment', impact: 'documentation', module: 'nav', path: 'nav.v1', before: 'Disk', after: 'Mine' }],
+    changes: [{ code: 'module.comment', impact: 'documentation', module: 'oven', path: 'oven.v1', before: 'Disk', after: 'Mine' }],
   });
   render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
   await describeModule('Mine');
@@ -117,7 +117,7 @@ it('adds an element with a free name and selects it, and names what uses an elem
     ...start,
     modules: [{
       ...start.modules[0]!,
-      messages: [newMessage('NewStructure'), { ...newMessage('Report', emptyInfo), fields: [newField({ name: 'part', type: 'nav.v1.NewStructure' })] }],
+      messages: [newMessage('NewStructure'), { ...newMessage('Report', emptyInfo), fields: [newField({ name: 'part', type: 'oven.v1.NewStructure' })] }],
     }],
   };
   render(<Editor initial={project(used, 'r1')} onClose={() => {}} />);
@@ -126,8 +126,8 @@ it('adds an element with a free name and selects it, and names what uses an elem
 
   await userEvent.click(screen.getByRole('button', { name: 'NewStructure' }));
   await userEvent.click(screen.getByText('Delete'));
-  expect(screen.getByText('Delete nav.v1.NewStructure?')).toBeTruthy();
-  expect(screen.getAllByText('nav.v1.Report.part').length).toBeGreaterThan(1);
+  expect(screen.getByText('Delete oven.v1.NewStructure?')).toBeTruthy();
+  expect(screen.getAllByText('oven.v1.Report.part').length).toBeGreaterThan(1);
   await userEvent.click(screen.getAllByText('Delete').at(-1)!);
   expect(screen.queryByRole('button', { name: 'NewStructure' })).toBeNull();
 });
@@ -148,11 +148,11 @@ it('refuses a module name that is not valid or already used', async () => {
   render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
   await userEvent.click(screen.getByText('Add module'));
   const name = within(screen.getByRole('dialog')).getByLabelText('Module name');
-  await userEvent.type(name, 'Nav');
+  await userEvent.type(name, 'Oven');
   await userEvent.click(screen.getByText('Create'));
   expect(screen.getByRole('alert').textContent).toContain('not a valid module name');
   await userEvent.clear(name);
-  await userEvent.type(name, 'nav');
+  await userEvent.type(name, 'oven');
   await userEvent.click(screen.getByText('Create'));
   expect(screen.getByRole('alert').textContent).toContain('already used');
   await userEvent.clear(name);
@@ -261,7 +261,7 @@ it('creates the documents after publishing, and shows what is missing', async ()
 it('saves and publishes in one step, and offers no documents while there are changes', async () => {
   const before = { ...project(start, 'r1'), published: start.modules };
   vi.spyOn(api, 'check').mockImplementation(async (draft) => ({
-    ...checked(draft), changes: [{ code: 'module.comment', impact: 'documentation', module: 'nav', path: 'nav.v1', before: '', after: 'New' }], suggestedVersion: '1.0.1',
+    ...checked(draft), changes: [{ code: 'module.comment', impact: 'documentation', module: 'oven', path: 'oven.v1', before: '', after: 'New' }], suggestedVersion: '1.0.1',
   }));
   const save = vi.spyOn(api, 'save').mockImplementation(async (draft) => ({ ...project(draft, 'r2'), published: start.modules }));
   const publish = vi.spyOn(api, 'publish').mockImplementation(async () => ({ ...project(save.mock.lastCall![0], 'r3'), version: '1.0.1', published: start.modules }));
@@ -416,8 +416,8 @@ it('moves a type with the list of modules, unless the name is used there', async
 
   await userEvent.click(screen.getByLabelText('Expand common'));
   await userEvent.click(treeNode('Header'));
-  await userEvent.selectOptions(screen.getByLabelText('Module'), 'nav');
-  expect(screen.getByText(/Header is now in nav/)).toBeTruthy();
+  await userEvent.selectOptions(screen.getByLabelText('Module'), 'oven');
+  expect(screen.getByText(/Header is now in oven/)).toBeTruthy();
 
   await userEvent.click(screen.getAllByRole('button', { name: /Report$/ })[0]!);
   await userEvent.selectOptions(screen.getByLabelText('Module'), 'common');
@@ -425,16 +425,16 @@ it('moves a type with the list of modules, unless the name is used there', async
 });
 
 it('loads proto files as new modules and selects the first one', async () => {
-  const loaded = { ...start, modules: [...start.modules, newModule('camera')] };
+  const loaded = { ...start, modules: [...start.modules, newModule('mixer')] };
   const load = vi.spyOn(api, 'importFiles').mockResolvedValue(project(loaded, 'r2'));
   render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
-  const file = new File(['package camera.v1;'], 'camera.proto');
-  file.text ??= async () => 'package camera.v1;';
+  const file = new File(['package mixer.v1;'], 'mixer.proto');
+  file.text ??= async () => 'package mixer.v1;';
 
   await userEvent.upload(screen.getByLabelText('Load .proto files', { selector: 'input' }), file);
 
-  await vi.waitFor(() => expect(load).toHaveBeenCalledWith([{ name: 'camera.proto', content: 'package camera.v1;' }], 'r1'));
-  await vi.waitFor(() => expect((screen.getByLabelText('Module name') as HTMLInputElement).value).toBe('camera'));
+  await vi.waitFor(() => expect(load).toHaveBeenCalledWith([{ name: 'mixer.proto', content: 'package mixer.v1;' }], 'r1'));
+  await vi.waitFor(() => expect((screen.getByLabelText('Module name') as HTMLInputElement).value).toBe('mixer'));
 });
 
 it('does not load proto files over unsaved changes', async () => {

@@ -38,7 +38,7 @@ public sealed class ProjectFileTests
 
     [Theory]
     [InlineData("""{ "path": "proto/a.proto" }""", "project.property_missing", "modules[0].name")]
-    [InlineData("""{ "name": "Nav", "path": "proto/a.proto" }""", "project.invalid_value", "modules[0].name")]
+    [InlineData("""{ "name": "Oven", "path": "proto/a.proto" }""", "project.invalid_value", "modules[0].name")]
     [InlineData("""{ "name": "a", "path": "../a.proto" }""", "project.invalid_value", "modules[0].path")]
     [InlineData("""{ "name": "a", "path": "proto/../../a.proto" }""", "project.invalid_value", "modules[0].path")]
     [InlineData("""{ "name": "a", "path": "/proto/a.proto" }""", "project.invalid_value", "modules[0].path")]
@@ -56,12 +56,12 @@ public sealed class ProjectFileTests
     [Fact]
     public void Written_project_reads_back_the_same()
     {
-        ModuleEntry[] modules = [new("common", "proto/common/v1/common.proto", "System"), new("navigation", "proto/navigation.proto", null)];
+        ModuleEntry[] modules = [new("common", "proto/common/v1/common.proto", "System"), new("oven", "proto/oven.proto", null)];
 
-        var json = ProjectFile.Write("Ground \"Station\" \u00e9", "1.2.3", modules);
+        var json = ProjectFile.Write("Town \"Bakery\" \u00e9", "1.2.3", modules);
         var project = Read(json).Project!;
 
-        Assert.Equal("Ground \"Station\" \u00e9", project.Name);
+        Assert.Equal("Town \"Bakery\" \u00e9", project.Name);
         Assert.Equal("1.2.3", project.Version);
         Assert.Equal(modules, project.Modules);
         Assert.Contains("\u00e9", json);

@@ -16,17 +16,17 @@ public sealed class DocumentStoreTests : IDisposable
     public async Task Published_version_gets_three_files_for_each_document()
     {
         var project = await _project.LoadAsync();
-        project = await _project.SaveAsync(project, TestProject.Edit(project.Draft, m => m with { Comment = "Later change" }, "navigation"));
+        project = await _project.SaveAsync(project, TestProject.Edit(project.Draft, m => m with { Comment = "Later change" }, "oven"));
 
         var result = (await new DocumentStore(new PrinterDouble()).CreateAsync(project, default)).Value!;
 
         Assert.Equal(
             ["ICD-1.0.0-merged.docx", "ICD-1.0.0-merged.html", "ICD-1.0.0-merged.pdf",
-             "ICD-1.0.0-navigation.docx", "ICD-1.0.0-navigation.html", "ICD-1.0.0-navigation.pdf"],
+             "ICD-1.0.0-oven.docx", "ICD-1.0.0-oven.html", "ICD-1.0.0-oven.pdf"],
             result.Files);
         Assert.Empty(result.Warnings);
-        Assert.Contains("PositionReport", _project.Read("documents/ICD-1.0.0-navigation.html"));
-        Assert.DoesNotContain("Later change", _project.Read("documents/ICD-1.0.0-navigation.html"));
+        Assert.Contains("OvenReading", _project.Read("documents/ICD-1.0.0-oven.html"));
+        Assert.DoesNotContain("Later change", _project.Read("documents/ICD-1.0.0-oven.html"));
         Assert.Equal(project.Revision, (await _project.LoadAsync()).Revision);
     }
 
@@ -39,7 +39,7 @@ public sealed class DocumentStoreTests : IDisposable
         var failed = (await new DocumentStore(new BrowserPrinter(Path.Combine(_project.Root, "none"))).CreateAsync(project, default)).Value!;
 
         Assert.Equal("documents.no_browser", Assert.Single(missing.Warnings).Code);
-        Assert.Equal(["ICD-1.0.0-merged.pdf", "ICD-1.0.0-navigation.pdf"], failed.Warnings.Select(w => w.Location));
+        Assert.Equal(["ICD-1.0.0-merged.pdf", "ICD-1.0.0-oven.pdf"], failed.Warnings.Select(w => w.Location));
         Assert.Equal(4, missing.Files.Count);
         Assert.Equal(4, failed.Files.Count);
     }

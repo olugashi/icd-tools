@@ -50,7 +50,7 @@ public static class DocumentSet
             part, all);
     }
 
-    /// <summary>Converts <c>fuel_tank</c> to <c>Fuel Tank</c>.</summary>
+    /// <summary>Converts <c>flour_bin</c> to <c>Flour Bin</c>.</summary>
     private static string TitleOf(string name)
     {
         var result = new StringBuilder();

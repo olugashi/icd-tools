@@ -3,14 +3,14 @@
 Each project is an independent folder:
 
 ```text
-ground-station/
+town-bakery/
   icd.json              project file
   baseline.binpb        last published version, created on first publish
   documents/            documents of the published versions, created by the tool
   proto/
     icd/v1/options.proto
     common/v1/common.proto
-    navigation/v1/navigation.proto
+    oven/v1/oven.proto
 ```
 
 ## icd.json
@@ -32,7 +32,7 @@ A `.proto` file that is missing from the list is reported, and the tool offers t
 
 ## Modules
 
-- One module is one `.proto` file with its own package, such as `navigation.v1`.
+- One module is one `.proto` file with its own package, such as `oven.v1`.
 - Types used by more than one module belong in a shared module, such as `common`.
 - Modules must not import each other in a cycle.
 - Projects do not share modules in format version 1.
@@ -42,16 +42,16 @@ A `.proto` file that is missing from the list is reported, and the tool offers t
 Units, ranges and transport details are stored as custom options, so they stay next to the message they describe:
 
 ```proto
-message PositionReport {
+message OvenReading {
   option (icd.v1.message) = {
-    source: "navigation"
+    source: "oven"
     target: "display"
     rate_hz: 10
-    transport: { exchange: "icd.navigation" routing_key: "position.report" }
+    transport: { exchange: "icd.oven" routing_key: "oven.reading" }
   };
 
-  // Speed over ground.
-  double speed = 2 [(icd.v1.field) = { unit: "m/s" min: 0 max: 350 }];
+  // Temperature of the air.
+  double temperature = 2 [(icd.v1.field) = { unit: "°C" min: 0 max: 350 }];
 }
 ```
 

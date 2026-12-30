@@ -63,7 +63,7 @@ public sealed partial class CSharpExport : LanguageExport
 
     /// <summary>
     /// Without a namespace of its own, a module gets the names of the project and the module, and the version, such as
-    /// <c>GroundStation.Common.V1</c>. Other parts of the package, such as a company, would only make it longer.
+    /// <c>TownBakery.Common.V1</c>. Other parts of the package, such as a company, would only make it longer.
     /// </summary>
     private static IcdModule WithNamespace(IcdModule module, string root)
     {

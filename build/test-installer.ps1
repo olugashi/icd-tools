@@ -9,7 +9,7 @@ function Assert($condition, $message) {
     Write-Host "OK: $message"
 }
 
-$example = Join-Path $PSScriptRoot '..\examples\ground-station'
+$example = Join-Path $PSScriptRoot '..\examples\town-bakery'
 $app = Join-Path $env:LOCALAPPDATA 'Programs\ProtoIcd'
 $work = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
 $silent = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART'
@@ -41,8 +41,8 @@ $env:DOTNET_ROOT = ''
 $env:PROTO_ICD_SETTINGS = "$work\settings.json"
 
 New-Item -ItemType Directory "$work\projects" | Out-Null
-Copy-Item -Recurse $example "$work\projects\ground-station"
-$project = "$work\projects\ground-station"
+Copy-Item -Recurse $example "$work\projects\town-bakery"
+$project = "$work\projects\town-bakery"
 
 $server = Start-Process "$app\ProtoIcd.exe" -ArgumentList '--port', '8123', '--browser', 'false' -PassThru
 try {
@@ -58,7 +58,7 @@ try {
     $json = @{ ContentType = 'application/json' }
     Invoke-RestMethod "$url/api/root" -Method Put -Body (@{ path = "$work\projects" } | ConvertTo-Json) @json | Out-Null
     $projects = @(Invoke-RestMethod "$url/api/projects")
-    Assert ($projects.Count -eq 1 -and $projects[0].name -eq 'Ground Station') 'the project is listed'
+    Assert ($projects.Count -eq 1 -and $projects[0].name -eq 'Town Bakery') 'the project is listed'
     $open = Invoke-RestMethod "$url/api/project/open" -Method Post -Body (@{ directory = $projects[0].directory } | ConvertTo-Json) @json
     $open.check.draft.modules[0].messages[0].comment = 'Changed by the installer test.'
     $save = @{ draft = $open.check.draft; revision = $open.revision } | ConvertTo-Json -Depth 50

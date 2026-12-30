@@ -14,7 +14,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - The list of modules and the side panel can be made wider or narrower.
 - A double click on the type of a field shows what is inside it, in the new **Type** tab. **Back** returns from a type to the message.
 - **← Projects** returns to the start screen. A project can be removed from the list there. Its files are not deleted.
-- C# names are shorter: `GroundStation.Common.V1` instead of `GroundStation.Icd.Common.V1`. The NuGet package is called `GroundStation`. Programs that use an earlier export must change their `using` lines.
+- C# names are shorter: `TownBakery.Common.V1` instead of `TownBakery.Icd.Common.V1`. The NuGet package is called `TownBakery`. Programs that use an earlier export must change their `using` lines.
 - Every build of an exported C# project also creates the NuGet package, in the folder `dist`.
 - Fixed: no PDF was created on computers where Edge starts itself again and its first process ends at once.
 

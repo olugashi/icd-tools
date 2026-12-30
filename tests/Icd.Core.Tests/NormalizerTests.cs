@@ -71,12 +71,12 @@ public sealed class NormalizerTests
 
     /// <summary>The UI has the same rule to rename the value, and <c>model.test.ts</c> has the same names.</summary>
     [Theory]
-    [InlineData("NavMode", "NAV_MODE_UNSPECIFIED")]
+    [InlineData("BakeMode", "BAKE_MODE_UNSPECIFIED")]
     [InlineData("Link", "LINK_UNSPECIFIED")]
-    [InlineData("GPSMode", "GPS_MODE_UNSPECIFIED")]
+    [InlineData("LEDMode", "LED_MODE_UNSPECIFIED")]
     [InlineData("ABc", "A_BC_UNSPECIFIED")]
     [InlineData("Mode2D", "MODE2_D_UNSPECIFIED")]
-    [InlineData("Nav_Mode", "NAV_MODE_UNSPECIFIED")]
+    [InlineData("Bake_Mode", "BAKE_MODE_UNSPECIFIED")]
     [InlineData("HTTPServerState", "HTTP_SERVER_STATE_UNSPECIFIED")]
     public void Empty_enum_gets_a_zero_value(string name, string expected)
     {
