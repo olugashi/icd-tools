@@ -2,7 +2,7 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.4.0 - 2026-12-30
 
 - Modules can be collapsed, and the list can show only messages, structures or enums.
 - The list of modules and the side panel can be made wider or narrower.
