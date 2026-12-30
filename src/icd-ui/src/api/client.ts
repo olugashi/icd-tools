@@ -1,10 +1,9 @@
-import type { AppState, Check, Comparison, Draft, ExportOptions, Folder, GitStatus, Issue, Project, ProjectSummary } from './types';
+import type { AppState, Check, Comparison, DocumentResult, Draft, ExportOptions, Folder, Issue, Project, ProjectSummary } from './types';
 
 /** A request that the server refused, with the reasons. */
 export class ApiError extends Error {
   constructor(
     readonly issues: Issue[],
-    readonly git: GitStatus | null = null,
   ) {
     super(issues.map((issue) => issue.code).join(', '));
   }
@@ -37,7 +36,6 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
   const content = await response.json().catch(() => null);
   throw new ApiError(
     content?.errors ?? [{ code: 'server.failed', location: '', parameters: [String(response.status)] }],
-    content?.git ?? null,
   );
 }
 
@@ -51,7 +49,7 @@ async function withProject<T>(request: () => Promise<T>): Promise<T> {
     if (!(error instanceof ApiError && error.has('project.none_open') && openDirectory)) {
       throw error;
     }
-    await send('POST', '/project/open', { directory: openDirectory, confirmed: true });
+    await send('POST', '/project/open', { directory: openDirectory });
     return request();
   }
 }
@@ -61,10 +59,9 @@ export const api = {
   folders: (path?: string) => send<Folder>('GET', `/folders${path ? `?path=${encodeURIComponent(path)}` : ''}`),
   setRoot: (path: string) => send<void>('PUT', '/root', { path }),
   projects: () => send<ProjectSummary[]>('GET', '/projects'),
-  create: (parent: string, folder: string, name: string) =>
-    send<{ path: string }>('POST', '/projects', { parent, folder, name }),
-  open: async (directory: string, confirmed: boolean) => {
-    const project = await send<Project>('POST', '/project/open', { directory, confirmed });
+  create: (directory: string, name: string) => send<{ path: string }>('POST', '/projects', { directory, name }),
+  open: async (directory: string) => {
+    const project = await send<Project>('POST', '/project/open', { directory });
     openDirectory = project.directory;
     return project;
   },
@@ -73,9 +70,12 @@ export const api = {
   check: (draft: Draft) => withProject(() => send<Check>('POST', '/project/check', { draft })),
   save: (draft: Draft, revision: string) =>
     withProject(() => send<Project>('PUT', '/project', { draft, revision })),
+  importFiles: (files: { name: string; content: string }[], revision: string) =>
+    withProject(() => send<Project>('POST', '/project/import', { files, revision })),
   include: (path: string, name: string, revision: string) =>
     withProject(() => send<Project>('POST', '/project/include', { path, name, revision })),
   compare: (draft: Draft, directory: string) => send<Comparison>('POST', '/project/compare', { draft, directory }),
+  createDocuments: () => withProject(() => send<DocumentResult>('POST', '/project/documents', {})),
   exportOptions: () => withProject(() => send<ExportOptions>('GET', '/project/export')),
   export: (folder: string, languages: string[]) =>
     withProject(() => send<{ folder: string }>('POST', '/project/export', { folder, languages })),

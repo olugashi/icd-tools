@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft, Enum } from '../api/types';
 import {
-  allTypes, elementPathOf, findUsages, getAt, moveItem, newEnum, newField, newMessage, newModule, publishedNumbers, removeAt, rename,
+  allTypes, elementPathOf, findUsages, getAt, moveItem, moveToModule, newEnum, newField, newMessage, newModule, publishedNumbers, removeAt, rename,
   renameEnum, updateAt,
 } from './draft';
 import { createTypeNames, filterTypes, parseCells, parseNumber, setCell } from './fieldTypes';
@@ -48,6 +48,29 @@ describe('draft', () => {
     expect(typesOf(rename(two, 'modules/0/messages/0', 'name', 'Other'))[0]).toBe('common.v1.Point');
   });
 
+  it('moves a type to another module together with every reference', () => {
+    const moved = moveToModule(draft, 'modules/0/messages/0', 1)!;
+
+    expect(moved.path).toBe('modules/1/messages/1');
+    expect(allTypes(moved.draft).map((type) => type.name)).toEqual(['nav.v1.Report', 'nav.v1.Point', 'nav.v1.Point.Kind']);
+    expect(typesOf(moved.draft)).toEqual(['nav.v1.Point', 'nav.v1.Point.Kind']);
+    // Moving it back gives the same references again.
+    expect(typesOf(moveToModule(moved.draft, moved.path, 0)!.draft)).toEqual(typesOf(draft));
+  });
+
+  it('moves a type out of its message, also in the same module', () => {
+    const moved = moveToModule(draft, 'modules/0/messages/0/enums/0', 0)!;
+
+    expect(moved.path).toBe('modules/0/enums/0');
+    expect(typesOf(moved.draft)).toEqual(['common.v1.Point', 'common.v1.Kind']);
+  });
+
+  it('does not move a type to a module that uses its name', () => {
+    const used = updateAt(draft, 'modules/1/enums', () => [newEnum('Point')]);
+
+    expect(moveToModule(used, 'modules/0/messages/0', 1)).toBeNull();
+  });
+
   it('renames the generated zero value of an enum that is not published', () => {
     const zero = { name: 'KIND_UNSPECIFIED', number: 0, comment: '', deprecated: false };
     const path = 'modules/0/messages/0/enums/0';
@@ -73,6 +96,18 @@ describe('draft', () => {
     const start = { ...draft, modules: [{ ...newModule('a'), enums: [{ ...newEnum(name), values: [{ name: zero, number: 0, comment: '', deprecated: false }] }] }] };
 
     expect(getAt<Enum>(renameEnum(start, path, 'Other', true), path)!.values[0]!.name).toBe('OTHER_UNSPECIFIED');
+  });
+
+  it('renames all values of an enum that is not published, except names of another style', () => {
+    const value = (name: string, number: number) => ({ name, number, comment: '', deprecated: false });
+    const path = 'modules/0/messages/0/enums/0';
+    const start = updateAt(draft, `${path}/values`, () => [value('KIND_NONE', 0), value('KIND_FAST', 1), value('OTHER', 2)]);
+    const namesAfter = (name: string, canRename: boolean) =>
+      getAt<Enum>(renameEnum(start, path, name, canRename), path)!.values.map((item) => item.name);
+
+    expect(namesAfter('UnitType', true)).toEqual(['UNIT_TYPE_NONE', 'UNIT_TYPE_FAST', 'OTHER']);
+    expect(namesAfter('UnitType', false)).toEqual(['KIND_NONE', 'KIND_FAST', 'OTHER']);
+    expect(namesAfter('', true)).toEqual(['KIND_NONE', 'KIND_FAST', 'OTHER']);
   });
 
   it('protects the published numbers of an enum, also inside a message', () => {

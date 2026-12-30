@@ -9,7 +9,7 @@ namespace Icd.Host.Projects;
 public sealed record ExportResult(string Folder, string Version, IReadOnlyList<string> Projects);
 
 /// <summary>
-/// Writes source projects for other languages into a folder of another repository. Each language has its own folder,
+/// Writes source projects for other languages into a folder of the user. Each language has its own folder,
 /// with a list of the files that belong to icd-tools. Other files in it are never changed.
 /// </summary>
 public static class ExportStore
@@ -32,10 +32,9 @@ public static class ExportStore
         }
 
         folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-        var relative = Path.GetRelativePath(project.Directory, folder);
-        // A folder of the project can have a name such as "..name".
-        var outside = relative == ".." || relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
-        if (relative == "." || !(outside || Path.IsPathRooted(relative)))
+        var modules = Path.Combine(project.Directory, "proto") + Path.DirectorySeparatorChar;
+        // The exported files in this folder would look like modules of the project.
+        if ((folder + Path.DirectorySeparatorChar).StartsWith(modules, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
         {
             return Outcome<ExportResult>.Fail(new Issue("export.folder_in_project", folder));
         }

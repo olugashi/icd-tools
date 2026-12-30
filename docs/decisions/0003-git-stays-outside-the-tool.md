@@ -1,6 +1,6 @@
 # 0003: Git stays outside the tool
 
-**Status:** Accepted
+**Status:** Replaced by [0011](0011-the-tool-does-not-use-git.md)
 
 **Context:** The tool could commit, branch and merge for the user.
 

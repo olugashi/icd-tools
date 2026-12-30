@@ -6,6 +6,7 @@ Each project is an independent folder:
 ground-station/
   icd.json              project file
   baseline.binpb        last published version, created on first publish
+  documents/            documents of the published versions, created by the tool
   proto/
     icd/v1/options.proto
     common/v1/common.proto

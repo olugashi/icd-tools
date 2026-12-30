@@ -41,7 +41,7 @@ public sealed class SaveTests
     public async Task Publishing_a_project_without_modules_is_refused()
     {
         using var project = new TestProject();
-        var created = await project.Store.CreateAsync(project.Root, "empty", "Empty", default);
+        var created = await project.Store.CreateAsync(Path.Combine(project.Root, "empty"), "Empty", default);
 
         var result = await project.Store.PublishAsync(created.Value!.Directory, "1.0.0", created.Value.Revision, default);
         var opened = await project.Store.LoadAsync(created.Value.Directory, default);
@@ -191,6 +191,45 @@ public sealed class SaveTests
         Assert.Equal("project.module_unlisted", Assert.Single(loaded.Warnings).Code);
         Assert.Equal("module.file_exists", Assert.Single(refused.Errors).Code);
         Assert.Equal(3, included.Value!.Draft.Modules.Count);
+    }
+
+    [Fact]
+    public async Task Files_from_outside_become_modules()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+
+        var result = await project.Store.ImportAsync(
+            project.Root,
+            [new("Camera.proto", """
+                syntax = "proto3";
+                package camera.v1;
+                import "common.proto";
+                message Target { common.v1.Position position = 1; }
+                """)],
+            loaded.Revision, default);
+
+        Assert.Empty(result.Errors);
+        var camera = result.Value!.Draft.Modules[^1];
+        Assert.Equal(("camera", "proto/camera/v1/camera.proto"), (camera.Name, camera.Path));
+        Assert.Equal("common.v1.Position", camera.Messages[0].Fields[0].Type);
+        // The module can be saved like any other.
+        await project.SaveAsync(result.Value, TestProject.Edit(result.Value.Draft, m => m with { Comment = "Seen" }, "camera"));
+    }
+
+    [Theory]
+    [InlineData("syntax = \"proto3\";\npackage bad.v1;\nmessage A { Missing b = 1; }", "proto.compile_error")]
+    [InlineData("syntax = \"proto2\";\npackage bad.v1;\nmessage A { required int32 b = 1; }", "proto.unsupported")]
+    public async Task File_that_cannot_be_read_does_not_change_the_project(string content, string code)
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var before = project.Snapshot();
+
+        var result = await project.Store.ImportAsync(project.Root, [new("bad.proto", content)], loaded.Revision, default);
+
+        Assert.Equal(code, result.Errors[0].Code);
+        Assert.Equal(before, project.Snapshot());
     }
 
     [Fact]

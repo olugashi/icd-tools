@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <EmbeddedResource Include="Resources/options.proto" LogicalName="options.proto" />
+    <EmbeddedResource Include="Resources/document.css" LogicalName="document.css" />
+    <EmbeddedResource Include="Resources/document.js" LogicalName="document.js" />
   </ItemGroup>
 </Project>

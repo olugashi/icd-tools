@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
@@ -7,7 +6,7 @@ using Microsoft.AspNetCore.Builder;
 
 namespace Icd.Integration.Tests;
 
-/// <summary>Requirements ICD-002, ICD-010, ICD-011 and ICD-030, through the API that the UI uses.</summary>
+/// <summary>Requirements ICD-010, ICD-011 and ICD-030, through the API that the UI uses.</summary>
 public sealed class ApiTests : IDisposable
 {
     private readonly TestProject _project = TestProject.FromExample();
@@ -35,21 +34,23 @@ public sealed class ApiTests : IDisposable
     }
 
     [Fact]
-    public async Task Project_outside_git_is_refused()
+    public async Task Project_opens_from_any_folder_and_is_listed_the_next_time()
     {
-        var response = await Open(confirmed: true);
+        var opened = await Open();
+        var projects = (await _client.GetFromJsonAsync<JsonArray>("/api/projects"))!;
 
-        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
-        Assert.Equal("git.not_a_repository", (await Json(response))["errors"]![0]!["code"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
+        Assert.Equal(_project.Root, Assert.Single(projects)!["directory"]!.GetValue<string>());
+        Assert.Equal(Path.GetFileName(_project.Root), projects[0]!["folder"]!.GetValue<string>());
+        Assert.False(Directory.Exists(Path.Combine(_project.Root, ".git")));
     }
 
     [Fact]
-    public async Task Changes_must_be_confirmed()
+    public async Task Folder_without_a_project_does_not_open()
     {
-        Git("init", "--quiet");
+        var response = await _client.PostAsJsonAsync("/api/project/open", new { directory = Path.Combine(_project.Root, "proto") });
 
-        Assert.Equal(HttpStatusCode.Conflict, (await Open(confirmed: false)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await Open(confirmed: true)).StatusCode);
+        Assert.Equal("project.file_missing", (await Json(response))["errors"]![0]!["code"]!.GetValue<string>());
     }
 
     [Fact]
@@ -65,8 +66,7 @@ public sealed class ApiTests : IDisposable
     [Fact]
     public async Task Draft_can_be_checked_saved_and_published()
     {
-        CommitAll();
-        var project = await Json(await Open(confirmed: false));
+        var project = await Json(await Open());
         var draft = project["check"]!["draft"]!;
         draft["modules"]![1]!["messages"]![0]!["fields"]!.AsArray().Add(new JsonObject { ["name"] = "heading", ["type"] = "double" });
 
@@ -81,50 +81,56 @@ public sealed class ApiTests : IDisposable
         Assert.Empty(published["check"]!["changes"]!.AsArray());
     }
 
-    [Fact]
-    public async Task New_project_outside_a_repository_gets_its_own()
+    [Theory]
+    [InlineData("missing")]
+    [InlineData("empty")]
+    [InlineData("readme")]
+    public async Task New_project_is_created_in_the_chosen_folder(string state)
     {
-        var parent = Path.Combine(_project.Root, "parent");
-        Directory.CreateDirectory(parent);
+        var directory = Path.Combine(_project.Root, "new");
+        if (state != "missing")
+        {
+            Directory.CreateDirectory(directory);
+        }
 
-        var created = await _client.PostAsJsonAsync("/api/projects", new { parent, folder = "new-project", name = "New" });
-        var directory = Path.Combine(parent, "new-project");
-        var opened = await _client.PostAsJsonAsync("/api/project/open", new { directory, confirmed = true });
+        if (state == "readme")
+        {
+            File.WriteAllText(Path.Combine(directory, "README.md"), "mine");
+        }
 
-        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
-        Assert.True(File.Exists(Path.Combine(directory, "icd.json")));
-        Assert.False(Directory.Exists(Path.Combine(parent, ".git")));
-        Assert.Equal("main", (await Json(opened))["git"]!["branch"]!.GetValue<string>());
+        var created = await _client.PostAsJsonAsync("/api/projects", new { directory, name = "New" });
+        var opened = await _client.PostAsJsonAsync("/api/project/open", new { directory });
+
+        Assert.Equal(directory, (await Json(created))["path"]!.GetValue<string>());
+        Assert.Equal(HttpStatusCode.OK, opened.StatusCode);
+        Assert.False(Directory.Exists(Path.Combine(directory, ".git")));
+        Assert.Equal(state == "readme", File.Exists(Path.Combine(directory, "README.md")));
     }
 
     [Fact]
-    public async Task New_project_inside_a_repository_uses_that_repository()
+    public async Task New_project_does_not_replace_a_project_or_create_more_than_one_folder()
     {
-        var parent = Path.Combine(_project.Root, "parent");
-        Directory.CreateDirectory(parent);
-        Git("init", "--quiet");
+        var before = _project.Snapshot();
 
-        var created = await _client.PostAsJsonAsync("/api/projects", new { parent, folder = "new-project", name = "New" });
+        var used = await _client.PostAsJsonAsync("/api/projects", new { directory = _project.Root, name = "New" });
+        var deep = await _client.PostAsJsonAsync("/api/projects", new { directory = Path.Combine(_project.Root, "a", "b"), name = "New" });
+        var relative = await _client.PostAsJsonAsync("/api/projects", new { directory = "new", name = "New" });
 
-        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
-        Assert.True(File.Exists(Path.Combine(parent, "new-project", "icd.json")));
-        Assert.False(Directory.Exists(Path.Combine(parent, "new-project", ".git")));
+        Assert.Equal("project.folder_in_use", (await Json(used))["errors"]![0]!["code"]!.GetValue<string>());
+        Assert.Equal("folder.not_found", (await Json(deep))["errors"]![0]!["code"]!.GetValue<string>());
+        Assert.Equal("folder.not_found", (await Json(relative))["errors"]![0]!["code"]!.GetValue<string>());
+        Assert.Equal(before, _project.Snapshot());
     }
 
     [Fact]
-    public async Task Export_needs_a_repository_and_remembers_the_folder()
+    public async Task Export_writes_to_any_folder_and_remembers_it()
     {
-        CommitAll();
-        await Open(confirmed: false);
+        await Open();
         var target = Directory.CreateTempSubdirectory("icd-export-").FullName;
-        var request = new { folder = target, languages = new[] { "csharp" } };
 
-        var refused = await _client.PostAsJsonAsync("/api/project/export", request);
-        Git("init", "--quiet", target);
-        var exported = await Json(await _client.PostAsJsonAsync("/api/project/export", request));
+        var exported = await Json(await _client.PostAsJsonAsync("/api/project/export", new { folder = target, languages = new[] { "csharp" } }));
         var options = await Json(await _client.GetAsync("/api/project/export"));
 
-        Assert.Equal("export.not_a_repository", (await Json(refused))["errors"]![0]!["code"]!.GetValue<string>());
         Assert.Equal("1.0.0", exported["version"]!.GetValue<string>());
         Assert.True(File.Exists(Path.Combine(target, "csharp", "GroundStation.Icd.csproj")));
         Assert.Equal(target, options["folder"]!.GetValue<string>());
@@ -134,9 +140,8 @@ public sealed class ApiTests : IDisposable
     [Fact]
     public async Task Folders_of_requests_are_kept_without_a_separator_at_the_end()
     {
-        CommitAll();
         var opened = await Json(await _client.PostAsJsonAsync(
-            "/api/project/open", new { directory = _project.Root + Path.DirectorySeparatorChar, confirmed = false }));
+            "/api/project/open", new { directory = _project.Root + Path.DirectorySeparatorChar }));
         var state = await Json(await _client.GetAsync("/api/state"));
 
         Assert.Equal(_project.Root, opened["directory"]!.GetValue<string>());
@@ -150,16 +155,6 @@ public sealed class ApiTests : IDisposable
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("server.failed", (await Json(response))["errors"]![0]!["code"]!.GetValue<string>());
-    }
-
-    [Fact]
-    public async Task Property_with_a_default_can_be_missing()
-    {
-        CommitAll();
-
-        var response = await _client.PostAsJsonAsync("/api/project/open", new { directory = _project.Root });
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Theory]
@@ -180,22 +175,8 @@ public sealed class ApiTests : IDisposable
         Assert.StartsWith("http://127.0.0.1:", Assert.Single(_app.Urls));
     }
 
-    private Task<HttpResponseMessage> Open(bool confirmed) =>
-        _client.PostAsJsonAsync("/api/project/open", new { directory = _project.Root, confirmed });
+    private Task<HttpResponseMessage> Open() =>
+        _client.PostAsJsonAsync("/api/project/open", new { directory = _project.Root });
 
     private static async Task<JsonNode> Json(HttpResponseMessage response) => (await response.Content.ReadFromJsonAsync<JsonNode>())!;
-
-    private void CommitAll()
-    {
-        Git("init", "--quiet");
-        Git("add", "--all");
-        Git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "--quiet", "--message", "first");
-    }
-
-    private void Git(params string[] arguments)
-    {
-        using var process = Process.Start(new ProcessStartInfo("git", arguments) { WorkingDirectory = _project.Root })!;
-        process.WaitForExit();
-        Assert.Equal(0, process.ExitCode);
-    }
 }

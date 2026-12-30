@@ -120,21 +120,47 @@ export function rename(draft: Draft, path: Path, property: 'name' | 'package', v
 }
 
 /**
- * The name that the server gives to the zero value of a new enum: `NAV_MODE_UNSPECIFIED` for `NavMode`.
- * The rule is `Text.UpperSnake` in the core. The tests of both sides use the same names.
+ * Moves a message, a structure or an enum to the end of a module, together with every reference to it.
+ * A type inside a message moves out of it. Returns null if the module already uses the name.
  */
-const zeroValueName = (name: string) =>
-  `${name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toUpperCase()}_UNSPECIFIED`;
+export function moveToModule(draft: Draft, path: Path, target: number): { draft: Draft; path: Path } | null {
+  const kind = path.split('/').at(-2) as 'messages' | 'enums';
+  const item = getAt<Message | Enum>(draft, path)!;
+  const module = draft.modules[target]!;
+  if ([...module.messages, ...module.enums].some((other) => other.name === item.name)) {
+    return null;
+  }
+  const list = `modules/${target}/${kind}`;
+  const moved = updateAt<unknown[]>(removeAt(draft, path), list, (items) => [...items, item]);
+  const to = `${list}/${getAt<unknown[]>(moved, list)!.length - 1}`;
+  return { draft: renameReferences(moved, fullName(draft, path), fullName(moved, to)), path: to };
+}
 
-/** Renames an enum. Its generated zero value gets the new name too, unless that value is published. */
-export function renameEnum(draft: Draft, path: Path, name: string, canRenameZero: boolean): Draft {
+/**
+ * The start of the names of the values of an enum: `NAV_MODE_` for `NavMode`.
+ * `Text.UpperSnake` on the server has the same rule, for the zero value of a new enum.
+ */
+export const valuePrefix = (name: string) =>
+  `${name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toUpperCase()}_`;
+
+/** The start of the name of a new value. Empty if the enum has names of another style, such as those of an older system. */
+export function newValuePrefix(item: Enum): string {
+  const prefix = valuePrefix(item.name);
+  const names = item.values.map((value) => value.name).filter(Boolean);
+  return item.name && (names.length === 0 || names.some((name) => name.startsWith(prefix))) ? prefix : '';
+}
+
+/** Renames an enum. The names of its values follow, unless the enum is published. */
+export function renameEnum(draft: Draft, path: Path, name: string, canRenameValues: boolean): Draft {
   const before = getAt<Enum>(draft, path)!;
-  const zero = zeroValueName(before.name);
+  const prefix = valuePrefix(before.name);
   const renamed = rename(draft, path, 'name', name);
-  return canRenameZero
+  return canRenameValues && before.name && name
     ? updateAt<Enum>(renamed, path, (item) => ({
         ...item,
-        values: item.values.map((value) => (value.name === zero ? { ...value, name: zeroValueName(name) } : value)),
+        values: item.values.map((value) =>
+          value.name.startsWith(prefix) ? { ...value, name: valuePrefix(name) + value.name.slice(prefix.length) } : value,
+        ),
       }))
     : renamed;
 }

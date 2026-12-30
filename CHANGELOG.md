@@ -2,7 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.3.0 - 2026-12-30
+
+- Publishing a version also creates its documents in the folder `documents` of the project: HTML, Word and PDF, one for each module and one for all modules.
+- No recommendation appears for an enum whose value 0 is called `NONE`, `NA` or `UNKNOWN`, because these names mean that nothing was set.
+- icd-tools does not use Git any more. A project opens from any folder, a new project is created in any folder without a project, and code is exported to any folder. The setup file no longer includes Git.
+- The name of a new enum value starts with the name of its enum, such as `UNIT_TYPE_`. The values follow when an enum that is not published gets a new name.
+- Messages, structures and enums can be moved to another module by dragging them in the tree. Every field that uses them is updated.
+- Existing `.proto` files can be loaded from any folder as new modules.
 
 ## 0.2.0 - 2026-12-30
 

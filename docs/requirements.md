@@ -15,11 +15,7 @@ The tool loads a project from its `icd.json` file.
 
 ### ICD-002: Check Git before opening
 
-The tool reads the local Git state of the project folder before it opens the project.
-
-- Each state in [Opening a project](architecture.md#opening-a-project) gives the documented result.
-- Changes in other folders of the same repository are ignored.
-- The repository is unchanged after the check.
+Withdrawn. Version control is the task of the user. See [decision 0011](decisions/0011-the-tool-does-not-use-git.md).
 
 ### ICD-003: Read modules
 
@@ -43,9 +39,11 @@ The tool writes each module to its `.proto` file.
 
 ### ICD-010: Choose a project
 
-The user selects a root folder and sees its projects with their branch and Git state. One project is open at a time.
+The user opens the folder of a project. One project is open at a time.
 
-A new project opens immediately. If its folder is not in a Git repository, the tool creates one for the project.
+- Any folder with an `icd.json` file can be opened. The tool does not check for a Git repository.
+- A new project is created in a folder that the user chooses. A folder that already contains a project is refused.
+- The start screen lists the projects of one folder that the user chooses. Without a choice, it lists the first project that was opened.
 
 ### ICD-011: Edit a message
 
@@ -78,6 +76,34 @@ The user states whether an item is a message, which is sent on its own, or a str
 - A warning appears if a message has no sender, receiver or address.
 - The kind is stored in the `.proto` file, so that other tools can use it.
 
+### ICD-016: Names
+
+The project uses the [names in the compatibility rules](compatibility.md#names). The tool helps to follow them.
+
+- The name of a new enum value starts with the name of its enum, such as `UNIT_TYPE_`. The user types only the rest.
+- A name that has only this start counts as missing.
+- When an enum that is not published gets a new name, the names of its values follow.
+- If no value of an enum has this start, the tool does not add it.
+
+### ICD-017: Move types between modules
+
+The user moves a message, a structure or an enum to another module, to correct a mistake or to reorganize the project.
+
+- A type is dragged in the tree and dropped on a module, or the module is chosen from a list.
+- Every field that uses the type, or a type inside it, is updated.
+- A move to a module that already uses the name is refused, with the reason.
+- If the type was published, the tool says that the move is a breaking change.
+- The move can be undone.
+
+### ICD-018: Load existing files
+
+The user chooses one or more `.proto` files from any folder. Each file becomes a module of the project. The original files do not change.
+
+- The folder in the project follows the package of the file, and `import` lines are changed to match.
+- If a file imports another file that is neither chosen nor in the project, the tool names the missing file.
+- A file without a package, with a used name, with an error or with unsupported syntax is refused with the reason. Then no file of the project changes.
+- Changes must be saved first.
+
 ## Milestone 3: Compare
 
 ### ICD-020: Protect published numbers
@@ -106,7 +132,7 @@ The user publishes a version. The tool suggests its number and updates `icd.json
 The user exports the published version as source projects for programs. Each project builds one package with all modules.
 
 - C# (NuGet) and Python (wheel) are supported. Another language needs one new class.
-- The projects are saved in another Git repository. Files that icd-tools did not create are never changed.
+- The projects are saved in any folder that the user chooses, except the `proto` folder of the project. Files that icd-tools did not create are never changed.
 - The package has the version of the ICD. The same version always gives the same files.
 - Units, ranges, senders and addresses appear as comments in the code.
 
@@ -116,5 +142,18 @@ The user starts one setup file on a Windows computer. It contains everything tha
 
 - It needs no administrator rights, .NET installation or network.
 - It opens the browser and accepts connections only from the same computer.
-- It includes Git. If the computer already has Git, the program uses that one.
 - An update keeps the settings, and removing the program keeps the projects.
+
+## Milestone 5: Document
+
+### ICD-040: Create documents of a version
+
+After the user publishes a version, the tool creates the documents that describe it.
+
+- Each module with messages gets one document, and one more document contains all modules.
+- Each document is an HTML, a Word and a PDF file. The name contains the version, such as `ICD-1.2.0-navigation.pdf`.
+- The files are in the folder `documents` of the project. Documents of earlier versions stay.
+- A message is shown with all fields of its structures and all values of its enums.
+- The user can create the documents of the published version again.
+- A version stays published if its documents cannot be created. The user sees the reason.
+- The files need no network. PDF files need Microsoft Edge or Google Chrome. Without one, the other files are created.

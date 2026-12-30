@@ -2,24 +2,23 @@
 
 **Requirements:** ICD-010, ICD-030
 
-**Purpose:** choose the folder that contains the projects, then open one project.
+**Purpose:** open a project, or create one.
 
 ## Layout
 
-A header with the product name. Below it, the projects folder with a **Change folder** button, and a table: project, folder, version, branch and Git state. A **New project** button is above the table.
+A header with the product name. Below it, the buttons **Open project** and **New project**, the projects folder with a **Change folder** button, and a table: project, folder and version.
+
+**Open project** chooses the folder of a project. **New project** asks for a name and a folder, which can be empty or not exist yet.
 
 ## States
 
 | State | What the user sees |
 | --- | --- |
-| No folder chosen | An explanation and **Choose folder** |
+| No folder chosen | An explanation, **Open project**, **New project** and **Choose projects folder** |
 | No projects found | An explanation and **New project** |
-| `buf` or Git is missing | A message at the top that says what to do |
+| `buf` is missing | A message at the top that says what to do |
 | Project file has an error | The error in the row. The project cannot be opened |
-| Uncommitted changes, or behind the server | A dialog that lists the changed files, with **Open anyway** and **Cancel** |
-| Merge conflict, or not in Git | A dialog that explains how to solve it. There is no way to continue |
-
-The date of the last fetch is shown next to the Git state, because the check does not contact the server.
+| New project in a folder that has one | The reason, in the dialog |
 
 ## Folder dialog
 

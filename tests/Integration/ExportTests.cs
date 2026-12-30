@@ -69,7 +69,7 @@ public sealed class ExportTests : IDisposable
 
         Assert.Equal("export.folder_in_use", Assert.Single(ExportStore.Export(project, _target, Both).Errors).Code);
         Assert.False(Directory.Exists(Path.Combine(_target, "python")));
-        Assert.Equal("export.folder_in_project", Assert.Single(ExportStore.Export(project, _project.Root, Both).Errors).Code);
+        Assert.Equal("export.folder_in_project", Assert.Single(ExportStore.Export(project, Path.Combine(_project.Root, "proto"), Both).Errors).Code);
     }
 
     [Fact]
@@ -103,15 +103,20 @@ public sealed class ExportTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_target, "python", "setup.py")));
     }
 
-    [Fact]
-    public async Task Folder_in_the_project_whose_name_starts_with_two_dots_is_refused()
+    [Theory]
+    [InlineData("export")]
+    [InlineData("proto-export")]
+    [InlineData("")]
+    public async Task Folder_in_the_project_does_not_change_the_project(string folder)
     {
         var project = await _project.LoadAsync();
 
-        var result = ExportStore.Export(project, Path.Combine(_project.Root, "..name"), Both);
+        var result = ExportStore.Export(project, Path.Combine(_project.Root, folder), Both);
+        var after = await _project.LoadAsync();
 
-        Assert.Equal("export.folder_in_project", Assert.Single(result.Errors).Code);
-        Assert.False(Directory.Exists(Path.Combine(_project.Root, "..name")));
+        Assert.Empty(result.Errors);
+        Assert.Equal(project.Revision, after.Revision);
+        Assert.Empty(after.Warnings);
     }
 
     private string Read(string path) => File.ReadAllText(Path.Combine(_target, path));

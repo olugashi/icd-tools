@@ -118,4 +118,19 @@ public sealed class ValidatorTests
     {
         Assert.Equal("module.package_invalid", Assert.Single(Validate(Module("a") with { Package = package }).Errors).Code);
     }
+
+    [Theory]
+    [InlineData("MODE_UNSPECIFIED", false)]
+    [InlineData("NONE", false)]
+    [InlineData("None", false)]
+    [InlineData("MODE_NA", false)]
+    [InlineData("MODE_UNKNOWN", false)]
+    [InlineData("MODE_ON", true)]
+    [InlineData("MODE_ARENA", true)]
+    public void Zero_value_with_a_meaning_gives_a_recommendation(string name, bool expected)
+    {
+        var result = Validate(Module("a") with { Enums = [Enum("Mode", (name, 0), ("MODE_OTHER", 1))] });
+
+        Assert.Equal(expected, result.Warnings.Any(w => w.Code == "enum.zero_has_meaning"));
+    }
 }

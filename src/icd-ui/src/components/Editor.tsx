@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import type { Draft, Enum, Message, Module, Project } from '../api/types';
-import { allTypes, elementPathOf, getAt, modulePathOf, newItem, newModule, parentPathOf, type NewItem, type Path, removeAt, updateAt } from '../model/draft';
+import { allTypes, elementPathOf, fullName, getAt, modulePathOf, moveToModule, newItem, newModule, parentPathOf, type NewItem, type Path, removeAt, updateAt } from '../model/draft';
 import { createTypeNames } from '../model/fieldTypes';
 import { issuesIn, isUnlisted } from '../model/issues';
 import { t } from '../texts';
@@ -27,6 +27,12 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
   const [selection, setSelection] = useState<Path>(firstModule(draft));
   const [tab, setTab] = useState<Tab>('preview');
   const [dialog, setDialog] = useState<'close' | 'module' | 'export' | null>(null);
+  /** The result of the last move. With a type, it is true only while that type exists. */
+  const [notice, setNotice] = useState<{ text: string; type?: string } | null>(null);
+  const select = (path: Path) => {
+    setSelection(path);
+    setNotice(null);
+  };
   const [deleting, setDeleting] = useState<Path | null>(null);
 
   // Publishing and adding a file replace the draft, so it must not change until the answer is there.
@@ -67,6 +73,21 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
     setSelection(`${list}/${index}`);
   };
 
+  const move = (path: Path, target: number) => {
+    const { name } = getAt<Message | Enum>(draft, path)!;
+    const to = draft.modules[target]!.name;
+    const moved = moveToModule(draft, path, target);
+    if (!moved) {
+      setNotice({ text: t('move.name_used', name, to) });
+      return;
+    }
+    edit((current) => moveToModule(current, path, target)?.draft ?? current);
+    const before = fullName(draft, path);
+    const published = allTypes({ name: '', modules: project.published ?? [] }).some((type) => type.name === before);
+    setSelection(moved.path);
+    setNotice({ text: t(published ? 'move.breaking' : 'move.done', name, to), type: fullName(moved.draft, moved.path) });
+  };
+
   const addModule = (name: string) => {
     edit((current) => ({ ...current, modules: [...current.modules, newModule(name)] }));
     setSelection(`modules/${draft.modules.length}`);
@@ -80,6 +101,13 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
       setSelection(`modules/${draft.modules.length}`);
     });
 
+  const importFiles = (files: File[]) =>
+    saving.run(async () => {
+      const content = await Promise.all(files.map(async (file) => ({ name: file.name, content: await file.text() })));
+      await replaceWith(() => api.importFiles(content, project.revision));
+      select(`modules/${draft.modules.length}`);
+    });
+
   const remove = (path: Path) => {
     edit((current) => removeAt(current, path));
     setSelection(parentPathOf(path) || (draft.modules.length > 1 ? 'modules/0' : ''));
@@ -89,7 +117,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
   /** What the editors of a module, a message and an enum have in common. */
   const common = {
     path: selection, draft, edit, issues: issuesIn([...check.errors, ...check.warnings], selection),
-    onDelete: () => setDeleting(selection), onSelect: setSelection,
+    onDelete: () => setDeleting(selection), onSelect: select,
   };
 
   return (
@@ -97,7 +125,6 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
       <header className="top-bar">
         <div className="identity">
           <strong>{draft.name}</strong>
-          {project.git.branch && <span className="branch">{project.git.branch}</span>}
           <span className="hint">
             {project.published ? t('editor.published', project.version) : t('editor.not_published')}
           </span>
@@ -131,13 +158,36 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
           problems={new Set(check.errors.map((issue) => elementPathOf(issue.location)))}
           unlisted={project.loadWarnings.filter(isUnlisted).map((issue) => issue.location)}
           canInclude={!dirty && !busy}
-          onSelect={setSelection}
+          onSelect={select}
           onAdd={add}
+          onMove={move}
           onAddModule={() => setDialog('module')}
           onInclude={(path) => void include(path)}
+          onImport={(files) => void importFiles(files)}
         />
         <main className="content" inert={locked}>
           {!selected && <p className="empty">{t('editor.select')}</p>}
+          {notice && (!notice.type || allTypes(draft).some((type) => type.name === notice.type)) && (
+            <p className="message info" role="status">
+              {notice.text}
+            </p>
+          )}
+          {/* The same as dragging in the tree, for the keyboard. */}
+          {selected && parentPathOf(selection) === modulePathOf(selection) && (
+            <label className="module-select">
+              {t('move.module')}
+              <select
+                value={modulePathOf(selection).split('/')[1]}
+                onChange={(event) => move(selection, Number(event.target.value))}
+              >
+                {draft.modules.map((item, index) => (
+                  <option key={index} value={index}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {selected && 'package' in selected && <ModuleEditor key={selection} module={selected} {...common} />}
           {selected && 'fields' in selected && <MessageEditor key={selection} message={selected} types={types} {...common} />}
           {selected && 'values' in selected && (

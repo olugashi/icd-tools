@@ -85,18 +85,6 @@ export interface Issue {
   parameters: string[];
 }
 
-export interface GitStatus {
-  result: 'ok' | 'notARepository' | 'gitMissing' | 'failed';
-  branch: string | null;
-  ahead: number;
-  behind: number;
-  lastFetch: string | null;
-  changed: string[] | null;
-  conflicts: string[] | null;
-  error: string | null;
-  decision: 'open' | 'confirm' | 'refuse';
-}
-
 export type Impact = 'documentation' | 'addition' | 'breaking';
 
 export interface Change {
@@ -123,8 +111,14 @@ export interface Project {
   revision: string;
   published: Module[] | null;
   loadWarnings: Issue[];
-  git: GitStatus;
   check: Check;
+}
+
+export interface DocumentResult {
+  folder: string;
+  files: string[];
+  /** Reasons why some files are missing. */
+  warnings: Issue[];
 }
 
 export interface ExportOptions {
@@ -140,7 +134,6 @@ export interface ProjectSummary {
   name: string | null;
   version: string | null;
   modules: number;
-  git: GitStatus;
   errors: Issue[];
 }
 
@@ -148,7 +141,6 @@ export interface AppState {
   root: string | null;
   openProject: string | null;
   bufVersion: string | null;
-  gitFound: boolean;
 }
 
 export interface Folder {

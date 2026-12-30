@@ -210,7 +210,7 @@ public static partial class Validator
             {
                 Error("enum.first_not_zero", $"{at}/values/0/number");
             }
-            else if (item.Values.Count > 0 && !item.Values[0].Name.EndsWith(Text.UnspecifiedSuffix, StringComparison.Ordinal))
+            else if (item.Values.Count > 0 && !Text.MeansNothing(item.Values[0].Name))
             {
                 Warning("enum.zero_has_meaning", $"{at}/values/0/name", item.Values[0].Name);
             }
