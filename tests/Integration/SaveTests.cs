@@ -41,7 +41,7 @@ public sealed class SaveTests
     public async Task Publishing_a_project_without_modules_is_refused()
     {
         using var project = new TestProject();
-        var created = await project.Store.CreateAsync(project.Root, "empty", "Empty", default);
+        var created = await project.Store.CreateAsync(Path.Combine(project.Root, "empty"), "Empty", default);
 
         var result = await project.Store.PublishAsync(created.Value!.Directory, "1.0.0", created.Value.Revision, default);
         var opened = await project.Store.LoadAsync(created.Value.Directory, default);

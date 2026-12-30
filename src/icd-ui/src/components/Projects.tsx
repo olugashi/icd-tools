@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api, toIssues } from '../api/client';
+import { api, toIssues } from '../api/client';
 import type { AppState, Issue, Project, ProjectSummary } from '../api/types';
 import { t } from '../texts';
-import { type Blocked, BlockedDialog } from './BlockedDialog';
 import { Problems } from './common';
 import { FolderDialog } from './FolderDialog';
 import { NewProjectDialog } from './NewProjectDialog';
@@ -14,8 +13,7 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
   const [state, setState] = useState<AppState | null>(null);
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [problems, setProblems] = useState<Issue[]>([]);
-  const [dialog, setDialog] = useState<'folder' | 'new' | null>(null);
-  const [blocked, setBlocked] = useState<Blocked | null>(null);
+  const [dialog, setDialog] = useState<'folder' | 'open' | 'new' | null>(null);
   const [opening, setOpening] = useState(false);
 
   const load = useCallback(async () => {
@@ -29,39 +27,21 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
   }, []);
   useEffect(() => void load(), [load]);
 
-  const open = async (project: ProjectSummary, confirmed: boolean) => {
+  const open = async (directory: string) => {
     setOpening(true);
     setProblems([]);
     try {
-      onOpen(await api.open(project.directory, confirmed));
+      onOpen(await api.open(directory));
     } catch (error) {
-      if (error instanceof ApiError && error.git) {
-        setBlocked({ project, issues: error.issues, git: error.git });
-      } else {
-        setBlocked(null);
-        setProblems(toIssues(error));
-      }
+      setProblems(toIssues(error));
     } finally {
       setOpening(false);
-    }
-  };
-
-  /** The files of a new project are not committed yet. The user knows that, so do not ask. */
-  const openNew = async (directory: string) => {
-    try {
-      onOpen(await api.open(directory, true));
-    } catch (error) {
-      await load();
-      setProblems(toIssues(error));
     }
   };
 
   const missing: Issue[] = [];
   if (state && !state.bufVersion) {
     missing.push({ code: 'tool.buf_missing', location: '', parameters: [] });
-  }
-  if (state && !state.gitFound) {
-    missing.push({ code: 'git.missing', location: '', parameters: [] });
   }
 
   return (
@@ -77,9 +57,17 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
       {state && !state.root && (
         <section className="empty">
           <p>{t('projects.no_root')}</p>
-          <button type="button" className="primary" onClick={() => setDialog('folder')}>
-            {t('projects.choose')}
-          </button>
+          <div className="buttons">
+            <button type="button" className="primary" onClick={() => setDialog('open')}>
+              {t('projects.open_folder')}
+            </button>
+            <button type="button" onClick={() => setDialog('new')}>
+              {t('projects.new')}
+            </button>
+            <button type="button" onClick={() => setDialog('folder')}>
+              {t('projects.choose')}
+            </button>
+          </div>
         </section>
       )}
       {state?.root && (
@@ -95,13 +83,16 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
             <button type="button" onClick={() => void load()}>
               {t('projects.refresh')}
             </button>
+            <button type="button" onClick={() => setDialog('open')}>
+              {t('projects.open_folder')}
+            </button>
             <button type="button" className="primary" onClick={() => setDialog('new')}>
               {t('projects.new')}
             </button>
           </div>
           {projects?.length === 0 && <p className="empty">{t('projects.none')}</p>}
           {projects && projects.length > 0 && (
-            <ProjectTable projects={projects} opening={opening} onOpen={(project) => void open(project, false)} />
+            <ProjectTable projects={projects} opening={opening} onOpen={(project) => void open(project.directory)} />
           )}
         </>
       )}
@@ -116,20 +107,20 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
           }}
         />
       )}
-      {dialog === 'new' && state?.root && (
+      {dialog === 'open' && (
+        <FolderDialog
+          start={state?.root ?? undefined} onClose={() => setDialog(null)}
+          onSelect={async (path) => onOpen(await api.open(path))}
+        />
+      )}
+      {dialog === 'new' && (
         <NewProjectDialog
-          parent={state.root}
+          start={state?.root ?? undefined}
           onClose={() => setDialog(null)}
           onCreated={(directory) => {
             setDialog(null);
-            void openNew(directory);
+            void open(directory);
           }}
-        />
-      )}
-      {blocked && (
-        <BlockedDialog
-          blocked={blocked} opening={opening} onClose={() => setBlocked(null)}
-          onOpen={() => void open(blocked.project, true)}
         />
       )}
     </main>

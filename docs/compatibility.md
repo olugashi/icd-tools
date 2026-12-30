@@ -35,4 +35,4 @@ Publishing updates `version` in `icd.json` and replaces `baseline.binpb`. The to
 
 If both versions must run at the same time, create a new package, such as `navigation.v2`, next to `navigation.v1`.
 
-Older versions are kept in Git. Tag each published version.
+The project folder contains only the latest version. To keep older versions, use version control, such as Git, and tag each published version.

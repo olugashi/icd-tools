@@ -97,7 +97,6 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
       <header className="top-bar">
         <div className="identity">
           <strong>{draft.name}</strong>
-          {project.git.branch && <span className="branch">{project.git.branch}</span>}
           <span className="hint">
             {project.published ? t('editor.published', project.version) : t('editor.not_published')}
           </span>

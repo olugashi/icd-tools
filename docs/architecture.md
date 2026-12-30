@@ -12,7 +12,6 @@ flowchart TD
     API --> Buf[buf<br>compile and compare]
     Buf -->|descriptor set| Reader
     API --> Files[(Project folder)]
-    API -->|read only| Git[Local Git]
 ```
 
 ## Components
@@ -42,8 +41,6 @@ flowchart TD
     Store --> Transaction[FileTransaction]
     Export --> Transaction
     Store --> Compiler[IProtoCompiler<br>buf]
-    Session --> Git[IGitStatusReader<br>Git]
-    Catalog --> Git
 ```
 
 - Operations that use the files of the open project run one at a time. `ProjectSession` ensures this.
@@ -70,18 +67,10 @@ Publishing also runs `buf breaking` against `baseline.binpb`, as a second check 
 
 ## Opening a project
 
-The tool runs `git status` on the project folder. It never changes an existing repository. A new project outside a repository gets its own with `git init`.
+The user opens any folder that contains an `icd.json` file. A new project is created in any folder that contains no project.
 
-| Local Git state | Behaviour |
-| --- | --- |
-| Clean | Open |
-| Uncommitted changes | Show the changes, open after confirmation |
-| Unresolved merge conflict | Refuse to open |
-| Behind the upstream branch | Warn, suggest `git pull`, open after confirmation |
-| Not a Git repository | Refuse to open and explain why |
-
-The check is local. It knows the upstream branch only as of the last `git fetch`, so the UI shows when that was.
+Version control is the task of the user. The tool does not look for a repository and does not use Git.
 
 ## Offline use
 
-The tool makes no network requests. The browser that prints PDF files starts with an empty profile and cannot resolve any host name. `buf` ships with it, and the UI uses the fonts of the operating system. Git must already be installed.
+The tool makes no network requests. The browser that prints PDF files starts with an empty profile and cannot resolve any host name. `buf` ships with it, and the UI uses the fonts of the operating system.

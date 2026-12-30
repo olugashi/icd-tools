@@ -79,8 +79,7 @@ table { border-collapse: collapse; width: 100%; }
 th { text-align: start; font-size: 12px; font-weight: 600; color: var(--quiet); }
 .project-table { background: var(--surface); border: 1px solid var(--line); }
 .project-table th, .project-table td { padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.git.open { color: var(--good); }
-.git.refuse { color: var(--bad); }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Dialogs */
 dialog { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); }
@@ -102,7 +101,6 @@ dialog h2 { margin: 0; padding: 16px 20px 8px; overflow-wrap: anywhere; }
 .top-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .identity { flex: 1; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; min-width: 200px; }
 .identity strong { font-size: 16px; }
-.branch { font-family: var(--mono); font-size: 12px; color: var(--quiet); }
 .save-state { color: var(--quiet); font-size: 12.5px; }
 .save-state.dirty { color: var(--text); font-weight: 600; }
 .columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr) minmax(270px, 20vw); }

@@ -2,63 +2,54 @@ using Icd.Core;
 using Icd.Core.Export;
 using Icd.Core.Model;
 using Icd.Core.Rules;
-using Icd.Host.Git;
 
 namespace Icd.Host.Projects;
-
-/// <summary>A project after an operation on it, with the Git state that the operation left.</summary>
-public sealed record OpenedProject(ProjectSnapshot Project, GitStatus Git);
 
 /// <param name="Folder">The folder of the last export, or null.</param>
 public sealed record ExportOptions(ExportSource Source, string? Folder);
 
 /// <summary>The project that the user works on. Operations that use its files run one at a time.</summary>
-public sealed class ProjectSession(ProjectStore store, DocumentStore documents, IGitStatusReader git, SettingsFile settings)
+public sealed class ProjectSession(ProjectStore store, DocumentStore documents, SettingsFile settings)
 {
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     /// <summary>The folder of the open project, or null.</summary>
     public string? OpenDirectory { get; private set; }
 
-    /// <param name="confirmed">The user saw the Git state and wants to continue.</param>
-    public Task<Outcome<OpenedProject>> OpenAsync(string directory, bool confirmed, CancellationToken cancellationToken) =>
+    public Task<Outcome<ProjectSnapshot>> OpenAsync(string directory, CancellationToken cancellationToken) =>
         ExclusiveAsync(async () =>
         {
             if (Folders.Missing(directory, "directory") is { } missing)
             {
-                return Outcome<OpenedProject>.Fail(missing);
+                return Outcome<ProjectSnapshot>.Fail(missing);
             }
 
             directory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
-            var status = await git.ReadAsync(directory, cancellationToken);
-            if (status.Decision == OpenDecision.Refuse || (status.Decision == OpenDecision.Confirm && !confirmed))
-            {
-                return Outcome<OpenedProject>.Conflict(status.Problem) with { Git = status };
-            }
-
             var loaded = await store.LoadAsync(directory, cancellationToken);
             if (loaded.Value is not { } project)
             {
-                return loaded.Failure<OpenedProject>();
+                return loaded.Failure<ProjectSnapshot>();
             }
 
             OpenDirectory = directory;
-            return new OpenedProject(project, status);
+            // The start screen lists this project the next time, unless the user already chose a folder.
+            settings.Root ??= directory;
+            return project;
         }, cancellationToken);
 
     public void Close() => OpenDirectory = null;
 
-    public Task<Outcome<OpenedProject>> ReloadAsync(CancellationToken cancellationToken) =>
-        ChangeAsync(directory => store.LoadAsync(directory, cancellationToken), cancellationToken);
+    public Task<Outcome<ProjectSnapshot>> ReloadAsync(CancellationToken cancellationToken) =>
+        WithProjectAsync(directory => store.LoadAsync(directory, cancellationToken), cancellationToken);
 
-    public Task<Outcome<OpenedProject>> SaveAsync(IcdDraft draft, string revision, CancellationToken cancellationToken) =>
-        ChangeAsync(directory => store.SaveAsync(directory, draft, revision, cancellationToken), cancellationToken);
+    public Task<Outcome<ProjectSnapshot>> SaveAsync(IcdDraft draft, string revision, CancellationToken cancellationToken) =>
+        WithProjectAsync(directory => store.SaveAsync(directory, draft, revision, cancellationToken), cancellationToken);
 
-    public Task<Outcome<OpenedProject>> IncludeAsync(string path, string name, string revision, CancellationToken cancellationToken) =>
-        ChangeAsync(directory => store.IncludeAsync(directory, path, name, revision, cancellationToken), cancellationToken);
+    public Task<Outcome<ProjectSnapshot>> IncludeAsync(string path, string name, string revision, CancellationToken cancellationToken) =>
+        WithProjectAsync(directory => store.IncludeAsync(directory, path, name, revision, cancellationToken), cancellationToken);
 
-    public Task<Outcome<OpenedProject>> PublishAsync(string version, string revision, CancellationToken cancellationToken) =>
-        ChangeAsync(directory => store.PublishAsync(directory, version, revision, cancellationToken), cancellationToken);
+    public Task<Outcome<ProjectSnapshot>> PublishAsync(string version, string revision, CancellationToken cancellationToken) =>
+        WithProjectAsync(directory => store.PublishAsync(directory, version, revision, cancellationToken), cancellationToken);
 
     /// <summary>
     /// Writes the documents of the published version. This is not a part of publishing, because a version
@@ -100,14 +91,6 @@ public sealed class ProjectSession(ProjectStore store, DocumentStore documents, 
                 return Outcome<ExportResult>.Fail(missing);
             }
 
-            // Git keeps the history of the exported code, and brings back a file that was replaced by mistake.
-            var status = await git.ReadAsync(folder, cancellationToken);
-            if (status.Result != GitCheckResult.Ok)
-            {
-                return Outcome<ExportResult>.Fail(
-                    status.Result == GitCheckResult.NotARepository ? new Issue("export.not_a_repository", "") : status.Problem);
-            }
-
             var loaded = await store.LoadAsync(directory, cancellationToken);
             if (loaded.Value is not { } project)
             {
@@ -121,19 +104,6 @@ public sealed class ProjectSession(ProjectStore store, DocumentStore documents, 
             }
 
             return result;
-        }, cancellationToken);
-
-    /// <summary>Runs an operation that gives the new state of the project, and adds the Git state after it.</summary>
-    private Task<Outcome<OpenedProject>> ChangeAsync(
-        Func<string, Task<Outcome<ProjectSnapshot>>> action, CancellationToken cancellationToken) =>
-        WithProjectAsync(async directory =>
-        {
-            var result = await action(directory);
-
-            // The files are already written, so the answer must be complete even if the browser disconnects.
-            return result.Value is { } project
-                ? new OpenedProject(project, await git.ReadAsync(directory, CancellationToken.None))
-                : result.Failure<OpenedProject>();
         }, cancellationToken);
 
     private Task<Outcome<T>> WithProjectAsync<T>(Func<string, Task<Outcome<T>>> action, CancellationToken cancellationToken) where T : class =>

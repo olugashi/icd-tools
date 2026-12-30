@@ -1,6 +1,5 @@
 using Icd.Core.Export;
 using Icd.Core.Rules;
-using Icd.Host.Git;
 using Icd.Host.Projects;
 using Icd.Host.Tools;
 
@@ -17,14 +16,13 @@ public static class Endpoints
         api.MapPut("/root", (FolderRequest request, ProjectCatalog catalog) =>
             catalog.SelectRoot(request.Path) is { } problem ? Result(Outcome<object>.Fail(problem)) : Results.NoContent());
 
-        api.MapGet("/projects", async (ProjectCatalog catalog, CancellationToken cancellationToken) =>
-            Results.Ok(await catalog.ListAsync(cancellationToken)));
+        api.MapGet("/projects", (ProjectCatalog catalog) => Results.Ok(catalog.List()));
         api.MapPost("/projects", async (CreateRequest request, ProjectCatalog catalog, CancellationToken cancellationToken) =>
-            Result(await catalog.CreateAsync(request.Parent, request.Folder, request.Name, cancellationToken), p => new FolderRequest(p.Directory)));
+            Result(await catalog.CreateAsync(request.Directory, request.Name, cancellationToken), p => new FolderRequest(p.Directory)));
 
         var project = api.MapGroup("/project");
         project.MapPost("/open", async (OpenRequest request, ProjectSession session, CancellationToken cancellationToken) =>
-            Result(await session.OpenAsync(request.Directory, request.Confirmed, cancellationToken), Describe));
+            Result(await session.OpenAsync(request.Directory, cancellationToken), Describe));
         project.MapPost("/close", (ProjectSession session) =>
         {
             session.Close();
@@ -53,21 +51,12 @@ public static class Endpoints
     }
 
     private static async Task<IResult> StateAsync(
-        SettingsFile settings, ProjectSession session, IProtoCompiler compiler, IGitStatusReader git, CancellationToken cancellationToken)
-    {
-        // Any folder shows whether Git can run.
-        var status = await git.ReadAsync(AppContext.BaseDirectory, cancellationToken);
-        return Results.Ok(new StateResponse(
-            settings.Root, session.OpenDirectory, await compiler.VersionAsync(cancellationToken), status.Result != GitCheckResult.GitMissing));
-    }
+        SettingsFile settings, ProjectSession session, IProtoCompiler compiler, CancellationToken cancellationToken) =>
+        Results.Ok(new StateResponse(settings.Root, session.OpenDirectory, await compiler.VersionAsync(cancellationToken)));
 
-    private static ProjectResponse Describe(OpenedProject opened)
-    {
-        var project = opened.Project;
-        return new ProjectResponse(
-            project.Directory, project.Version, project.Revision, project.Published, project.Warnings, opened.Git,
-            DraftCheck.Run(project.Draft, project.Published, project.Version));
-    }
+    private static ProjectResponse Describe(ProjectSnapshot project) => new(
+        project.Directory, project.Version, project.Revision, project.Published, project.Warnings,
+        DraftCheck.Run(project.Draft, project.Published, project.Version));
 
     private static ExportOptionsResponse Describe(ExportOptions options) => new(
         options.Source.Version, options.Folder,
@@ -79,6 +68,6 @@ public static class Endpoints
         outcome.Value is { } value
             ? Results.Ok(describe(value))
             : Results.Json(
-                new ErrorResponse(outcome.Errors, outcome.Git),
+                new ErrorResponse(outcome.Errors),
                 statusCode: outcome.Kind == FailureKind.Conflict ? StatusCodes.Status409Conflict : StatusCodes.Status422UnprocessableEntity);
 }

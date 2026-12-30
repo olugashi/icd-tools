@@ -122,6 +122,7 @@ public sealed class ValidatorTests
     [Theory]
     [InlineData("MODE_UNSPECIFIED", false)]
     [InlineData("NONE", false)]
+    [InlineData("None", false)]
     [InlineData("MODE_NA", false)]
     [InlineData("MODE_UNKNOWN", false)]
     [InlineData("MODE_ON", true)]

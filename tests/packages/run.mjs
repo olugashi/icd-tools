@@ -25,8 +25,7 @@ async function send(method, path, body) {
 }
 
 cpSync(join(root, 'examples', 'ground-station'), project, { recursive: true });
-run('git', ['init', '--quiet', project]);
-run('git', ['init', '--quiet', target]);
+mkdirSync(target);
 
 const program = join(root, 'src', 'Icd.Host', 'bin', 'Debug', 'net10.0', 'IcdTools.dll');
 const server = spawn('dotnet', [program, '--port', '8124', '--browser', 'false'], {
@@ -39,7 +38,7 @@ try {
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  await send('POST', '/project/open', { directory: project, confirmed: true });
+  await send('POST', '/project/open', { directory: project });
   await send('POST', '/project/export', { folder: target, languages });
 } finally {
   server.kill();

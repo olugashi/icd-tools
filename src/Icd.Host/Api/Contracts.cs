@@ -1,21 +1,19 @@
 using Icd.Core;
 using Icd.Core.Model;
 using Icd.Core.Rules;
-using Icd.Host.Git;
 
 namespace Icd.Host.Api;
 
 // These types, and the types of the application that they contain or that an endpoint returns, are the API contract.
 // src/icd-ui/src/api/types.ts mirrors them.
 
-public sealed record StateResponse(string? Root, string? OpenProject, string? BufVersion, bool GitFound);
+public sealed record StateResponse(string? Root, string? OpenProject, string? BufVersion);
 
 public sealed record FolderRequest(string Path);
 
-public sealed record CreateRequest(string Parent, string Folder, string Name);
+public sealed record CreateRequest(string Directory, string Name);
 
-/// <param name="Confirmed">The user saw the Git state and wants to continue.</param>
-public sealed record OpenRequest(string Directory, bool Confirmed = false);
+public sealed record OpenRequest(string Directory);
 
 public sealed record DraftRequest(IcdDraft Draft);
 
@@ -30,7 +28,7 @@ public sealed record PublishRequest(string Version, string Revision);
 /// <param name="Published">The modules of the last published version, or null.</param>
 public sealed record ProjectResponse(
     string Directory, string Version, string Revision, IReadOnlyList<IcdModule>? Published,
-    IReadOnlyList<Issue> LoadWarnings, GitStatus Git, DraftCheck Check);
+    IReadOnlyList<Issue> LoadWarnings, DraftCheck Check);
 
 /// <param name="Version">The published version that an export uses.</param>
 /// <param name="Folder">The folder of the last export, or null.</param>
@@ -40,4 +38,4 @@ public sealed record ExportLanguage(string Id, string Name, string Package);
 
 public sealed record ExportRequest(string Folder, IReadOnlyList<string> Languages);
 
-public sealed record ErrorResponse(IReadOnlyList<Issue> Errors, GitStatus? Git = null);
+public sealed record ErrorResponse(IReadOnlyList<Issue> Errors);

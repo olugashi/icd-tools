@@ -12,7 +12,7 @@ public static class Text
     private static readonly string[] EmptyWords = ["UNSPECIFIED", "NONE", "NA", "UNKNOWN"];
 
     /// <summary>The name of an enum value says that nothing was set, such as <c>NONE</c> or <c>MODE_NA</c>.</summary>
-    public static bool MeansNothing(string name) => EmptyWords.Contains(name[(name.LastIndexOf('_') + 1)..]);
+    public static bool MeansNothing(string name) => EmptyWords.Contains(name[(name.LastIndexOf('_') + 1)..], StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The shortest text that gives the same number again, or an empty text for null.</summary>
     public static string Number(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "";

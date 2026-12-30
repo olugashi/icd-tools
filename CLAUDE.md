@@ -12,7 +12,7 @@ The main session coordinates. It delegates work to the agents in `.claude/agents
 | `project-manager` | Tasks, order and status | `docs/planning/` |
 | `ux-designer` | Screens, flows, texts and accessibility | `docs/ux/` |
 | `core-developer` | ICD model, reader, writer and rules | `src/Icd.Core/`, its unit tests, `schemas/` |
-| `host-developer` | API, external tools, Git check and packaging | `src/Icd.Host/`, its unit tests, `build/` |
+| `host-developer` | API, external tools and packaging | `src/Icd.Host/`, its unit tests, `build/` |
 | `ui-developer` | Web UI | `src/icd-ui/`, including its component tests |
 | `qa-engineer` | Integration, round-trip and end-to-end tests | `tests/Integration/`, `tests/e2e/`, `examples/` |
 | `software-architect` | Structure of the code, refactoring without a change in behaviour | `src/`, its tests, `docs/architecture.md`, `docs/decisions/` |

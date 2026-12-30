@@ -19,9 +19,6 @@ const checked = (draft: Draft, errors: Issue[] = []): Check => ({
 
 const project = (draft: Draft, revision: string): Project => ({
   directory: '/p', version: '1.0.0', revision, published: null, loadWarnings: [],
-  git: {
-    result: 'ok', branch: 'main', ahead: 0, behind: 0, lastFetch: null, changed: [], conflicts: [], error: null, decision: 'open',
-  },
   check: checked(draft),
 });
 

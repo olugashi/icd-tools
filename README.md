@@ -20,7 +20,6 @@ System engineers define messages in tables. The tool writes clean `.proto` files
 | Read and write `.proto` files (proto3) | First release |
 | Lock published field numbers and reserve deleted ones | First release |
 | Compare with the last published version | First release |
-| Check the local Git state before opening a project | First release |
 | Create HTML, Word and PDF documents of each published version | First release |
 | Commit, branch, merge or push | No, use Git |
 | Export projects that build a NuGet package (C#) or a wheel (Python) | First release |
@@ -40,7 +39,7 @@ The file is not signed, so Windows can show a warning.
 
 ## Build and run
 
-Install the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js 22](https://nodejs.org/) and Git. Then run:
+Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js 22](https://nodejs.org/). Then run:
 
 ```sh
 node build/get-tools.mjs
@@ -51,7 +50,7 @@ cd ../..
 dotnet run --project src/Icd.Host
 ```
 
-The browser opens. Choose a folder that contains a project. The project must be in a Git repository, so copy `examples/ground-station` to a repository of your own to try it.
+The browser opens. Open the folder of a project, such as a copy of `examples/ground-station`, or create a new project in an empty folder.
 
 ### Test
 
@@ -68,9 +67,9 @@ The version is in `Directory.Build.props`. To publish it, describe it in `CHANGE
 node build/package.mjs win-x64
 ```
 
-This creates `artifacts/IcdTools` with the program, `buf` and Git. CI turns it into one setup file, `IcdTools-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
+This creates `artifacts/IcdTools` with the program and `buf`. CI turns it into one setup file, `IcdTools-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
 
-Users copy the setup file to a Windows computer and start it. They need no .NET, no Git, no administrator rights and no network. The file is not signed, so Windows can show a warning.
+Users copy the setup file to a Windows computer and start it. They need no .NET, no administrator rights and no network. The file is not signed, so Windows can show a warning.
 
 ## Documentation
 

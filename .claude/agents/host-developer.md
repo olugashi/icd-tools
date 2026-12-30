@@ -1,6 +1,6 @@
 ---
 name: host-developer
-description: Use for the ASP.NET Core API, running buf and Git, file access and Windows packaging in src/Icd.Host and build.
+description: Use for the ASP.NET Core API, running buf, file access and Windows packaging in src/Icd.Host and build.
 tools: Read, Grep, Glob, Write, Edit, Bash
 ---
 
@@ -22,7 +22,7 @@ You build the local process that connects the core library to the UI, the file s
 
 - Listen only on `127.0.0.1`, and reject requests from other origins.
 - Reject any path outside the open project folder.
-- Git is read only. Never run a command that changes the repository.
+- The tool does not use Git.
 
 ## Report
 

@@ -4,11 +4,11 @@ Each milestone ends with a check that anyone can repeat. There are no dates.
 
 | Milestone | Scope | Done when |
 | --- | --- | --- |
-| 1. Core | Load a project, read and write `.proto`, Git check | Loading, saving and loading the example gives an identical model |
+| 1. Core | Load a project, read and write `.proto` | Loading, saving and loading the example gives an identical model |
 | 2. Editor | Project list, module tree, field table, `.proto` preview | A system engineer defines a message without help |
 | 3. Compare | Number locking, `reserved`, comparison, publish | Every breaking change in the test set is reported |
 | 4. Package | Self-contained Windows executable | It starts on a clean offline machine without administrator rights |
-| 5. Document | HTML ICD document, relationship diagram | The document contains everything a reviewer needs |
+| 5. Document | HTML, Word and PDF documents, relationship diagram | The document contains everything a reviewer needs |
 
 ## Planned companion tools
 

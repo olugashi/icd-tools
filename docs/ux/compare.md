@@ -21,4 +21,4 @@ A version field shows the suggested number, with **Publish** next to it.
 
 Publishing also creates the documents of the version (ICD-040). The panel shows that this is running, then the folder and the reason for any missing file. **Create documents again** repeats it.
 
-After publishing, a message reminds the user to commit the project in Git and add a tag.
+After publishing, a message confirms the version.

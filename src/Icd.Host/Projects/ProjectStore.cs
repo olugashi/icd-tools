@@ -190,23 +190,18 @@ public sealed partial class ProjectStore(IProtoCompiler compiler)
             ProjectLoader.Load(directory).Project?.Version ?? FirstVersion);
     }
 
-    /// <summary>Creates an empty project in a new folder.</summary>
-    public async Task<Outcome<ProjectSnapshot>> CreateAsync(string parent, string folder, string name, CancellationToken cancellationToken)
+    /// <summary>Creates an empty project. The folder must not contain a project, and is created if it is missing.</summary>
+    public async Task<Outcome<ProjectSnapshot>> CreateAsync(string directory, string name, CancellationToken cancellationToken)
     {
-        if (!FolderName().IsMatch(folder))
-        {
-            return Outcome<ProjectSnapshot>.Fail(new Issue("project.folder_invalid", "folder", folder));
-        }
-
         if (string.IsNullOrWhiteSpace(name))
         {
             return Outcome<ProjectSnapshot>.Fail(new Issue("name.required", "name"));
         }
 
-        var directory = Path.Combine(parent, folder);
-        if (Path.Exists(directory))
+        // Other files, such as a README, can stay.
+        if (new[] { ProjectFile.FileName, ProjectFolder.BaselineFile, "proto" }.Any(p => Path.Exists(Path.Combine(directory, p))))
         {
-            return Outcome<ProjectSnapshot>.Fail(new Issue("project.folder_exists", "folder", folder));
+            return Outcome<ProjectSnapshot>.Fail(new Issue("project.folder_in_use", "directory", directory));
         }
 
         var transaction = new FileTransaction(directory);
@@ -313,9 +308,6 @@ public sealed partial class ProjectStore(IProtoCompiler compiler)
 
     private static byte[] ProjectJson(string name, string version, IEnumerable<ModuleEntry> modules) =>
         Encoding.UTF8.GetBytes(ProjectFile.Write(name, version, modules));
-
-    [GeneratedRegex(@"\A[A-Za-z0-9_][A-Za-z0-9_.-]*[A-Za-z0-9_-]\z")]
-    private static partial Regex FolderName();
 
     /// <param name="Image">The descriptor set of the modules. Publishing keeps it as the baseline.</param>
     private sealed record CompiledProject(ProjectSnapshot Snapshot, byte[] Image);

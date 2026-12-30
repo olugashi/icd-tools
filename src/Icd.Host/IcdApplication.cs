@@ -3,7 +3,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Icd.Core;
 using Icd.Host.Api;
-using Icd.Host.Git;
 using Icd.Host.Projects;
 using Icd.Host.Tools;
 using Microsoft.AspNetCore.Diagnostics;
@@ -32,9 +31,6 @@ public static class IcdApplication
         // Without this, only the development environment gives a bad request a body.
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
         builder.Services.AddSingleton<IProtoCompiler>(new BufTool(BufTool.Locate(buf, AppContext.BaseDirectory)));
-        var git = GitStatusReader.Locate(Environment.GetEnvironmentVariable("PATH"), AppContext.BaseDirectory);
-        builder.Services.AddSingleton<IGitStatusReader>(new GitStatusReader(git));
-        builder.Services.AddSingleton(new GitInitializer(git));
         builder.Services.AddSingleton<IPdfPrinter>(new BrowserPrinter(BrowserPrinter.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BROWSER"))));
         builder.Services.AddSingleton<DocumentStore>();
         builder.Services.AddSingleton(new SettingsFile(settingsFile));

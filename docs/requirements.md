@@ -15,11 +15,7 @@ The tool loads a project from its `icd.json` file.
 
 ### ICD-002: Check Git before opening
 
-The tool reads the local Git state of the project folder before it opens the project.
-
-- Each state in [Opening a project](architecture.md#opening-a-project) gives the documented result.
-- Changes in other folders of the same repository are ignored.
-- The repository is unchanged after the check.
+Withdrawn. Version control is the task of the user. See [decision 0011](decisions/0011-the-tool-does-not-use-git.md).
 
 ### ICD-003: Read modules
 
@@ -43,9 +39,11 @@ The tool writes each module to its `.proto` file.
 
 ### ICD-010: Choose a project
 
-The user selects a root folder and sees its projects with their branch and Git state. One project is open at a time.
+The user opens the folder of a project. One project is open at a time.
 
-A new project opens immediately. If its folder is not in a Git repository, the tool creates one for the project.
+- Any folder with an `icd.json` file can be opened. The tool does not check for a Git repository.
+- A new project is created in a folder that the user chooses. A folder that already contains a project is refused.
+- The start screen lists the projects of one folder that the user chooses. Without a choice, it lists the first project that was opened.
 
 ### ICD-011: Edit a message
 
@@ -106,7 +104,7 @@ The user publishes a version. The tool suggests its number and updates `icd.json
 The user exports the published version as source projects for programs. Each project builds one package with all modules.
 
 - C# (NuGet) and Python (wheel) are supported. Another language needs one new class.
-- The projects are saved in another Git repository. Files that icd-tools did not create are never changed.
+- The projects are saved in any folder that the user chooses, except the `proto` folder of the project. Files that icd-tools did not create are never changed.
 - The package has the version of the ICD. The same version always gives the same files.
 - Units, ranges, senders and addresses appear as comments in the code.
 
@@ -116,7 +114,6 @@ The user starts one setup file on a Windows computer. It contains everything tha
 
 - It needs no administrator rights, .NET installation or network.
 - It opens the browser and accepts connections only from the same computer.
-- It includes Git. If the computer already has Git, the program uses that one.
 - An update keeps the settings, and removing the program keeps the projects.
 
 ## Milestone 5: Document

@@ -10,5 +10,5 @@ The dialog shows the published version, one checkbox with the package name for e
 | --- | --- |
 | Not published | An explanation, and no export |
 | Changes after the published version | A note that they are not included |
-| Folder is not in Git, is inside the project, or has other content | The reason, next to a way to choose another folder |
+| Folder is inside the `proto` folder of the project, or has other content | The reason, next to a way to choose another folder |
 | Exported | The folder, and what to do next |

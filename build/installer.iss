@@ -34,13 +34,15 @@ Name: desktop; Description: "Create a desktop shortcut"
 Type: filesandordirs; Name: "{app}\wwwroot"
 Type: filesandordirs; Name: "{app}\tools"
 Type: filesandordirs; Name: "{app}\licenses"
+; Versions before 0.3.0 included Git.
+Type: files; Name: "{app}\git-command-line.cmd"
+Type: files; Name: "{autoprograms}\icd-tools\Git command line.lnk"
 
 [Files]
 Source: "..\artifacts\IcdTools\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\icd-tools\icd-tools"; Filename: "{app}\IcdTools.exe"
-Name: "{autoprograms}\icd-tools\Git command line"; Filename: "{app}\git-command-line.cmd"; WorkingDir: "{%USERPROFILE}"
 Name: "{autodesktop}\icd-tools"; Filename: "{app}\IcdTools.exe"; Tasks: desktop
 
 [Run]

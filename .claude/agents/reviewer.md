@@ -10,7 +10,7 @@ You review a change with fresh eyes. Use Bash only to read history and run exist
 
 1. **Correctness:** the change meets its acceptance criteria.
 2. **Compatibility:** no published field number or file format can change by accident.
-3. **Safety:** paths, external commands and origins are validated. Nothing can write to Git.
+3. **Safety:** paths, external commands and origins are validated. Nothing uses Git.
 4. **Confidentiality:** no real ICD, internal name, address or employer code is present.
 5. **Boundaries:** each agent changed only its own paths, and the core has no forbidden dependency.
 6. **Tests:** they would fail if the feature were broken.
