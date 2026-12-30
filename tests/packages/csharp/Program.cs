@@ -1,3 +1,4 @@
+using System.IO;
 using Google.Protobuf;
 using GroundStation.Icd.Common.V1;
 using GroundStation.Icd.Navigation.V1;
