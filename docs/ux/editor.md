@@ -1,15 +1,31 @@
 # Screen: Editor
 
-**Requirements:** ICD-011, ICD-012, ICD-013, ICD-020
+**Requirements:** ICD-011, ICD-012, ICD-013, ICD-019, ICD-020
 
 **Purpose:** define messages without knowing `.proto` syntax.
 
 ## Layout
 
-- **Top bar:** project, branch, published version, unsaved changes, undo, redo, save, close and colours.
+- **Top bar:** **← Projects**, which returns to the start screen, project, published version, unsaved changes, undo, redo, save, export and colours.
 - **Start side:** tree of modules, messages and enums, with search. Each module and message can add a child.
 - **Centre:** the selected module, message or enum.
-- **End side:** tabs for the preview, problems and changes.
+- **End side:** tabs for the preview, the type of the selected field, problems and changes.
+- **Dividers:** drag them to change the width of the outer parts. With the keyboard, Left and Right move them, Home and End go to the limits, and Enter or a double click restores the usual width.
+
+## List of modules
+
+Each module has a button that collapses it. Right and Left on its name do the same. A collapsed module shows how many types it has, and a mark if one of them has a problem. One button collapses or expands all.
+
+**All**, **Messages**, **Structures** and **Enums** choose what the list shows. The search also applies, and looks into collapsed modules. An element around a match stays visible in quiet text. An element that is selected or added elsewhere is always shown, so the search and the choice are cleared if they hide it.
+
+## What is inside a type
+
+The **Type** tab shows the fields or values inside the type of the selected field. The table does not move, so the user keeps the place. It opens with a double click on the type, the **›** button in the cell, or Shift+F4, which also moves the focus. It then follows the selected field.
+
+- A structure inside it opens in place. A type that is already open around it does not open again.
+- Up and Down move, Right and Left open and close, and Escape returns to the cell.
+- **Open** goes to the type to edit it. **← Back to** returns to the same field of the message. Choosing in the list forgets the way back.
+- A standard type, a type that does not exist and an empty type each have an explanation.
 
 ## Messages and structures
 

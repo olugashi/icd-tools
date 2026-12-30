@@ -16,13 +16,14 @@ interface FieldRowProps {
   module: string;
   issues: Issue[];
   onCell: (column: Column, text: string) => void;
+  onInspect: (index: number, focus: boolean) => void;
   onMove: (from: number, to: number) => void;
   onDelete: (index: number) => void;
 }
 
 /** One field in the table. The callbacks are ignored, because they always act on the latest draft. */
 export const FieldRow = memo(
-  function FieldRow({ field, index, last, selected, types, module, issues, onCell, onMove, onDelete }: FieldRowProps) {
+  function FieldRow({ field, index, last, selected, types, module, issues, onCell, onInspect, onMove, onDelete }: FieldRowProps) {
     const id = useId();
     const values: Record<Exclude<Column, 'cardinality' | 'type'>, string> = {
       name: field.name,
@@ -56,6 +57,7 @@ export const FieldRow = memo(
                   <TypeInput
                     value={field.type} label={label} types={types} module={module} invalid={invalid} data={data}
                     describedBy={invalid ? id : undefined} onCommit={(text) => onCell(column, text)}
+                    onInspect={(focus) => onInspect(index, focus)}
                   />
                 ) : (
                   <TextInput

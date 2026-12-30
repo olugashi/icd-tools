@@ -35,6 +35,7 @@ public sealed class ProjectSession(ProjectStore store, DocumentStore documents, 
             OpenDirectory = directory;
             // The start screen lists this project the next time, unless the user already chose a folder.
             settings.Root ??= directory;
+            settings.SetRemoved(directory, false);
             return project;
         }, cancellationToken);
 

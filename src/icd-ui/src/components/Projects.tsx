@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, toIssues } from '../api/client';
 import type { AppState, Issue, Project, ProjectSummary } from '../api/types';
 import { t } from '../texts';
@@ -15,6 +15,12 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
   const [problems, setProblems] = useState<Issue[]>([]);
   const [dialog, setDialog] = useState<'folder' | 'open' | 'new' | null>(null);
   const [opening, setOpening] = useState(false);
+
+  const [showRemoved, setShowRemoved] = useState(false);
+  const [notice, setNotice] = useState('');
+  const noticeText = useRef<HTMLParagraphElement>(null);
+  // The button that was pressed is gone, so the focus needs another place.
+  useEffect(() => noticeText.current?.focus(), [notice]);
 
   const load = useCallback(async () => {
     try {
@@ -38,6 +44,18 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
       setOpening(false);
     }
   };
+
+  const setRemoved = async (project: ProjectSummary, removed: boolean) => {
+    try {
+      await api.setRemoved(project.directory, removed);
+      await load();
+      setNotice(t(removed ? 'projects.removed' : 'projects.restored', project.name ?? project.folder));
+    } catch (error) {
+      setProblems(toIssues(error));
+    }
+  };
+  const removedCount = projects?.filter((project) => project.removed).length ?? 0;
+  const shown = projects?.filter((project) => showRemoved || !project.removed) ?? [];
 
   const missing: Issue[] = [];
   if (state && !state.bufVersion) {
@@ -91,8 +109,22 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
             </button>
           </div>
           {projects?.length === 0 && <p className="empty">{t('projects.none')}</p>}
-          {projects && projects.length > 0 && (
-            <ProjectTable projects={projects} opening={opening} onOpen={(project) => void open(project.directory)} />
+          {notice && (
+            <p className="message info" role="status" tabIndex={-1} ref={noticeText}>
+              {notice}
+            </p>
+          )}
+          {removedCount > 0 && shown.length === 0 && <p className="empty">{t('projects.all_removed')}</p>}
+          {shown.length > 0 && (
+            <ProjectTable
+              projects={shown} opening={opening} onOpen={(project) => void open(project.directory)}
+              onRemove={(project, removed) => void setRemoved(project, removed)}
+            />
+          )}
+          {removedCount > 0 && (
+            <button type="button" className="link" onClick={() => setShowRemoved(!showRemoved)}>
+              {showRemoved ? t('projects.hide_removed') : t('projects.show_removed', removedCount)}
+            </button>
           )}
         </>
       )}

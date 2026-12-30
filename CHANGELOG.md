@@ -2,6 +2,14 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Modules can be collapsed, and the list can show only messages, structures or enums.
+- The list of modules and the side panel can be made wider or narrower.
+- A double click on the type of a field shows what is inside it, in the new **Type** tab. **Back** returns from a type to the message.
+- **← Projects** returns to the start screen. A project can be removed from the list there. Its files are not deleted.
+- Fixed: no PDF was created on computers where Edge starts itself again and its first process ends at once.
+
 ## 0.3.0 - 2026-12-30
 
 - Publishing a version also creates its documents in the folder `documents` of the project: HTML, Word and PDF, one for each module and one for all modules.

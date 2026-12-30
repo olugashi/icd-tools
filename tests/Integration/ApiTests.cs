@@ -64,6 +64,23 @@ public sealed class ApiTests : IDisposable
     }
 
     [Fact]
+    public async Task Removed_project_keeps_its_files_and_is_listed_again_after_opening_it()
+    {
+        await _client.PutAsJsonAsync("/api/root", new { path = _project.Root });
+        var before = _project.Snapshot();
+
+        var removed = await _client.PutAsJsonAsync("/api/projects/removed", new { directory = _project.Root, removed = true });
+        var after = (await _client.GetFromJsonAsync<JsonArray>("/api/projects"))!;
+        await Open();
+        var again = (await _client.GetFromJsonAsync<JsonArray>("/api/projects"))!;
+
+        Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
+        Assert.True(Assert.Single(after)!["removed"]!.GetValue<bool>());
+        Assert.False(Assert.Single(again)!["removed"]!.GetValue<bool>());
+        Assert.Equal(before, _project.Snapshot());
+    }
+
+    [Fact]
     public async Task Draft_can_be_checked_saved_and_published()
     {
         var project = await Json(await Open());

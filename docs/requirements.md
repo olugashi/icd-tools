@@ -44,6 +44,7 @@ The user opens the folder of a project. One project is open at a time.
 - Any folder with an `icd.json` file can be opened. The tool does not check for a Git repository.
 - A new project is created in a folder that the user chooses. A folder that already contains a project is refused.
 - The start screen lists the projects of one folder that the user chooses. Without a choice, it lists the first project that was opened.
+- A project can be removed from the list and put back. Its files are not deleted. Opening it also puts it back.
 
 ### ICD-011: Edit a message
 
@@ -103,6 +104,16 @@ The user chooses one or more `.proto` files from any folder. Each file becomes a
 - If a file imports another file that is neither chosen nor in the project, the tool names the missing file.
 - A file without a package, with a used name, with an error or with unsupported syntax is refused with the reason. Then no file of the project changes.
 - Changes must be saved first.
+
+### ICD-019: Find the way in a large project
+
+The user works with hundreds of messages, structures and enums.
+
+- Modules can be collapsed and expanded. The choice is kept for the next time.
+- The list can show only messages, structures or enums, together with the search.
+- The list and the side panel can be made wider or narrower. The width is kept for the next time.
+- The user sees what is inside the type of a field, including types inside it, without leaving the message.
+- After opening a type from a message, the user can return to the same field.
 
 ## Milestone 3: Compare
 

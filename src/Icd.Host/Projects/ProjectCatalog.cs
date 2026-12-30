@@ -5,7 +5,8 @@ using Icd.Core.Rules;
 namespace Icd.Host.Projects;
 
 /// <summary>A project in the list of projects. It is not compiled, so only <c>icd.json</c> was checked.</summary>
-public sealed record ProjectSummary(string Directory, string Folder, string? Name, string? Version, int Modules, IReadOnlyList<Issue> Errors);
+/// <param name="Removed">The user removed the project from the list. Its files are still there.</param>
+public sealed record ProjectSummary(string Directory, string Folder, string? Name, string? Version, int Modules, IReadOnlyList<Issue> Errors, bool Removed);
 
 /// <param name="Name">The name of the other project.</param>
 /// <param name="Changes">The changes from the other project to the draft.</param>
@@ -39,8 +40,20 @@ public sealed class ProjectCatalog(ProjectStore store, SettingsFile settings)
             var folder = Path.GetRelativePath(root, directory);
             return new ProjectSummary(
                 directory, folder == "." ? Path.GetFileName(directory) : folder, loaded.Project?.Name, loaded.Project?.Version,
-                loaded.Project?.Modules.Count ?? 0, loaded.Errors);
+                loaded.Project?.Modules.Count ?? 0, loaded.Errors, settings.IsRemoved(directory));
         })];
+    }
+
+    /// <summary>Removes a project from the list, or puts it back. No file of the project changes.</summary>
+    public Issue? SetRemoved(string directory, bool removed)
+    {
+        if (!Path.IsPathFullyQualified(directory))
+        {
+            return new Issue("folder.not_found", "directory", directory);
+        }
+
+        settings.SetRemoved(directory, removed);
+        return null;
     }
 
     /// <summary>Creates a project in a folder that contains no project. The folder is created if only it is missing.</summary>

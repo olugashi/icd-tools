@@ -16,11 +16,20 @@ interface FieldTableProps {
   /** The name of the module that contains the message. */
   module: string;
   issues: Issue[];
+  /** The field that is selected first. */
+  initialRow?: number;
+  onRow?: (row: number) => void;
+  /** Shows what is inside the type of a field. */
+  onInspect?: (row: number, focus: boolean) => void;
 }
 
-export function FieldTable({ message, path, edit, types, module, issues }: FieldTableProps) {
+export function FieldTable({ message, path, edit, types, module, issues, initialRow = 0, onRow, onInspect }: FieldTableProps) {
   const { fields } = message;
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(initialRow);
+  const select = (row: number) => {
+    setSelected(row);
+    onRow?.(row);
+  };
   const setFields = (change: (fields: Field[]) => Field[]) => edit((draft) => updateAt(draft, `${path}/fields`, change));
   const setField = (index: number, change: (field: Field) => Field) =>
     setFields((list) => list.map((field, i) => (i === index ? change(field) : field)));
@@ -65,7 +74,7 @@ export function FieldTable({ message, path, edit, types, module, issues }: Field
             onFocus={(event) => {
               const row = (event.target as HTMLElement).dataset.row;
               if (row !== undefined) {
-                setSelected(Number(row));
+                select(Number(row));
               }
             }}
           >
@@ -86,6 +95,10 @@ export function FieldTable({ message, path, edit, types, module, issues }: Field
                   key={index} field={field} index={index} last={index === fields.length - 1} selected={index === currentIndex}
                   types={types} module={module} issues={byRow.get(index) ?? none}
                   onCell={(column, text) => setField(index, (item) => setCell(item, column, text, types))}
+                  onInspect={(row, focus) => {
+                    select(row);
+                    onInspect?.(row, focus);
+                  }}
                   onMove={move} onDelete={remove}
                 />
               ))}

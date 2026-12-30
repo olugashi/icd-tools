@@ -20,6 +20,9 @@ public static class Endpoints
         api.MapPost("/projects", async (CreateRequest request, ProjectCatalog catalog, CancellationToken cancellationToken) =>
             Result(await catalog.CreateAsync(request.Directory, request.Name, cancellationToken), p => new FolderRequest(p.Directory)));
 
+        api.MapPut("/projects/removed", (RemovedRequest request, ProjectCatalog catalog) =>
+            catalog.SetRemoved(request.Directory, request.Removed) is { } problem ? Result(Outcome<object>.Fail(problem)) : Results.NoContent());
+
         var project = api.MapGroup("/project");
         project.MapPost("/open", async (OpenRequest request, ProjectSession session, CancellationToken cancellationToken) =>
             Result(await session.OpenAsync(request.Directory, cancellationToken), Describe));
