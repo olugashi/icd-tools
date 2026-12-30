@@ -25,7 +25,11 @@ public sealed partial class CSharpExport : LanguageExport
                     <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
                     <GoogleProtobufVersion Condition="'$(GoogleProtobufVersion)' == ''">3.37.1</GoogleProtobufVersion>
                     <GrpcToolsVersion Condition="'$(GrpcToolsVersion)' == ''">2.86.0</GrpcToolsVersion>
+                    <PackageId>{name}</PackageId>
                     <Version>{source.Version}</Version>
+                    <!-- Every build also creates the NuGet package, in the folder dist. -->
+                    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+                    <PackageOutputPath Condition="'$(PackageOutputPath)' == ''">$(MSBuildProjectDirectory)/dist</PackageOutputPath>
                     <Description>Messages of the ICD "{SecurityElement.Escape(source.Name)}".</Description>
                     <GenerateDocumentationFile>true</GenerateDocumentationFile>
                     <NoWarn>$(NoWarn);CS1591</NoWarn>
@@ -39,7 +43,7 @@ public sealed partial class CSharpExport : LanguageExport
                 </Project>
 
                 """.ReplaceLineEndings("\n"),
-            [".gitignore"] = "bin/\nobj/\n",
+            [".gitignore"] = "bin/\nobj/\ndist/\n",
             ["README.md"] = $"""
                 # {name}
 
@@ -48,10 +52,10 @@ public sealed partial class CSharpExport : LanguageExport
                 ## Build
 
                 ```sh
-                dotnet pack --configuration Release --output dist
+                dotnet build --configuration Release
                 ```
 
-                This creates `dist/{name}.{source.Version}.nupkg`. The build needs the .NET SDK and the packages `Google.Protobuf` and `Grpc.Tools`. In a closed network, copy them to your package feed first. A program that uses the package needs only `Google.Protobuf`.
+                This, or a build in Visual Studio, creates `dist/{name}.{source.Version}.nupkg`. The build needs the .NET SDK and the packages `Google.Protobuf` and `Grpc.Tools`. In a closed network, copy them to your package feed first. A program that uses the package needs only `Google.Protobuf`.
 
                 """.ReplaceLineEndings("\n"),
         };
