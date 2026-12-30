@@ -67,13 +67,16 @@ public sealed class FileTransaction(string root)
     /// <summary>Returns the full path. Rejects a path that leaves the root, directly or through a link.</summary>
     private string Resolve(string path)
     {
-        var full = Path.GetFullPath(Path.Combine(root, path));
-        if (!full.StartsWith(Path.GetFullPath(root) + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+        var top = Path.TrimEndingDirectorySeparator(Path.GetFullPath(root));
+        var full = Path.GetFullPath(Path.Combine(top, path));
+        // The root of a drive or of the file system keeps its separator.
+        var prefix = Path.EndsInDirectorySeparator(top) ? top : top + Path.DirectorySeparatorChar;
+        if (!full.StartsWith(prefix, StringComparison.Ordinal))
         {
             throw new UnauthorizedAccessException($"The path leaves the project folder: {path}");
         }
 
-        for (var current = full; current.Length > Path.GetFullPath(root).Length; current = Path.GetDirectoryName(current)!)
+        for (var current = full; current.Length > top.Length; current = Path.GetDirectoryName(current)!)
         {
             FileSystemInfo info = Directory.Exists(current) ? new DirectoryInfo(current) : new FileInfo(current);
             if (info.LinkTarget is not null)

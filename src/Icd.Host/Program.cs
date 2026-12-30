@@ -5,7 +5,7 @@ using Icd.Host.Projects;
 // Options: --port <number>, --browser <true|false>
 var options = new ConfigurationBuilder().AddCommandLine(args).Build();
 var fixedPort = options.GetValue<int?>("port");
-var settings = Environment.GetEnvironmentVariable("ICD_TOOLS_SETTINGS") ?? Workspace.DefaultSettingsFile;
+var settings = Environment.GetEnvironmentVariable("ICD_TOOLS_SETTINGS") ?? SettingsFile.DefaultPath;
 var buf = Environment.GetEnvironmentVariable("ICD_TOOLS_BUF");
 
 for (var port = fixedPort ?? 8080; ; port++)

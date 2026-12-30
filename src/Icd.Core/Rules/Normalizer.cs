@@ -74,7 +74,7 @@ public static class Normalizer
             };
             if (complete.Number is null)
             {
-                next = next is >= 19000 and <= 19999 ? 20000 : next;
+                next = FieldNumbers.SkipReserved(next);
                 complete = complete with { Number = next++ };
             }
 
@@ -116,7 +116,7 @@ public static class Normalizer
         var values = item.Values.ToList();
         if (values.Count == 0)
         {
-            values.Add(new IcdEnumValue { Name = Text.UpperSnake(item.Name) + "_UNSPECIFIED", Number = 0 });
+            values.Add(new IcdEnumValue { Name = Text.UpperSnake(item.Name) + Text.UnspecifiedSuffix, Number = 0 });
         }
 
         var reserved = Reserve(
@@ -137,7 +137,7 @@ public static class Normalizer
     private static int NextNumber(IEnumerable<int?> used, Reserved reserved, int first)
     {
         // A range that ends at the maximum leaves no room above it, so it does not move the next number.
-        var ends = reserved.Numbers.Select(r => r.To).Where(n => n < 536870911);
+        var ends = reserved.Numbers.Select(r => r.To).Where(n => n < FieldNumbers.Max);
         return Math.Max(first, used.Select(n => n ?? -1).Concat(ends).Where(n => n < int.MaxValue).DefaultIfEmpty(-1).Max() + 1);
     }
 

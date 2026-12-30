@@ -1,7 +1,20 @@
 import type { Draft, Enum, Field, Message, MessageInfo, Module } from '../api/types';
 
+/** Changes the draft. The change always gets the latest draft. */
+export type Edit = (change: (draft: Draft) => Draft) => void;
+
 /** A location in the draft, such as `modules/0/messages/1`. The server uses the same form for issues. */
 export type Path = string;
+
+/** The path of the module that contains a location. */
+export const modulePathOf = (path: Path): Path => path.split('/').slice(0, 2).join('/');
+
+/** The path of the module, message or enum that contains a location. Empty for the project itself. */
+export const elementPathOf = (location: Path): Path =>
+  /^modules\/\d+(\/messages\/\d+)*(\/enums\/\d+)?/.exec(location)?.[0] ?? '';
+
+/** The path of the element around a message or enum. Empty for a module. */
+export const parentPathOf = (path: Path): Path => path.split('/').slice(0, -2).join('/');
 
 export function getAt<T>(draft: Draft, path: Path): T | undefined {
   let current: unknown = draft;
@@ -46,7 +59,7 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
 /** The full name of the type at a path, such as `navigation.v1.PositionReport`. */
 export function fullName(draft: Draft, path: Path): string {
   const parts = path.split('/');
-  const names = [getAt<Module>(draft, parts.slice(0, 2).join('/'))?.package ?? ''];
+  const names = [getAt<Module>(draft, modulePathOf(path))?.package ?? ''];
   for (let end = 4; end <= parts.length; end += 2) {
     names.push(getAt<{ name: string }>(draft, parts.slice(0, end).join('/'))?.name ?? '');
   }
@@ -106,21 +119,31 @@ export function rename(draft: Draft, path: Path, property: 'name' | 'package', v
   return taken ? changed : renameReferences(changed, before, fullName(changed, path));
 }
 
-/** Converts `NavMode` to `NAV_MODE`. */
-const upperSnake = (name: string) =>
-  name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toUpperCase();
+/**
+ * The name that the server gives to the zero value of a new enum: `NAV_MODE_UNSPECIFIED` for `NavMode`.
+ * The rule is `Text.UpperSnake` in the core. The tests of both sides use the same names.
+ */
+const zeroValueName = (name: string) =>
+  `${name.replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/([A-Z])([A-Z][a-z])/g, '$1_$2').toUpperCase()}_UNSPECIFIED`;
 
 /** Renames an enum. Its generated zero value gets the new name too, unless that value is published. */
 export function renameEnum(draft: Draft, path: Path, name: string, canRenameZero: boolean): Draft {
   const before = getAt<Enum>(draft, path)!;
-  const zero = `${upperSnake(before.name)}_UNSPECIFIED`;
+  const zero = zeroValueName(before.name);
   const renamed = rename(draft, path, 'name', name);
   return canRenameZero
     ? updateAt<Enum>(renamed, path, (item) => ({
         ...item,
-        values: item.values.map((value) => (value.name === zero ? { ...value, name: `${upperSnake(name)}_UNSPECIFIED` } : value)),
+        values: item.values.map((value) => (value.name === zero ? { ...value, name: zeroValueName(name) } : value)),
       }))
     : renamed;
+}
+
+/** The numbers of an enum that are published. They cannot change. */
+export function publishedNumbers(published: Module[] | null, name: string): Set<number | null> {
+  const old: Draft = { name: '', modules: published ?? [] };
+  const type = allTypes(old).find((item) => item.kind === 'enum' && item.name === name);
+  return new Set(type ? getAt<Enum>(old, type.path)?.values.map((value) => value.number) : []);
 }
 
 export interface Usage {
@@ -190,3 +213,28 @@ export const newModule = (name: string): Module => ({
   messages: [],
   enums: [],
 });
+
+/** What the user can add to a module or a message. */
+export type NewItem = 'messages' | 'structures' | 'enums';
+
+/** Finds a name that no neighbour uses. */
+function freeName(base: string, used: string[]): string {
+  let name = base;
+  for (let index = 2; used.includes(name); index++) {
+    name = `${base}${index}`;
+  }
+  return name;
+}
+
+/** Creates an element with a free name. Returns it with the path of the list that it belongs to. */
+export function newItem(draft: Draft, parent: Path, kind: NewItem): { list: Path; index: number; item: Message | Enum } {
+  const container = getAt<Module | Message>(draft, parent)!;
+  const used = [...container.messages, ...container.enums].map((item) => item.name);
+  return kind === 'enums'
+    ? { list: `${parent}/enums`, index: container.enums.length, item: newEnum(freeName('NewEnum', used)) }
+    : {
+        list: `${parent}/messages`,
+        index: container.messages.length,
+        item: kind === 'messages' ? newMessage(freeName('NewMessage', used), emptyInfo) : newMessage(freeName('NewStructure', used)),
+      };
+}

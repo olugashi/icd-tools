@@ -1,10 +1,15 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
-import { ApiError } from '../api/client';
 import type { Issue } from '../api/types';
 import { issueText, t } from '../texts';
 
-export const toIssues = (error: unknown): Issue[] =>
-  error instanceof ApiError ? error.issues : [{ code: 'server.failed', location: '', parameters: [String(error)] }];
+/** The texts of issues, for a place that already shows what they belong to. */
+export function IssueTexts({ issues }: { issues: Issue[] }) {
+  return issues.map((issue, index) => (
+    <p key={index} className="problem">
+      {issueText(issue)}
+    </p>
+  ));
+}
 
 export function Problems({ issues }: { issues: Issue[] }) {
   return issues.length === 0 ? null : (
@@ -138,11 +143,7 @@ export function FormField({ issues = [], hint, ...input }: FieldRowProps) {
       <TextInput {...input} invalid={issues.length > 0} describedBy={hint || issues.length > 0 ? id : undefined} />
       <div id={id}>
         {hint && <p className="hint">{hint}</p>}
-        {issues.map((issue, index) => (
-          <p key={index} className="problem">
-            {issueText(issue)}
-          </p>
-        ))}
+        <IssueTexts issues={issues} />
       </div>
     </div>
   );

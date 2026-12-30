@@ -97,6 +97,57 @@ public sealed class ApiTests : IDisposable
         Assert.True(File.Exists(Path.Combine(parent, "new-project", "icd.json")));
     }
 
+    [Fact]
+    public async Task Export_needs_a_repository_and_remembers_the_folder()
+    {
+        CommitAll();
+        await Open(confirmed: false);
+        var target = Directory.CreateTempSubdirectory("icd-export-").FullName;
+        var request = new { folder = target, languages = new[] { "csharp" } };
+
+        var refused = await _client.PostAsJsonAsync("/api/project/export", request);
+        Git("init", "--quiet", target);
+        var exported = await Json(await _client.PostAsJsonAsync("/api/project/export", request));
+        var options = await Json(await _client.GetAsync("/api/project/export"));
+
+        Assert.Equal("export.not_a_repository", (await Json(refused))["errors"]![0]!["code"]!.GetValue<string>());
+        Assert.Equal("1.0.0", exported["version"]!.GetValue<string>());
+        Assert.True(File.Exists(Path.Combine(target, "csharp", "GroundStation.Icd.csproj")));
+        Assert.Equal(target, options["folder"]!.GetValue<string>());
+        Assert.Equal("ground-station-icd", options["languages"]![1]!["package"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Folders_of_requests_are_kept_without_a_separator_at_the_end()
+    {
+        CommitAll();
+        var opened = await Json(await _client.PostAsJsonAsync(
+            "/api/project/open", new { directory = _project.Root + Path.DirectorySeparatorChar, confirmed = false }));
+        var state = await Json(await _client.GetAsync("/api/state"));
+
+        Assert.Equal(_project.Root, opened["directory"]!.GetValue<string>());
+        Assert.Equal(_project.Root, state["openProject"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Request_with_a_missing_property_is_a_bad_request()
+    {
+        var response = await _client.PutAsJsonAsync("/api/root", new { });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("server.failed", (await Json(response))["errors"]![0]!["code"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task Property_with_a_default_can_be_missing()
+    {
+        CommitAll();
+
+        var response = await _client.PostAsJsonAsync("/api/project/open", new { directory = _project.Root });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Theory]
     [InlineData("Host", "evil.example")]
     [InlineData("Origin", "http://evil.example")]

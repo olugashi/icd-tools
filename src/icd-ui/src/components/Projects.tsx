@@ -1,37 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ApiError, api } from '../api/client';
-import type { AppState, GitStatus, Issue, Project, ProjectSummary } from '../api/types';
-import { issueText, t } from '../texts';
-import { Dialog, Problems, toIssues } from './common';
-import { ThemeSelect } from './ThemeSelect';
+import { ApiError, api, toIssues } from '../api/client';
+import type { AppState, Issue, Project, ProjectSummary } from '../api/types';
+import { t } from '../texts';
+import { type Blocked, BlockedDialog } from './BlockedDialog';
+import { Problems } from './common';
 import { FolderDialog } from './FolderDialog';
+import { NewProjectDialog } from './NewProjectDialog';
+import { ProjectTable } from './ProjectTable';
+import { ThemeSelect } from './ThemeSelect';
 
-export function gitText(git: GitStatus): string {
-  if (git.result === 'notARepository') {
-    return t('git.not_repository');
-  }
-  if (git.result !== 'ok') {
-    return t('git.unknown');
-  }
-  if (git.conflicts?.length) {
-    return t('git.conflicts');
-  }
-  const parts = [
-    git.changed?.length ? t('git.changed', git.changed.length) : '',
-    git.behind > 0 ? t('git.behind', git.behind) : '',
-  ].filter(Boolean);
-  return parts.length > 0 ? parts.join(', ') : t('git.clean');
-}
-
-const fetchText = (git: GitStatus) =>
-  git.lastFetch ? t('git.fetched', new Date(git.lastFetch).toLocaleString('en')) : t('git.never_fetched');
-
+/** The start screen: the projects of one folder. */
 export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
   const [state, setState] = useState<AppState | null>(null);
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [problems, setProblems] = useState<Issue[]>([]);
   const [dialog, setDialog] = useState<'folder' | 'new' | null>(null);
-  const [blocked, setBlocked] = useState<{ project: ProjectSummary; issues: Issue[]; git: GitStatus } | null>(null);
+  const [blocked, setBlocked] = useState<Blocked | null>(null);
   const [opening, setOpening] = useState(false);
 
   const load = useCallback(async () => {
@@ -107,53 +91,7 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
           </div>
           {projects?.length === 0 && <p className="empty">{t('projects.none')}</p>}
           {projects && projects.length > 0 && (
-            <div className="table-scroll">
-              <table className="project-table">
-                <thead>
-                  <tr>
-                    <th>{t('projects.name')}</th>
-                    <th>{t('projects.folder')}</th>
-                    <th>{t('projects.version')}</th>
-                    <th>{t('projects.branch')}</th>
-                    <th>{t('projects.git')}</th>
-                    <th aria-label={t('projects.open')} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {projects.map((project) => (
-                    <tr key={project.directory}>
-                      <td>
-                        <strong>{project.name ?? project.folder}</strong>
-                        {project.errors.map((issue, index) => (
-                          <p key={index} className="problem">
-                            {issueText(issue)}
-                          </p>
-                        ))}
-                      </td>
-                      <td>
-                        <code>{project.folder}</code>
-                      </td>
-                      <td>{project.version}</td>
-                      <td>{project.git.branch}</td>
-                      <td>
-                        <span className={`git ${project.git.decision}`}>{gitText(project.git)}</span>
-                        {project.git.result === 'ok' && <p className="hint">{fetchText(project.git)}</p>}
-                      </td>
-                      <td>
-                        <button
-                          type="button"
-                          disabled={opening || project.errors.length > 0}
-                          aria-label={`${t('projects.open')} ${project.name ?? project.folder}`}
-                          onClick={() => void open(project, false)}
-                        >
-                          {t('projects.open')}
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <ProjectTable projects={projects} opening={opening} onOpen={(project) => void open(project, false)} />
           )}
         </>
       )}
@@ -169,7 +107,7 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
         />
       )}
       {dialog === 'new' && state?.root && (
-        <NewProject
+        <NewProjectDialog
           parent={state.root}
           onClose={() => setDialog(null)}
           onCreated={() => {
@@ -179,87 +117,11 @@ export function Projects({ onOpen }: { onOpen: (project: Project) => void }) {
         />
       )}
       {blocked && (
-        <Dialog
-          title={blocked.project.name ?? blocked.project.folder}
-          onClose={() => setBlocked(null)}
-          actions={
-            blocked.git.decision === 'confirm' && (
-              <button type="button" className="primary" disabled={opening} onClick={() => void open(blocked.project, true)}>
-                {t('projects.open_anyway')}
-              </button>
-            )
-          }
-        >
-          {blocked.issues.map((issue, index) => (
-            <p key={index}>{issueText(issue)}</p>
-          ))}
-          {blocked.git.behind > 0 && <p>{t('git.behind_text', blocked.git.behind)}</p>}
-          <Files title={t('projects.conflict_files')} files={blocked.git.conflicts} />
-          <Files title={t('projects.changed_files')} files={blocked.git.changed} />
-        </Dialog>
+        <BlockedDialog
+          blocked={blocked} opening={opening} onClose={() => setBlocked(null)}
+          onOpen={() => void open(blocked.project, true)}
+        />
       )}
     </main>
-  );
-}
-
-function Files({ title, files }: { title: string; files: string[] | null }) {
-  return !files?.length ? null : (
-    <>
-      <p>{title}</p>
-      <ul className="files">
-        {files.map((file) => (
-          <li key={file}>
-            <code>{file}</code>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
-function NewProject({ parent, onClose, onCreated }: { parent: string; onClose: () => void; onCreated: () => void }) {
-  const [name, setName] = useState('');
-  const [folder, setFolder] = useState<string | null>(null);
-  const [problems, setProblems] = useState<Issue[]>([]);
-  const suggested = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-  const create = async () => {
-    try {
-      await api.create(parent, folder ?? suggested, name.trim());
-      onCreated();
-    } catch (error) {
-      setProblems(toIssues(error));
-    }
-  };
-
-  return (
-    <Dialog
-      title={t('projects.new')}
-      onClose={onClose}
-      actions={
-        <button type="submit" form="new-project" className="primary">
-          {t('action.create')}
-        </button>
-      }
-    >
-      <form
-        id="new-project"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void create();
-        }}
-      >
-        <label>
-          {t('projects.new_name')}
-          <input autoFocus value={name} onChange={(event) => setName(event.target.value)} />
-        </label>
-        <label>
-          {t('projects.new_folder')}
-          <input value={folder ?? suggested} onChange={(event) => setFolder(event.target.value)} />
-        </label>
-        <p className="hint">{t('projects.new_location', parent)}</p>
-        <Problems issues={problems} />
-      </form>
-    </Dialog>
   );
 }

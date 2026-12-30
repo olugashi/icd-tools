@@ -1,5 +1,5 @@
-using System.Globalization;
 using Icd.Core.Model;
+using Icd.Core.Proto;
 
 namespace Icd.Core.Rules;
 
@@ -133,8 +133,8 @@ public static class Comparison
                 Value("field.comment", Impact.Documentation, at, before.Comment, after.Comment);
                 Value("field.deprecated", Impact.Documentation, at, $"{before.Deprecated}", $"{after.Deprecated}");
                 Value("field.unit", Impact.Documentation, at, before.Unit, after.Unit);
-                Value("field.min", Impact.Documentation, at, Number(before.Min), Number(after.Min));
-                Value("field.max", Impact.Documentation, at, Number(before.Max), Number(after.Max));
+                Value("field.min", Impact.Documentation, at, Text.Number(before.Min), Text.Number(after.Min));
+                Value("field.max", Impact.Documentation, at, Text.Number(before.Max), Text.Number(after.Max));
             }
 
             var kept = old.Fields.Select(f => f.Number).Intersect(current.Fields.Select(f => f.Number)).ToHashSet();
@@ -167,7 +167,7 @@ public static class Comparison
 
             Value("message.source", Impact.Documentation, path, old.Source, current.Source);
             Value("message.target", Impact.Documentation, path, old.Target, current.Target);
-            Value("message.rate", Impact.Documentation, path, Number(old.RateHz), Number(current.RateHz));
+            Value("message.rate", Impact.Documentation, path, Text.Number(old.RateHz), Text.Number(current.RateHz));
 
             // Setting an address for the first time breaks nobody.
             Value("message.exchange", old.Exchange == "" ? Impact.Documentation : Impact.Breaking, path, old.Exchange, current.Exchange);
@@ -211,7 +211,5 @@ public static class Comparison
             Cardinality.Single => field.Type,
             _ => $"{field.Cardinality.ToString().ToLowerInvariant()} {field.Type}",
         };
-
-        private static string Number(double? value) => value?.ToString("R", CultureInfo.InvariantCulture) ?? "";
     }
 }

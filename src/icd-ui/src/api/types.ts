@@ -127,6 +127,13 @@ export interface Project {
   check: Check;
 }
 
+export interface ExportOptions {
+  version: string;
+  /** The folder of the last export. */
+  folder: string | null;
+  languages: { id: string; name: string; package: string }[];
+}
+
 export interface ProjectSummary {
   directory: string;
   folder: string;

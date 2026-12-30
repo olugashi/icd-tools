@@ -1,3 +1,4 @@
+using Icd.Core;
 using Icd.Core.Model;
 using Icd.Core.Rules;
 using Icd.Host.Projects;
@@ -34,6 +35,20 @@ public sealed class SaveTests
         var result = await project.Store.PublishAsync(project.Root, "1.0.1", (await project.LoadAsync()).Revision, default);
 
         Assert.Equal("publish.no_changes", Assert.Single(result.Errors).Code);
+    }
+
+    [Fact]
+    public async Task Publishing_a_project_without_modules_is_refused()
+    {
+        using var project = new TestProject();
+        var created = await project.Store.CreateAsync(project.Root, "empty", "Empty", default);
+
+        var result = await project.Store.PublishAsync(created.Value!.Directory, "1.0.0", created.Value.Revision, default);
+        var opened = await project.Store.LoadAsync(created.Value.Directory, default);
+
+        Assert.Equal("publish.no_modules", Assert.Single(result.Errors).Code);
+        Assert.False(File.Exists(Path.Combine(created.Value.Directory, "baseline.binpb")));
+        Assert.Empty(opened.Errors);
     }
 
     [Fact]
@@ -88,6 +103,61 @@ public sealed class SaveTests
     }
 
     [Fact]
+    public async Task Content_that_the_compiler_loses_is_never_saved()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var before = project.Snapshot();
+        var compiler = new CompilerDouble();
+        var store = new ProjectStore(compiler);
+
+        // The second answer is the same as the first, so it does not contain the change of the user.
+        CompileResult? first = null;
+        compiler.AfterCompile = (_, result) => first ??= result;
+        var saved = await store.SaveAsync(project.Root, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+
+        Assert.Equal("save.verification_failed", Assert.Single(saved.Errors).Code);
+        Assert.Equal(before.Values, project.Snapshot().Values);
+    }
+
+    [Fact]
+    public async Task Change_on_disk_during_the_checks_is_a_conflict()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var compiler = new CompilerDouble();
+        compiler.AfterCompile = (count, result) =>
+        {
+            if (count == 2)
+            {
+                project.Write(Module, "// Someone else.\n" + project.Read(Module));
+            }
+
+            return result;
+        };
+
+        var saved = await new ProjectStore(compiler).SaveAsync(project.Root, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+
+        Assert.Equal(FailureKind.Conflict, saved.Kind);
+        Assert.StartsWith("// Someone else.", project.Read(Module));
+    }
+
+    [Fact]
+    public async Task Breaking_change_that_only_the_compiler_finds_needs_a_major_version()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+        var saved = await project.SaveAsync(loaded, TestProject.Edit(loaded.Draft, m => m with { Comment = "Other" }, "navigation"));
+        var store = new ProjectStore(new CompilerDouble { Breaking = [new Issue("proto.breaking", Module, "Only buf knows.")] });
+
+        var change = Assert.Single(await store.CompareWithPublishedAsync(saved, default), c => c.Impact == Impact.Breaking);
+        var result = await store.PublishAsync(project.Root, "1.0.1", saved.Revision, default);
+
+        Assert.Equal("Only buf knows.", change.After);
+        Assert.Equal("version.major_required", Assert.Single(result.Errors).Code);
+    }
+
+    [Fact]
     public async Task Module_can_be_added_and_removed()
     {
         using var project = TestProject.FromExample();
@@ -134,7 +204,6 @@ public sealed class SaveTests
             f => f with { Cardinality = Cardinality.Optional },
             f => f with { Group = "choice" },
         ];
-        var buf = new BufTool(BufTool.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BUF"), AppContext.BaseDirectory));
         foreach (var edit in edits)
         {
             using var project = TestProject.FromExample();
@@ -144,7 +213,7 @@ public sealed class SaveTests
 
             var own = Comparison.Compare(saved.Published!, saved.Draft.Modules);
             var files = saved.Draft.Modules.ToDictionary(m => m.Path, m => File.ReadAllBytes(Path.Combine(project.Root, m.Path)));
-            var other = await buf.FindBreakingAsync(files, File.ReadAllBytes(Path.Combine(project.Root, "baseline.binpb")), default);
+            var other = await TestProject.Buf.FindBreakingAsync(files, File.ReadAllBytes(Path.Combine(project.Root, "baseline.binpb")), default);
 
             Assert.Contains(own, c => c.Impact == Impact.Breaking);
             Assert.Contains(other, i => i.Code == "proto.breaking");
@@ -175,6 +244,44 @@ public sealed class SaveTests
         using var project = TestProject.FromExample();
 
         Assert.Throws<UnauthorizedAccessException>(() => new FileTransaction(project.Root).Write("../outside.txt", []));
+    }
+
+    [Fact]
+    public async Task Save_works_with_a_separator_at_the_end_of_the_folder()
+    {
+        using var project = TestProject.FromExample();
+        var loaded = await project.LoadAsync();
+
+        var result = await project.Store.SaveAsync(
+            project.Root + Path.DirectorySeparatorChar, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+
+        Assert.Empty(result.Errors);
+        Assert.Contains("reserved \"speed\";", project.Read(Module));
+    }
+
+    [Fact]
+    public void Transaction_works_at_the_root_of_the_file_system()
+    {
+        using var project = TestProject.FromExample();
+        var root = Path.GetPathRoot(project.Root)!;
+        var transaction = new FileTransaction(root);
+
+        transaction.Write(Path.GetRelativePath(root, Path.Combine(project.Root, "added.txt")).Replace('\\', '/'), "new"u8.ToArray());
+        transaction.Commit();
+
+        Assert.Equal("new", project.Read("added.txt"));
+    }
+
+    [Fact]
+    public void Root_with_a_separator_does_not_allow_to_leave_it_or_to_follow_a_link()
+    {
+        using var project = TestProject.FromExample();
+        using var other = new TestProject();
+        Directory.CreateSymbolicLink(Path.Combine(project.Root, "link"), other.Root);
+        var transaction = new FileTransaction(project.Root + Path.DirectorySeparatorChar);
+
+        Assert.Throws<UnauthorizedAccessException>(() => transaction.Write("../outside.txt", []));
+        Assert.Throws<UnauthorizedAccessException>(() => transaction.Write("link/file.txt", []));
     }
 
     private static IcdDraft DeleteSpeed(IcdDraft draft) =>

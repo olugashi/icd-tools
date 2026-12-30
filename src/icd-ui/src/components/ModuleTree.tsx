@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import type { Draft, Enum, Message } from '../api/types';
-import type { Path, TypeInfo } from '../model/draft';
+import type { NewItem, Path, TypeInfo } from '../model/draft';
 import { t } from '../texts';
 
-/** What the user can add to a module or a message. */
-export type NewItem = 'messages' | 'structures' | 'enums';
-
 interface ModuleTreeProps {
+  /** The tree cannot be used now. */
+  inert: boolean;
   draft: Draft;
   selection: Path;
   /** Paths of the elements that have an error. */
@@ -91,7 +90,7 @@ export function ModuleTree(props: ModuleTreeProps) {
   );
 
   return (
-    <nav className="tree" aria-label={t('tree.label')}>
+    <nav className="tree" aria-label={t('tree.label')} inert={props.inert}>
       <input
         type="search" placeholder={t('tree.search')} aria-label={t('tree.search')} value={search}
         onChange={(event) => setSearch(event.target.value)}

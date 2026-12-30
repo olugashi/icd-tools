@@ -4,7 +4,7 @@ using Icd.Host.Tools;
 namespace Icd.Host.Git;
 
 /// <summary>Reads the local Git state of a folder. It never changes the repository.</summary>
-public sealed class GitStatusReader(string gitExecutable = "git", TimeSpan? timeout = null)
+public sealed class GitStatusReader(string gitExecutable = "git", TimeSpan? timeout = null) : IGitStatusReader
 {
     private readonly TimeSpan _timeout = timeout ?? TimeSpan.FromSeconds(30);
 

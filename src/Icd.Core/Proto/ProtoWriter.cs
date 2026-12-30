@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text;
 using Icd.Core.Model;
 
@@ -7,12 +6,6 @@ namespace Icd.Core.Proto;
 /// <summary>Writes modules as <c>.proto</c> text. The same model always gives the same text.</summary>
 public static class ProtoWriter
 {
-    public const string OptionsImport = "icd/v1/options.proto";
-    private const int MaxFieldNumber = 536870911;
-
-    /// <summary>The content of <c>options.proto</c>, which defines the ICD metadata.</summary>
-    public static string OptionsFile { get; } = ReadOptionsFile();
-
     public static string Write(IcdModule module, TypeIndex types)
     {
         var output = new Output();
@@ -66,32 +59,29 @@ public static class ProtoWriter
     {
         var own = TypeIndex.ImportPath(module.Path);
         var result = new SortedSet<string>(StringComparer.Ordinal);
-        foreach (var message in AllMessages(module.Messages))
+        foreach (var message in module.AllMessages())
         {
             if (message.Info is not null)
             {
-                result.Add(OptionsImport);
+                result.Add(OptionsProto.ImportPath);
             }
 
             foreach (var field in message.Fields)
             {
                 if (HasInfo(field))
                 {
-                    result.Add(OptionsImport);
+                    result.Add(OptionsProto.ImportPath);
                 }
 
-                if (types.Find(field.Type) is { } type && type.File != own)
+                if (types.FileOf(field.Type) is { } file && file != own)
                 {
-                    result.Add(type.File);
+                    result.Add(file);
                 }
             }
         }
 
         return [.. result];
     }
-
-    internal static IEnumerable<IcdMessage> AllMessages(IEnumerable<IcdMessage> messages) =>
-        messages.SelectMany(m => AllMessages(m.Messages).Prepend(m));
 
     private static bool HasInfo(IcdField field) => field.Unit != "" || field.Min is not null || field.Max is not null;
 
@@ -111,7 +101,7 @@ public static class ProtoWriter
         }
 
         output.Separate(options);
-        output.Separate(WriteReserved(output, message.Reserved, MaxFieldNumber));
+        output.Separate(WriteReserved(output, message.Reserved, FieldNumbers.Max));
 
         var name = $"{scope}.{message.Name}";
         for (var i = 0; i < message.Fields.Count; i++)
@@ -171,7 +161,7 @@ public static class ProtoWriter
 
         if (info.RateHz is { } rate)
         {
-            output.Line($"rate_hz: {Number(rate)}");
+            output.Line($"rate_hz: {Text.Number(rate)}");
         }
 
         var transport = new List<string>();
@@ -220,12 +210,12 @@ public static class ProtoWriter
 
             if (field.Min is { } min)
             {
-                info.Add($"min: {Number(min)}");
+                info.Add($"min: {Text.Number(min)}");
             }
 
             if (field.Max is { } max)
             {
-                info.Add($"max: {Number(max)}");
+                info.Add($"max: {Text.Number(max)}");
             }
 
             options.Add($"(icd.v1.field) = {{ {string.Join(' ', info)} }}");
@@ -275,8 +265,6 @@ public static class ProtoWriter
     private static string Brackets(IReadOnlyCollection<string> options) =>
         options.Count == 0 ? "" : $" [{string.Join(", ", options)}]";
 
-    private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
     private static string Quote(string value)
     {
         var result = new StringBuilder("\"");
@@ -295,12 +283,6 @@ public static class ProtoWriter
         }
 
         return result.Append('"').ToString();
-    }
-
-    private static string ReadOptionsFile()
-    {
-        using var stream = typeof(ProtoWriter).Assembly.GetManifestResourceStream("options.proto")!;
-        return new StreamReader(stream).ReadToEnd().ReplaceLineEndings("\n");
     }
 
     /// <summary>Builds indented text. A separator is written only if more content follows in the block.</summary>

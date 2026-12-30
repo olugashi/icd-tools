@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { api, toIssues } from '../api/client';
 import type { Folder, Issue } from '../api/types';
 import { t } from '../texts';
-import { Dialog, Problems, toIssues } from './common';
+import { Dialog, Problems } from './common';
 
 interface FolderDialogProps {
   start?: string;
@@ -16,14 +16,23 @@ export function FolderDialog({ start, onSelect, onClose }: FolderDialogProps) {
   const [path, setPath] = useState('');
   const [problems, setProblems] = useState<Issue[]>([]);
 
+  /** Counts what the user did, so that a late answer does not replace a newer path. */
+  const step = useRef(0);
+
   const go = useCallback(async (target?: string) => {
+    const current = ++step.current;
     try {
       const next = await api.folders(target);
+      if (current !== step.current) {
+        return;
+      }
       setFolder(next);
       setPath(next.path);
       setProblems([]);
     } catch (error) {
-      setProblems(toIssues(error));
+      if (current === step.current) {
+        setProblems(toIssues(error));
+      }
     }
   }, []);
   useEffect(() => void go(start), [go, start]);
@@ -36,7 +45,7 @@ export function FolderDialog({ start, onSelect, onClose }: FolderDialogProps) {
         <button
           type="button"
           className="primary"
-          disabled={!folder}
+          disabled={!folder || path !== folder.path}
           onClick={() => onSelect(folder!.path).catch((error) => setProblems(toIssues(error)))}
         >
           {t('folder.select')}
@@ -50,7 +59,13 @@ export function FolderDialog({ start, onSelect, onClose }: FolderDialogProps) {
           void go(path);
         }}
       >
-        <input aria-label={t('folder.path')} value={path} onChange={(event) => setPath(event.target.value)} />
+        <input
+          aria-label={t('folder.path')} value={path}
+          onChange={(event) => {
+            step.current++;
+            setPath(event.target.value);
+          }}
+        />
         <button type="submit">{t('folder.go')}</button>
         <button type="button" disabled={!folder?.parent} onClick={() => void go(folder!.parent!)}>
           {t('action.up')}

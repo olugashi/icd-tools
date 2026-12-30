@@ -23,6 +23,9 @@ public sealed record IcdModule
     public IReadOnlyList<FileOption> Options { get; init; } = [];
     public IReadOnlyList<IcdMessage> Messages { get; init; } = [];
     public IReadOnlyList<IcdEnum> Enums { get; init; } = [];
+
+    /// <summary>All messages of the module, including nested ones.</summary>
+    public IEnumerable<IcdMessage> AllMessages() => Messages.SelectMany(m => m.WithNested());
 }
 
 /// <summary>A standard file option, such as <c>csharp_namespace</c>.</summary>
@@ -48,6 +51,8 @@ public sealed record IcdMessage
     public IReadOnlyList<IcdMessage> Messages { get; init; } = [];
     public IReadOnlyList<IcdEnum> Enums { get; init; } = [];
     public Reserved Reserved { get; init; } = new();
+
+    internal IEnumerable<IcdMessage> WithNested() => Messages.SelectMany(m => m.WithNested()).Prepend(this);
 }
 
 /// <summary>ICD metadata of a message that is sent on its own.</summary>

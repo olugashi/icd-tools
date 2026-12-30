@@ -99,6 +99,15 @@ The user publishes a version. The tool suggests its number and updates `icd.json
 
 ## Milestone 4: Package
 
+### ICD-031: Export code projects
+
+The user exports the published version as source projects for programs. Each project builds one package with all modules.
+
+- C# (NuGet) and Python (wheel) are supported. Another language needs one new class.
+- The projects are saved in another Git repository. Files that icd-tools did not create are never changed.
+- The package has the version of the ICD. The same version always gives the same files.
+- Units, ranges, senders and addresses appear as comments in the code.
+
 ### ICD-030: Install offline
 
 The user starts one setup file on a Windows computer. It contains everything that the program needs.

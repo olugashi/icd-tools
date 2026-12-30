@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Draft, Enum } from '../api/types';
 import {
-  allTypes, findUsages, getAt, moveItem, newEnum, newField, newMessage, newModule, removeAt, rename, renameEnum, updateAt,
+  allTypes, elementPathOf, findUsages, getAt, moveItem, newEnum, newField, newMessage, newModule, publishedNumbers, removeAt, rename,
+  renameEnum, updateAt,
 } from './draft';
 import { createTypeNames, filterTypes, parseCells, parseNumber, setCell } from './fieldTypes';
+import { issuesByRow, issuesIn } from './issues';
 
 const draft: Draft = {
   name: 'Example',
@@ -57,6 +59,31 @@ describe('draft', () => {
     expect(nameAfter(false)).toBe('KIND_UNSPECIFIED');
   });
 
+  // NormalizerTests.cs has the same names, because the server creates the value that the UI renames.
+  it.each([
+    ['NavMode', 'NAV_MODE_UNSPECIFIED'],
+    ['Link', 'LINK_UNSPECIFIED'],
+    ['GPSMode', 'GPS_MODE_UNSPECIFIED'],
+    ['ABc', 'A_BC_UNSPECIFIED'],
+    ['Mode2D', 'MODE2_D_UNSPECIFIED'],
+    ['Nav_Mode', 'NAV_MODE_UNSPECIFIED'],
+    ['HTTPServerState', 'HTTP_SERVER_STATE_UNSPECIFIED'],
+  ])('knows the zero value that the server creates for %s', (name, zero) => {
+    const path = 'modules/0/enums/0';
+    const start = { ...draft, modules: [{ ...newModule('a'), enums: [{ ...newEnum(name), values: [{ name: zero, number: 0, comment: '', deprecated: false }] }] }] };
+
+    expect(getAt<Enum>(renameEnum(start, path, 'Other', true), path)!.values[0]!.name).toBe('OTHER_UNSPECIFIED');
+  });
+
+  it('protects the published numbers of an enum, also inside a message', () => {
+    const values = [{ name: 'KIND_UNSPECIFIED', number: 0, comment: '', deprecated: false }];
+    const published = updateAt(draft, 'modules/0/messages/0/enums/0/values', () => values).modules;
+
+    expect([...publishedNumbers(published, 'common.v1.Point.Kind')]).toEqual([0]);
+    expect(publishedNumbers(published, 'common.v1.Other').size).toBe(0);
+    expect(publishedNumbers(null, 'common.v1.Point.Kind').size).toBe(0);
+  });
+
   it('finds the fields that use a type', () => {
     expect(findUsages(draft, 'common.v1.Point').map((usage) => usage.label)).toEqual(['nav.v1.Report.point', 'nav.v1.Report.kind']);
   });
@@ -65,6 +92,28 @@ describe('draft', () => {
     expect(removeAt(draft, 'modules/0').modules.map((module) => module.name)).toEqual(['nav']);
     expect(moveItem(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
     expect(moveItem(['a', 'b'], 0, 2)).toEqual(['a', 'b']);
+  });
+});
+
+describe('issues', () => {
+  const issue = (location: string) => ({ code: 'x', location, parameters: [] });
+
+  it('finds the element that a location belongs to', () => {
+    expect([
+      'modules/0/name', 'modules/1/messages/2/fields/3/type', 'modules/1/messages/2/messages/0/info/rateHz',
+      'modules/0/messages/1/enums/0/values/4/name', 'modules/0', 'name',
+    ].map(elementPathOf)).toEqual([
+      'modules/0', 'modules/1/messages/2', 'modules/1/messages/2/messages/0', 'modules/0/messages/1/enums/0', 'modules/0', '',
+    ]);
+    expect(issuesIn([issue('modules/0/messages/1/name'), issue('modules/0/messages/10/name')], 'modules/0/messages/1')).toHaveLength(1);
+  });
+
+  it('groups the issues of a table by row', () => {
+    const rows = issuesByRow(
+      [issue('m/fields/1/name'), issue('m/fields/10/name'), issue('m/fields/1/type'), issue('m/name')], 'm/fields',
+    );
+
+    expect([...rows].map(([row, issues]) => [row, issues.length])).toEqual([[1, 2], [10, 1]]);
   });
 });
 

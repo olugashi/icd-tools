@@ -1,10 +1,11 @@
 import { useRef } from 'react';
-import type { Draft, Issue, Message, MessageInfo, Reserved } from '../api/types';
-import { emptyInfo, getAt, type Path, rename, updateAt } from '../model/draft';
+import type { Draft, Issue, Message, MessageInfo } from '../api/types';
+import { type Edit, emptyInfo, getAt, modulePathOf, type Path, rename, updateAt } from '../model/draft';
 import { parseNumber, type TypeNames } from '../model/fieldTypes';
+import { issuesOf } from '../model/issues';
 import { issueText, t } from '../texts';
 import { FormField } from './common';
-import { type Edit, issuesOf, Usages } from './Editor';
+import { ElementTitle, Outdated, Retired, Usages } from './elementParts';
 import { FieldTable } from './FieldTable';
 
 interface MessageEditorProps {
@@ -30,12 +31,7 @@ export function MessageEditor({ message, path, draft, edit, types, issues, onDel
   };
   return (
     <article>
-      <div className="title-row">
-        <h1>{message.name}</h1>
-        <button type="button" className="danger" onClick={onDelete}>
-          {t('action.delete')}
-        </button>
-      </div>
+      <ElementTitle name={message.name} onDelete={onDelete} />
       <div className="form-grid">
         <FormField
           label={t('type.name')} value={message.name} issues={issuesOf(issues, path, 'name')}
@@ -71,37 +67,10 @@ export function MessageEditor({ message, path, draft, edit, types, issues, onDel
       <Outdated value={message.deprecated} onChange={(deprecated) => set({ deprecated })} />
       <FieldTable
         message={message} path={path} edit={edit} types={types} issues={issues}
-        module={getAt<{ name: string }>(draft, path.split('/').slice(0, 2).join('/'))?.name ?? ''}
+        module={getAt<{ name: string }>(draft, modulePathOf(path))?.name ?? ''}
       />
       <Retired reserved={message.reserved} />
       <Usages draft={draft} path={path} onSelect={onSelect} />
     </article>
-  );
-}
-
-export function Outdated({ value, onChange }: { value: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <label className="check">
-      <input type="checkbox" checked={value} onChange={(event) => onChange(event.target.checked)} />
-      {t('type.outdated')}
-    </label>
-  );
-}
-
-export function Retired({ reserved }: { reserved: Reserved }) {
-  const items = [
-    ...reserved.numbers.map(({ from, to }) => (from === to ? `${from}` : `${from}–${to}`)),
-    ...reserved.names,
-  ];
-  return items.length === 0 ? null : (
-    <section className="retired">
-      <h3>{t('type.retired')}</h3>
-      <p>
-        {items.map((item) => (
-          <code key={item}>{item}</code>
-        ))}
-      </p>
-      <p className="hint">{t('type.retired_hint')}</p>
-    </section>
   );
 }

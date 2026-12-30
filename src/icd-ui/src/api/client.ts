@@ -1,4 +1,4 @@
-import type { AppState, Check, Comparison, Draft, Folder, GitStatus, Issue, Project, ProjectSummary } from './types';
+import type { AppState, Check, Comparison, Draft, ExportOptions, Folder, GitStatus, Issue, Project, ProjectSummary } from './types';
 
 /** A request that the server refused, with the reasons. */
 export class ApiError extends Error {
@@ -13,6 +13,10 @@ export class ApiError extends Error {
     return this.issues.some((issue) => issue.code === code);
   }
 }
+
+/** The reasons why a request failed, for every kind of error. */
+export const toIssues = (error: unknown): Issue[] =>
+  error instanceof ApiError ? error.issues : [{ code: 'server.failed', location: '', parameters: [String(error)] }];
 
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   let response: Response;
@@ -72,6 +76,9 @@ export const api = {
   include: (path: string, name: string, revision: string) =>
     withProject(() => send<Project>('POST', '/project/include', { path, name, revision })),
   compare: (draft: Draft, directory: string) => send<Comparison>('POST', '/project/compare', { draft, directory }),
+  exportOptions: () => withProject(() => send<ExportOptions>('GET', '/project/export')),
+  export: (folder: string, languages: string[]) =>
+    withProject(() => send<{ folder: string }>('POST', '/project/export', { folder, languages })),
   publish: (version: string, revision: string) =>
     withProject(() => send<Project>('POST', '/project/publish', { version, revision })),
 };

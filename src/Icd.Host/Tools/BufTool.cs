@@ -1,15 +1,13 @@
 using System.ComponentModel;
+using System.Text;
 using System.Text.Json;
 using Icd.Core;
 using Icd.Core.Proto;
 
 namespace Icd.Host.Tools;
 
-/// <summary>The result of compiling modules: a descriptor set, or the errors.</summary>
-public sealed record CompileResult(byte[]? Image, IReadOnlyList<Issue> Errors);
-
 /// <summary>Compiles and compares modules with <c>buf</c>. It works on copies in a temporary folder.</summary>
-public sealed class BufTool(string executable)
+public sealed class BufTool(string executable) : IProtoCompiler
 {
     private const string BuildConfig = """{"version":"v1"}""";
     private const string BreakingConfig = """{"version":"v1","breaking":{"use":["FILE"]}}""";
@@ -36,7 +34,7 @@ public sealed class BufTool(string executable)
         return name;
     }
 
-    public async Task<string?> VersionAsync(CancellationToken cancellationToken = default)
+    public async Task<string?> VersionAsync(CancellationToken cancellationToken)
     {
         try
         {
@@ -50,8 +48,6 @@ public sealed class BufTool(string executable)
         }
     }
 
-    /// <summary>Compiles all modules together.</summary>
-    /// <param name="files">File content by path, such as <c>proto/common/v1/common.proto</c>.</param>
     public Task<CompileResult> CompileAsync(IReadOnlyDictionary<string, byte[]> files, CancellationToken cancellationToken) =>
         InTemporaryFolder(files, async directory =>
         {
@@ -63,7 +59,6 @@ public sealed class BufTool(string executable)
                 : new CompileResult(null, ReadErrors(result, "proto.compile_error"));
         }, issue => new CompileResult(null, [issue]));
 
-    /// <summary>Lists the changes that <c>buf</c> considers breaking.</summary>
     public Task<IReadOnlyList<Issue>> FindBreakingAsync(
         IReadOnlyDictionary<string, byte[]> files, byte[] baseline, CancellationToken cancellationToken) =>
         InTemporaryFolder(files, async directory =>
@@ -87,7 +82,7 @@ public sealed class BufTool(string executable)
                 await Write(path, content);
             }
 
-            await Write("proto/" + ProtoWriter.OptionsImport, System.Text.Encoding.UTF8.GetBytes(ProtoWriter.OptionsFile));
+            await Write(OptionsProto.ProjectPath, Encoding.UTF8.GetBytes(OptionsProto.Content));
             return await action(directory);
         }
         catch (Win32Exception)

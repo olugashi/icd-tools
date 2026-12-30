@@ -1,0 +1,317 @@
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { ApiError, api } from '../api/client';
+import type { Check, Draft, Issue, Project } from '../api/types';
+import { emptyInfo, newField, newMessage, newModule } from '../model/draft';
+import { Editor } from './Editor';
+
+const start: Draft = {
+  name: 'Example',
+  modules: [
+    { ...newModule('nav'), messages: [{ ...newMessage('Report', emptyInfo), fields: [newField({ name: 'speed', number: 1 })] }] },
+  ],
+};
+
+const checked = (draft: Draft, errors: Issue[] = []): Check => ({
+  draft, errors, warnings: [], previews: { 'proto/nav/v1/nav.proto': `file of ${draft.modules[0]?.comment}` }, changes: [], suggestedVersion: '1.0.0',
+});
+
+const project = (draft: Draft, revision: string): Project => ({
+  directory: '/p', version: '1.0.0', revision, published: null, loadWarnings: [],
+  git: {
+    result: 'ok', branch: 'main', ahead: 0, behind: 0, lastFetch: null, changed: [], conflicts: [], error: null, decision: 'open',
+  },
+  check: checked(draft),
+});
+
+const changedOnDisk = () => new ApiError([{ code: 'project.changed_on_disk', location: '', parameters: [] }]);
+const describeModule = async (text: string) => {
+  await userEvent.clear(screen.getByLabelText('Description'));
+  await userEvent.type(screen.getByLabelText('Description'), text);
+};
+const saveButton = () => screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+
+beforeEach(() => {
+  vi.spyOn(api, 'check').mockImplementation(async (draft) => checked(draft));
+});
+afterEach(() => vi.restoreAllMocks());
+
+it('accepts the text of the current field with Ctrl+S, and saves it after the check', async () => {
+  const save = vi.spyOn(api, 'save').mockImplementation(async (draft) => project(draft, 'r2'));
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('New');
+  await userEvent.keyboard('{Control>}s{/Control}');
+
+  await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+  expect(save.mock.calls[0]![0].modules[0]!.comment).toBe('New');
+  expect(save.mock.calls[0]![1]).toBe('r1');
+  await screen.findByText('Saved');
+  expect(saveButton().disabled).toBe(true);
+});
+
+it('shows the problems instead of saving a draft with an error', async () => {
+  const save = vi.spyOn(api, 'save');
+  vi.spyOn(api, 'check').mockImplementation(async (draft) => checked(draft, [{ code: 'name.required', location: 'modules/0/messages/0/name', parameters: [] }]));
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('New');
+  await userEvent.keyboard('{Control>}s{/Control}');
+
+  await screen.findByText('Must be fixed before saving');
+  expect(screen.getByRole('tab', { name: /Problems/ }).getAttribute('aria-selected')).toBe('true');
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('saves over a change on disk only when the user decides so', async () => {
+  const disk = { ...start, modules: [{ ...start.modules[0]!, comment: 'Disk' }] };
+  const save = vi.spyOn(api, 'save')
+    .mockRejectedValueOnce(changedOnDisk())
+    .mockImplementation(async (draft) => project(draft, 'r3'));
+  vi.spyOn(api, 'reload').mockResolvedValue(project(disk, 'r2'));
+  vi.spyOn(api, 'compare').mockResolvedValue({
+    name: 'Example', version: '1.0.0',
+    changes: [{ code: 'module.comment', impact: 'documentation', module: 'nav', path: 'nav.v1', before: 'Disk', after: 'Mine' }],
+  });
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('Mine');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+
+  await screen.findByText('The files changed on disk');
+  expect(save).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByText('Save mine'));
+  await screen.findByText('Saved');
+  expect(save.mock.lastCall![1]).toBe('r2');
+  expect(save.mock.lastCall![0].modules[0]!.comment).toBe('Mine');
+});
+
+it('loads the version of the disk when the user decides so', async () => {
+  const disk = { ...start, modules: [{ ...start.modules[0]!, comment: 'Disk' }] };
+  vi.spyOn(api, 'save').mockRejectedValue(changedOnDisk());
+  vi.spyOn(api, 'reload').mockResolvedValue(project(disk, 'r2'));
+  vi.spyOn(api, 'compare').mockResolvedValue({ name: 'Example', version: '1.0.0', changes: [] });
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('Mine');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await userEvent.click(await screen.findByText('Load from disk'));
+
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'Disk');
+  expect(screen.getByText('Saved')).toBeTruthy();
+});
+
+it('undoes and redoes with the keyboard, but leaves undo inside a cell to the browser', async () => {
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('New');
+  fireEvent.keyDown(document.activeElement!, { key: 'z', ctrlKey: true });
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'New');
+
+  await userEvent.tab();
+  await act(async () => void fireEvent.keyDown(document.activeElement!, { key: 'z', ctrlKey: true }));
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', '');
+  await act(async () => void fireEvent.keyDown(document.activeElement!, { key: 'y', ctrlKey: true }));
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'New');
+});
+
+it('adds an element with a free name and selects it, and names what uses an element before it is deleted', async () => {
+  const used: Draft = {
+    ...start,
+    modules: [{
+      ...start.modules[0]!,
+      messages: [newMessage('NewStructure'), { ...newMessage('Report', emptyInfo), fields: [newField({ name: 'part', type: 'nav.v1.NewStructure' })] }],
+    }],
+  };
+  render(<Editor initial={project(used, 'r1')} onClose={() => {}} />);
+  await userEvent.click(screen.getByText('Add structure'));
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('NewStructure2');
+
+  await userEvent.click(screen.getByRole('button', { name: 'NewStructure' }));
+  await userEvent.click(screen.getByText('Delete'));
+  expect(screen.getByText('Delete nav.v1.NewStructure?')).toBeTruthy();
+  expect(screen.getAllByText('nav.v1.Report.part').length).toBeGreaterThan(1);
+  await userEvent.click(screen.getAllByText('Delete').at(-1)!);
+  expect(screen.queryByRole('button', { name: 'NewStructure' })).toBeNull();
+});
+
+it('asks before it closes a project with unsaved changes', async () => {
+  vi.spyOn(api, 'close').mockResolvedValue(undefined);
+  const onClose = vi.fn();
+  render(<Editor initial={project(start, 'r1')} onClose={onClose} />);
+  await describeModule('New');
+  await userEvent.tab();
+  await userEvent.click(screen.getByText('Close project'));
+  expect(onClose).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByText('Close without saving'));
+  await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
+});
+
+it('refuses a module name that is not valid or already used', async () => {
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await userEvent.click(screen.getByText('Add module'));
+  const name = within(screen.getByRole('dialog')).getByLabelText('Module name');
+  await userEvent.type(name, 'Nav');
+  await userEvent.click(screen.getByText('Create'));
+  expect(screen.getByRole('alert').textContent).toContain('not a valid module name');
+  await userEvent.clear(name);
+  await userEvent.type(name, 'nav');
+  await userEvent.click(screen.getByText('Create'));
+  expect(screen.getByRole('alert').textContent).toContain('already used');
+  await userEvent.clear(name);
+  await userEvent.type(name, 'radio');
+  await userEvent.click(screen.getByText('Create'));
+  expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('radio');
+});
+
+/** An answer of the server that arrives when the test decides. */
+const delayed = <T,>() => {
+  let resolve: (value: T) => void = () => {};
+  const promise = new Promise<T>((done) => (resolve = done));
+  return { promise, resolve: (value: T) => act(async () => resolve(value)) };
+};
+
+it('keeps the edits and the history of the user that were made while a save ran', async () => {
+  const answer = delayed<Project>();
+  const save = vi.spyOn(api, 'save').mockReturnValueOnce(answer.promise).mockImplementation(async (draft) => project(draft, 'r3'));
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('Sent');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await describeModule('Later');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(vi.mocked(api.check).mock.lastCall![0].modules[0]!.comment).toBe('Later'));
+  const checks = vi.mocked(api.check).mock.calls.length;
+  await answer.resolve(project(save.mock.calls[0]![0], 'r2'));
+
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'Later');
+  expect(screen.getByText('Unsaved changes')).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement).disabled).toBe(false);
+  await vi.waitFor(() => expect(vi.mocked(api.check).mock.calls.length).toBeGreaterThan(checks));
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await screen.findByText('Saved');
+  expect(save.mock.lastCall![0].modules[0]!.comment).toBe('Later');
+  expect(save.mock.lastCall![1]).toBe('r2');
+});
+
+it('keeps the edits that were made while "Save mine" ran', async () => {
+  const answer = delayed<Project>();
+  const save = vi.spyOn(api, 'save').mockRejectedValueOnce(changedOnDisk()).mockReturnValueOnce(answer.promise);
+  vi.spyOn(api, 'reload').mockResolvedValue(project(start, 'r2'));
+  vi.spyOn(api, 'compare').mockResolvedValue({ name: 'Example', version: '1.0.0', changes: [] });
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('Sent');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await userEvent.click(await screen.findByText('Save mine'));
+  await describeModule('Later');
+  await userEvent.tab();
+  await answer.resolve(project(save.mock.calls[1]![0], 'r3'));
+
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'Later');
+  expect(screen.getByText('Unsaved changes')).toBeTruthy();
+});
+
+it('does not allow editing while it publishes', async () => {
+  const answer = delayed<Project>();
+  vi.spyOn(api, 'save').mockImplementation(async (draft) => project(draft, 'r2'));
+  const publish = vi.spyOn(api, 'publish').mockReturnValue(answer.promise);
+  const { container } = render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('New');
+  await userEvent.tab();
+  await vi.waitFor(() => expect(saveButton().disabled).toBe(false));
+  await userEvent.click(saveButton());
+  await screen.findByText('Saved');
+  await userEvent.click(screen.getByRole('tab', { name: /Changes/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+  const inert = () => [...container.querySelectorAll('[inert]')].map((element) => element.className);
+  const undo = screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;
+  expect(publish).toHaveBeenCalledOnce();
+  expect(inert()).toEqual(['tree', 'content']);
+  expect(undo.disabled).toBe(true);
+  await act(async () => void fireEvent.keyDown(window, { key: 'z', ctrlKey: true }));
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', 'New');
+
+  await answer.resolve(project({ ...start, modules: [{ ...start.modules[0]!, comment: 'New' }] }, 'r3'));
+  expect(inert()).toEqual([]);
+  expect(undo.disabled).toBe(false);
+  await act(async () => void fireEvent.keyDown(window, { key: 'z', ctrlKey: true }));
+  expect(screen.getByLabelText('Description')).toHaveProperty('value', '');
+});
+
+it('does not allow editing while it adds a file', async () => {
+  const answer = delayed<Project>();
+  vi.spyOn(api, 'include').mockReturnValue(answer.promise);
+  const unlisted = { code: 'project.module_unlisted', location: 'proto/extra/v1/extra.proto', parameters: [] };
+  const { container } = render(<Editor initial={{ ...project(start, 'r1'), loadWarnings: [unlisted] }} onClose={() => {}} />);
+  await userEvent.click(screen.getByRole('button', { name: /extra\.proto/ }));
+  expect(container.querySelectorAll('[inert]')).toHaveLength(2);
+
+  await answer.resolve(project(start, 'r2'));
+  expect(container.querySelectorAll('[inert]')).toHaveLength(0);
+});
+
+it('repeats a check that the server did not answer, until it succeeds or the draft changes', async () => {
+  vi.useFakeTimers();
+  try {
+    const unreachable = new ApiError([{ code: 'server.unreachable', location: '', parameters: [] }]);
+    const check = vi.spyOn(api, 'check').mockRejectedValue(unreachable);
+    render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+    const type = (text: string) => fireEvent.change(screen.getByLabelText('Description'), { target: { value: text } });
+    const commit = () => fireEvent.blur(screen.getByLabelText('Description'));
+    const wait = (time: number) => act(async () => void (await vi.advanceTimersByTimeAsync(time)));
+
+    type('First');
+    commit();
+    await wait(150);
+    expect(check).toHaveBeenCalledTimes(1);
+    await wait(1999);
+    expect(check).toHaveBeenCalledTimes(1);
+    await wait(1);
+    expect(check).toHaveBeenCalledTimes(2);
+
+    type('Second');
+    commit();
+    check.mockImplementation(async (draft) => checked(draft));
+    await wait(150);
+    expect(check).toHaveBeenCalledTimes(3);
+    expect(check.mock.lastCall![0].modules[0]!.comment).toBe('Second');
+    expect(saveButton().disabled).toBe(false);
+    await wait(10_000);
+    expect(check).toHaveBeenCalledTimes(3);
+
+    check.mockRejectedValueOnce(unreachable);
+    type('Third');
+    commit();
+    await wait(150);
+    expect(saveButton().disabled).toBe(true);
+    await wait(2000);
+    expect(saveButton().disabled).toBe(false);
+    expect(screen.queryByRole('alert')).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it('stops repeating a check when the editor is closed while it runs', async () => {
+  vi.useFakeTimers();
+  try {
+    let fail: (error: Error) => void = () => {};
+    const check = vi.spyOn(api, 'check').mockReturnValue(new Promise((_, reject) => (fail = reject)));
+    const { unmount } = render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+    fireEvent.change(screen.getByLabelText('Description'), { target: { value: 'New' } });
+    fireEvent.blur(screen.getByLabelText('Description'));
+    await act(async () => void (await vi.advanceTimersByTimeAsync(150)));
+    unmount();
+    await act(async () => fail(new ApiError([{ code: 'server.unreachable', location: '', parameters: [] }])));
+    await vi.advanceTimersByTimeAsync(10_000);
+
+    expect(check).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
+});

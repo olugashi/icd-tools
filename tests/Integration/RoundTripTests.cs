@@ -129,7 +129,7 @@ public sealed class RoundTripTests
             Assert.Equal(project.Read(module.Path), ProtoWriter.Write(module, types));
         }
 
-        Assert.Equal(project.Read("proto/icd/v1/options.proto"), ProtoWriter.OptionsFile);
+        Assert.Equal(project.Read("proto/icd/v1/options.proto"), OptionsProto.Content);
         Assert.Empty(await project.Store.CompareWithPublishedAsync(loaded, default));
     }
 
@@ -137,7 +137,7 @@ public sealed class RoundTripTests
     public async Task Saving_without_a_change_writes_nothing()
     {
         using var project = TestProject.WithModule(Everything);
-        project.Write("proto/icd/v1/options.proto", ProtoWriter.OptionsFile);
+        project.Write("proto/icd/v1/options.proto", OptionsProto.Content);
         var before = project.Snapshot();
         var loaded = await project.LoadAsync();
 

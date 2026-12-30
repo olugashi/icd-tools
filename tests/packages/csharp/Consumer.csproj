@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- run.mjs builds this package and passes its folder as a package source. -->
+    <PackageReference Include="GroundStation.Icd" Version="1.0.0" />
+  </ItemGroup>
+</Project>

@@ -11,3 +11,5 @@ Each decision has a short record. To change one, add a new record that replaces 
 | [0005](0005-buf-is-the-only-compiler.md) | buf is the only external compiler | Proposed |
 | [0006](0006-changing-an-address-is-breaking.md) | Changing a transport address is breaking | Proposed |
 | [0007](0007-the-message-option-marks-sent-messages.md) | The message option marks sent messages | Accepted |
+| [0008](0008-export-projects-instead-of-packages.md) | Export source projects instead of packages | Accepted |
+| [0009](0009-application-layer-in-the-host.md) | The host has an application layer | Proposed |

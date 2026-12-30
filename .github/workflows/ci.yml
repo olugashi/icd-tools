@@ -31,6 +31,7 @@ jobs:
       - run: npm run build
         working-directory: src/icd-ui
       - run: dotnet test icd-tools.slnx
+      - run: node tests/packages/run.mjs
 
   package:
     needs: test

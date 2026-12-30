@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api/client';
+import { api, toIssues } from '../api/client';
 import type { Change, Check, Comparison, Draft, Impact, Issue } from '../api/types';
 import { t, type TextKey } from '../texts';
-import { Problems, toIssues } from './common';
+import { Problems } from './common';
 import { FolderDialog } from './FolderDialog';
 
 interface ChangesPanelProps {

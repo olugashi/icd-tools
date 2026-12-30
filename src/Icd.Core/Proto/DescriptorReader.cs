@@ -11,8 +11,6 @@ public sealed record ReadResult(IReadOnlyList<IcdModule> Modules, IReadOnlyList<
 /// </summary>
 public static class DescriptorReader
 {
-    private const int IcdOption = 50001;
-
     /// <summary>Extension that <c>buf</c> adds to each file. It has no meaning for the ICD.</summary>
     private const int BufFileExtension = 8042;
 
@@ -25,7 +23,7 @@ public static class DescriptorReader
             foreach (var file in WireMessage.Parse(descriptorSet).Messages(1))
             {
                 var name = file.String(1);
-                if (name != ProtoWriter.OptionsImport && !name.StartsWith("google/protobuf/", StringComparison.Ordinal))
+                if (name != OptionsProto.ImportPath && !name.StartsWith("google/protobuf/", StringComparison.Ordinal))
                 {
                     modules.Add(new FileReader(file, name, errors, warnings).Read());
                 }
@@ -48,9 +46,9 @@ public static class DescriptorReader
 
     private static void CheckTypes(IcdModule module, TypeIndex types, List<Issue> errors)
     {
-        foreach (var type in ProtoWriter.AllMessages(module.Messages).SelectMany(m => m.Fields).Select(f => f.Type).Distinct())
+        foreach (var type in module.AllMessages().SelectMany(m => m.Fields).Select(f => f.Type).Distinct())
         {
-            if (!ScalarTypes.IsScalar(type) && types.Find(type) is null)
+            if (!ScalarTypes.IsScalar(type) && types.FileOf(type) is null)
             {
                 errors.Add(new Issue("proto.unsupported", module.Path, type));
             }
@@ -121,7 +119,7 @@ public static class DescriptorReader
         {
             Expect(source, path, 1, 2, 3, 4, 7, 8, 9, 10);
             var options = source.Message(7);
-            Expect(options, path, 3, 7, IcdOption);
+            Expect(options, path, 3, 7, OptionsProto.ExtensionNumber);
 
             var nested = source.Messages(3).ToList();
             var maps = nested.Where(m => m.Message(7).Bool(7)).ToDictionary(m => m.String(1));
@@ -137,7 +135,7 @@ public static class DescriptorReader
                 Name = source.String(1),
                 Comment = Comment(path),
                 Deprecated = options.Bool(3),
-                Info = options.Has(IcdOption) ? ReadInfo(options.Message(IcdOption), path) : null,
+                Info = options.Has(OptionsProto.ExtensionNumber) ? ReadInfo(options.Message(OptionsProto.ExtensionNumber), path) : null,
                 Fields = fields,
                 Groups = [.. groups.Select((g, i) => (Name: g.String(1), Path: $"{path},8,{i}"))
                     .Where(g => fields.Any(f => f.Group == g.Name))
@@ -173,8 +171,8 @@ public static class DescriptorReader
         {
             Expect(source, path, 1, 3, 4, 5, 6, 8, 9, 10, 17);
             var options = source.Message(8);
-            Expect(options, path, 3, IcdOption);
-            var info = options.Message(IcdOption);
+            Expect(options, path, 3, OptionsProto.ExtensionNumber);
+            var info = options.Message(OptionsProto.ExtensionNumber);
             Expect(info, path, 1, 2, 3);
 
             var fieldName = source.String(1);

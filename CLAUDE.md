@@ -15,6 +15,7 @@ The main session coordinates. It delegates work to the agents in `.claude/agents
 | `host-developer` | API, external tools, Git check and packaging | `src/Icd.Host/`, its unit tests, `build/` |
 | `ui-developer` | Web UI | `src/icd-ui/`, including its component tests |
 | `qa-engineer` | Integration, round-trip and end-to-end tests | `tests/Integration/`, `tests/e2e/`, `examples/` |
+| `software-architect` | Structure of the code, refactoring without a change in behaviour | `src/`, its tests, `docs/architecture.md`, `docs/decisions/` |
 | `reviewer` | Independent review | Nothing |
 
 Unit tests for `Icd.Core` and `Icd.Host` are in `tests/Icd.Core.Tests/` and `tests/Icd.Host.Tests/`.
