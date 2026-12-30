@@ -1,9 +1,14 @@
-import { type DragEvent, useRef, useState } from 'react';
-import type { Draft, Enum, Message } from '../api/types';
-import { parentPathOf, type NewItem, type Path, type TypeInfo } from '../model/draft';
+import { type DragEvent, type KeyboardEvent, useRef, useState } from 'react';
+import type { Draft, Enum, Message, Module } from '../api/types';
+import { getAt, modulePathOf, parentPathOf, type NewItem, type Path, type TypeInfo } from '../model/draft';
+import { readSetting, saveSetting } from '../settings';
 import { t } from '../texts';
 
+const kinds = ['message', 'structure', 'enum'] as const;
+
 interface ModuleTreeProps {
+  /** The project whose expanded modules are remembered. */
+  project: string;
   /** The tree cannot be used now. */
   inert: boolean;
   draft: Draft;
@@ -28,14 +33,65 @@ export function ModuleTree(props: ModuleTreeProps) {
   const [over, setOver] = useState<number | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const query = search.trim().toLowerCase();
+  const [kind, setKind] = useState<TypeInfo['kind'] | null>(null);
+
+  // A module is known by its file, because its name and its position can change.
+  const setting = `expanded.${props.project}`;
+  const fileOf = (path: Path) => getAt<{ path: string }>(draft, modulePathOf(path))?.path;
+  const [expanded, setExpanded] = useState<string[]>(() => readSetting<string[]>(setting, Array.isArray) ?? []);
+  const expand = (files: string[]) => {
+    setExpanded(files);
+    saveSetting(setting, files);
+  };
+  const toggle = (file: string, open: boolean) =>
+    expand([...expanded.filter((item) => item !== file), ...(open ? [file] : [])]);
 
   // A message matches by its own name, by a field, or by something inside it.
-  const matchesEnum = (item: Enum) =>
-    [item.name, ...item.values.map((value) => value.name)].some((name) => name.toLowerCase().includes(query));
-  const matches = (message: Message): boolean =>
-    [message.name, ...message.fields.map((field) => field.name)].some((name) => name.toLowerCase().includes(query)) ||
-    message.messages.some(matches) ||
-    message.enums.some(matchesEnum);
+  // With `all`, the name of the module matches the search, so only the kind matters.
+  const fits = (itemKind: TypeInfo['kind'], all: boolean, items: { name: string }[]) =>
+    (kind === null || kind === itemKind) && (all || items.some(({ name }) => name.toLowerCase().includes(query)));
+  const matchesEnum = (item: Enum, all: boolean) => fits('enum', all, [item, ...item.values]);
+  const matchesItself = (message: Message, all: boolean) =>
+    fits(message.info ? 'message' : 'structure', all, [message, ...message.fields]);
+  const matches = (message: Message, all: boolean): boolean =>
+    matchesItself(message, all) ||
+    message.messages.some((item) => matches(item, all)) ||
+    message.enums.some((item) => matchesEnum(item, all));
+  const nameMatches = (module: { name: string }) => module.name.toLowerCase().includes(query);
+  const isVisible = (module: Module) => {
+    const all = nameMatches(module);
+    return (
+      (kind === null && all) ||
+      module.messages.some((item) => matches(item, all)) ||
+      module.enums.some((item) => matchesEnum(item, all))
+    );
+  };
+
+  // Show an element that was selected somewhere else, such as a new one.
+  const [shownSelection, setShownSelection] = useState<Path | null>(null);
+  if (selection !== shownSelection) {
+    setShownSelection(selection);
+    const file = fileOf(selection);
+    if (file !== undefined) {
+      if (!expanded.includes(file) && (selection.includes('/', 8) || shownSelection === null)) {
+        toggle(file, true);
+      }
+      const parts = selection.split('/');
+      const all = nameMatches(getAt<Module>(draft, modulePathOf(selection))!);
+      const item = getAt<Message | Enum | Module>(draft, selection);
+      const hidden =
+        item &&
+        ('package' in item
+          ? !isVisible(item)
+          : parts.at(-2) === 'enums'
+            ? !matchesEnum(item as Enum, all)
+            : !matches(item as Message, all));
+      if (hidden) {
+        setSearch('');
+        setKind(null);
+      }
+    }
+  }
 
   const endDrag = () => {
     setDragged(null);
@@ -67,12 +123,12 @@ export function ModuleTree(props: ModuleTreeProps) {
     };
   };
 
-  const node = (path: Path, name: string, kind: 'module' | TypeInfo['kind']) => (
+  const node = (path: Path, name: string, kind: 'module' | TypeInfo['kind'], className = '', problem = problems.has(path)) => (
     <button
       type="button"
-      className={`node ${kind}`}
+      className={`node ${kind} ${className}`}
       aria-current={selection === path || undefined}
-      title={kind === 'module' ? undefined : t(`types.kind.${kind}`)}
+      title={kind === 'module' ? name : `${name} (${t(`types.kind.${kind}`)})`}
       onClick={() => onSelect(path)}
       draggable={kind !== 'module'}
       onDragStart={(event) => {
@@ -84,11 +140,13 @@ export function ModuleTree(props: ModuleTreeProps) {
       }}
       onDragEnd={endDrag}
     >
-      <span className="kind" aria-hidden="true">
-        {{ module: '▪', message: 'M', structure: 'S', enum: 'E' }[kind]}
-      </span>
-      {name || '—'}
-      {problems.has(path) && <span className="dot" role="img" aria-label={t('panel.problems')} />}
+      {kind !== 'module' && (
+        <span className="kind" aria-hidden="true">
+          {{ message: 'M', structure: 'S', enum: 'E' }[kind]}
+        </span>
+      )}
+      <span className="text">{name || '—'}</span>
+      {problem && <span className="dot" role="img" aria-label={t('panel.problems')} />}
     </button>
   );
 
@@ -114,9 +172,9 @@ export function ModuleTree(props: ModuleTreeProps) {
     <ul>
       {messages.map(
         (message, index) =>
-          (all || matches(message)) && (
+          matches(message, all) && (
             <li key={index}>
-              {node(`${path}/messages/${index}`, message.name, message.info ? 'message' : 'structure')}
+              {node(`${path}/messages/${index}`, message.name, message.info ? 'message' : 'structure', matchesItself(message, all) ? '' : 'around')}
               {adders(`${path}/messages/${index}`)}
               {children(`${path}/messages/${index}`, message.messages, message.enums, all)}
             </li>
@@ -124,15 +182,13 @@ export function ModuleTree(props: ModuleTreeProps) {
       )}
       {enums.map(
         (item, index) =>
-          (all || matchesEnum(item)) && <li key={index}>{node(`${path}/enums/${index}`, item.name, 'enum')}</li>,
+          matchesEnum(item, all) && <li key={index}>{node(`${path}/enums/${index}`, item.name, 'enum')}</li>,
       )}
     </ul>
   );
 
-  const visible = draft.modules.map(
-    (module) =>
-      module.name.toLowerCase().includes(query) || module.messages.some(matches) || module.enums.some(matchesEnum),
-  );
+  const visible = draft.modules.map(isVisible);
+  const anyExpanded = draft.modules.some((module) => expanded.includes(module.path));
 
   return (
     <nav className="tree" aria-label={t('tree.label')} inert={props.inert}>
@@ -140,17 +196,68 @@ export function ModuleTree(props: ModuleTreeProps) {
         type="search" placeholder={t('tree.search')} aria-label={t('tree.search')} value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
+      {draft.modules.length > 0 && (
+        <>
+          <div className="kinds" role="group" aria-label={t('tree.show')}>
+            {[null, ...kinds].map((name) => (
+              <button key={name ?? '*'} type="button" aria-pressed={kind === name} onClick={() => setKind(name)}>
+                {t(`tree.show.${name ?? 'all'}`)}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button" className="link" disabled={query !== ''}
+            onClick={() => expand(anyExpanded ? [] : draft.modules.map((module) => module.path))}
+          >
+            {t(anyExpanded ? 'tree.collapse_all' : 'tree.expand_all')}
+          </button>
+        </>
+      )}
       {draft.modules.length === 0 && <p className="hint">{t('tree.empty')}</p>}
-      {draft.modules.length > 0 && !visible.includes(true) && <p className="hint">{t('tree.no_match')}</p>}
+      {draft.modules.length > 0 && !visible.includes(true) && (
+        <>
+          <p className="hint">{t('tree.no_match')}</p>
+          <button
+            type="button" className="link"
+            onClick={() => {
+              setSearch('');
+              setKind(null);
+            }}
+          >
+            {t('tree.clear')}
+          </button>
+        </>
+      )}
       <ul>
         {draft.modules.map((module, index) => {
           const path = `modules/${index}`;
+          // A search looks into every module.
+          const open = query !== '' || expanded.includes(module.path);
+          const count = module.messages.length + module.enums.length;
           return (
             visible[index] && (
               <li key={index} {...dropOn(index)}>
-                {node(path, module.name, 'module')}
+                <div
+                  className="module-row"
+                  onKeyDown={(event: KeyboardEvent) => {
+                    if (query === '' && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+                      event.preventDefault();
+                      toggle(module.path, event.key === 'ArrowRight');
+                    }
+                  }}
+                >
+                  <button
+                    type="button" className="toggle" aria-expanded={open} disabled={query !== ''}
+                    aria-label={t(open ? 'tree.collapse' : 'tree.expand', module.name)}
+                    onClick={() => toggle(module.path, !open)}
+                  >
+                    {open ? '▾' : '▸'}
+                  </button>
+                  {node(path, module.name, 'module', '', problems.has(path) || (!open && [...problems].some((item) => item.startsWith(`${path}/`))))}
+                  {!open && <span className="count">{count}</span>}
+                </div>
                 {adders(path)}
-                {children(path, module.messages, module.enums, module.name.toLowerCase().includes(query))}
+                {open && children(path, module.messages, module.enums, nameMatches(module))}
               </li>
             )
           );

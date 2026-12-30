@@ -138,7 +138,7 @@ it('asks before it closes a project with unsaved changes', async () => {
   render(<Editor initial={project(start, 'r1')} onClose={onClose} />);
   await describeModule('New');
   await userEvent.tab();
-  await userEvent.click(screen.getByText('Close project'));
+  await userEvent.click(screen.getByText('← Projects'));
   expect(onClose).not.toHaveBeenCalled();
   await userEvent.click(screen.getByText('Close without saving'));
   await vi.waitFor(() => expect(onClose).toHaveBeenCalledOnce());
@@ -353,6 +353,7 @@ it('moves a type by dropping it on another module, and undoes it', async () => {
   render(<Editor initial={published} onClose={() => {}} />);
   const dataTransfer = { setData: () => {}, effectAllowed: '' };
 
+  await userEvent.click(screen.getByLabelText('Expand common'));
   fireEvent.dragStart(treeNode('Report'), { dataTransfer });
   fireEvent.dragOver(treeNode('Header'), { dataTransfer });
   fireEvent.drop(treeNode('Header'), { dataTransfer });
@@ -368,6 +369,7 @@ it('moves a type with the list of modules, unless the name is used there', async
   const used = { ...twoModules, modules: [start.modules[0]!, { ...newModule('common'), messages: [newMessage('Header'), newMessage('Report')] }] };
   render(<Editor initial={project(used, 'r1')} onClose={() => {}} />);
 
+  await userEvent.click(screen.getByLabelText('Expand common'));
   await userEvent.click(treeNode('Header'));
   await userEvent.selectOptions(screen.getByLabelText('Module'), 'nav');
   expect(screen.getByText(/Header is now in nav/)).toBeTruthy();

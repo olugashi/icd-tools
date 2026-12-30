@@ -135,6 +135,8 @@ export interface ProjectSummary {
   version: string | null;
   modules: number;
   errors: Issue[];
+  /** The user removed it from the list. Its files are still there. */
+  removed: boolean;
 }
 
 export interface AppState {

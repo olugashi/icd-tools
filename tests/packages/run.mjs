@@ -46,7 +46,7 @@ try {
 
 if (languages.includes('csharp')) {
   const source = join(target, 'csharp');
-  run('dotnet', ['pack', '--configuration', 'Release', '--output', 'dist'], source);
+  run('dotnet', ['build', '--configuration', 'Release'], source);
   const consumer = join(work, 'consumer');
   cpSync(join(here, 'csharp'), consumer, { recursive: true });
   // A separate package folder, so that an older build of the same version is not used.

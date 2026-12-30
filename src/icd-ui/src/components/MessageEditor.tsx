@@ -17,9 +17,13 @@ interface MessageEditorProps {
   issues: Issue[];
   onDelete: () => void;
   onSelect: (path: Path) => void;
+  initialRow?: number;
+  onRow?: (row: number) => void;
+  onInspect?: (row: number, focus: boolean) => void;
 }
 
-export function MessageEditor({ message, path, draft, edit, types, issues, onDelete, onSelect }: MessageEditorProps) {
+export function MessageEditor(props: MessageEditorProps) {
+  const { message, path, draft, edit, types, issues, onDelete, onSelect } = props;
   const info = message.info;
   /** Keeps the details, in case the user chooses the wrong kind and returns. */
   const lastInfo = useRef(info ?? emptyInfo);
@@ -67,6 +71,7 @@ export function MessageEditor({ message, path, draft, edit, types, issues, onDel
       <Outdated value={message.deprecated} onChange={(deprecated) => set({ deprecated })} />
       <FieldTable
         message={message} path={path} edit={edit} types={types} issues={issues}
+        initialRow={props.initialRow} onRow={props.onRow} onInspect={props.onInspect}
         module={getAt<{ name: string }>(draft, modulePathOf(path))?.name ?? ''}
       />
       <Retired reserved={message.reserved} />

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Issue } from '../api/types';
 import { isUnlisted } from '../model/issues';
 import { t } from '../texts';
@@ -5,7 +6,7 @@ import { ChangesPanel } from './ChangesPanel';
 import { ProblemsPanel } from './ProblemsPanel';
 import type { DraftModel } from './useDraft';
 
-const tabs = ['preview', 'problems', 'changes'] as const;
+const tabs = ['preview', 'type', 'problems', 'changes'] as const;
 export type Tab = (typeof tabs)[number];
 
 interface SidePanelProps {
@@ -14,13 +15,15 @@ interface SidePanelProps {
   busy: boolean;
   /** The file of the selected module, if a module is selected. */
   file: string | undefined;
+  /** What is inside the type of the selected field. */
+  type: ReactNode;
   onTab: (tab: Tab) => void;
   onSelect: (issue: Issue) => void;
   onPublish: (version: string) => Promise<void>;
 }
 
 /** Shows the file, the problems and the changes of the draft. */
-export function SidePanel({ model, tab, busy, file, onTab, onSelect, onPublish }: SidePanelProps) {
+export function SidePanel({ model, tab, busy, file, type, onTab, onSelect, onPublish }: SidePanelProps) {
   const { project, draft, check, dirty } = model;
   const hasErrors = check.errors.length > 0;
   const count = check.errors.length + check.warnings.length;
@@ -49,6 +52,7 @@ export function SidePanel({ model, tab, busy, file, onTab, onSelect, onPublish }
           ) : (
             <p className="hint">{t('preview.none')}</p>
           ))}
+        {tab === 'type' && type}
         {tab === 'problems' && (
           <ProblemsPanel
             draft={draft} errors={check.errors} warnings={check.warnings}

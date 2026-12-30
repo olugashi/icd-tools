@@ -14,6 +14,8 @@ public sealed record FolderRequest(string Path);
 
 public sealed record CreateRequest(string Directory, string Name);
 
+public sealed record RemovedRequest(string Directory, bool Removed);
+
 public sealed record OpenRequest(string Directory);
 
 public sealed record DraftRequest(IcdDraft Draft);

@@ -13,13 +13,15 @@ interface TypeInputProps {
   describedBy?: string;
   data: Record<`data-${string}`, string | number>;
   onCommit: (text: string) => void;
+  /** Shows what is inside the type. With `focus`, the keyboard goes there too. */
+  onInspect?: (focus: boolean) => void;
 }
 
 /**
  * Chooses a type. The list shows the standard types and the types of each module in separate groups,
  * so the user decides where a type comes from. The text of the cell searches the list.
  */
-export function TypeInput({ value, label, types, module, invalid, describedBy, data, onCommit }: TypeInputProps) {
+export function TypeInput({ value, label, types, module, invalid, describedBy, data, onCommit, onInspect }: TypeInputProps) {
   const id = useId();
   const shown = types.label(value);
   const [text, setText] = useState(shown);
@@ -100,8 +102,17 @@ export function TypeInput({ value, label, types, module, invalid, describedBy, d
     close();
   };
 
+  // A standard type has nothing inside. While the user types, the cell does not show the type of the field.
+  const canInspect = onInspect !== undefined && text === shown && types.options.some((option) => option.type === value && option.kind !== 'standard');
+
   const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key === 'F4') {
+    if (event.key === 'F4' && event.shiftKey) {
+      event.preventDefault();
+      if (canInspect) {
+        close();
+        onInspect(true);
+      }
+    } else if (event.key === 'F4') {
       event.preventDefault();
       open ? close() : show();
     } else if (open && (event.key === 'ArrowDown' || event.key === 'ArrowUp') && !event.altKey) {
@@ -140,12 +151,32 @@ export function TypeInput({ value, label, types, module, invalid, describedBy, d
           show();
         }}
         onClick={() => !open && show()}
+        onMouseDown={(event) => {
+          // The second click would select a word.
+          if (event.detail === 2 && canInspect) {
+            event.preventDefault();
+          }
+        }}
+        onDoubleClick={() => {
+          if (canInspect) {
+            close();
+            onInspect(false);
+          }
+        }}
         onKeyDown={onKeyDown}
         onBlur={() => {
           report(text);
           close();
         }}
       />
+      {canInspect && (
+        <button
+          type="button" className="inspect" tabIndex={-1} title={t('inspect.show')}
+          aria-label={t('inspect.show_row', Number(data['data-row']) + 1)} onClick={() => onInspect(false)}
+        >
+          ›
+        </button>
+      )}
       {open && (
         // Keep the focus in the cell while the user clicks in the list.
         <div className="type-popup" ref={popup} onMouseDown={(event) => event.preventDefault()}>

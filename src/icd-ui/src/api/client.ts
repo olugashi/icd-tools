@@ -59,6 +59,7 @@ export const api = {
   folders: (path?: string) => send<Folder>('GET', `/folders${path ? `?path=${encodeURIComponent(path)}` : ''}`),
   setRoot: (path: string) => send<void>('PUT', '/root', { path }),
   projects: () => send<ProjectSummary[]>('GET', '/projects'),
+  setRemoved: (directory: string, removed: boolean) => send<void>('PUT', '/projects/removed', { directory, removed }),
   create: (directory: string, name: string) => send<{ path: string }>('POST', '/projects', { directory, name }),
   open: async (directory: string) => {
     const project = await send<Project>('POST', '/project/open', { directory });

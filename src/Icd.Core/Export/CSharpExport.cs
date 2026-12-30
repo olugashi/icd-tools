@@ -1,10 +1,11 @@
 using System.Security;
+using System.Text.RegularExpressions;
 using Icd.Core.Model;
 
 namespace Icd.Core.Export;
 
 /// <summary>A .NET project that <c>dotnet pack</c> builds into a NuGet package.</summary>
-public sealed class CSharpExport : LanguageExport
+public sealed partial class CSharpExport : LanguageExport
 {
     public override string Id => "csharp";
 
@@ -24,7 +25,11 @@ public sealed class CSharpExport : LanguageExport
                     <TargetFramework Condition="'$(TargetFramework)' == ''">net10.0</TargetFramework>
                     <GoogleProtobufVersion Condition="'$(GoogleProtobufVersion)' == ''">3.37.1</GoogleProtobufVersion>
                     <GrpcToolsVersion Condition="'$(GrpcToolsVersion)' == ''">2.86.0</GrpcToolsVersion>
+                    <PackageId>{name}</PackageId>
                     <Version>{source.Version}</Version>
+                    <!-- Every build also creates the NuGet package, in the folder dist. -->
+                    <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
+                    <PackageOutputPath Condition="'$(PackageOutputPath)' == ''">$(MSBuildProjectDirectory)/dist</PackageOutputPath>
                     <Description>Messages of the ICD "{SecurityElement.Escape(source.Name)}".</Description>
                     <GenerateDocumentationFile>true</GenerateDocumentationFile>
                     <NoWarn>$(NoWarn);CS1591</NoWarn>
@@ -38,7 +43,7 @@ public sealed class CSharpExport : LanguageExport
                 </Project>
 
                 """.ReplaceLineEndings("\n"),
-            [".gitignore"] = "bin/\nobj/\n",
+            [".gitignore"] = "bin/\nobj/\ndist/\n",
             ["README.md"] = $"""
                 # {name}
 
@@ -47,16 +52,19 @@ public sealed class CSharpExport : LanguageExport
                 ## Build
 
                 ```sh
-                dotnet pack --configuration Release --output dist
+                dotnet build --configuration Release
                 ```
 
-                This creates `dist/{name}.{source.Version}.nupkg`. The build needs the .NET SDK and the packages `Google.Protobuf` and `Grpc.Tools`. In a closed network, copy them to your package feed first. A program that uses the package needs only `Google.Protobuf`.
+                This, or a build in Visual Studio, creates `dist/{name}.{source.Version}.nupkg`. The build needs the .NET SDK and the packages `Google.Protobuf` and `Grpc.Tools`. In a closed network, copy them to your package feed first. A program that uses the package needs only `Google.Protobuf`.
 
                 """.ReplaceLineEndings("\n"),
         };
     }
 
-    /// <summary>Without a namespace of its own, a module such as <c>common.v1</c> gets <c>GroundStation.Icd.Common.V1</c>.</summary>
+    /// <summary>
+    /// Without a namespace of its own, a module gets the names of the project and the module, and the version, such as
+    /// <c>GroundStation.Common.V1</c>. Other parts of the package, such as a company, would only make it longer.
+    /// </summary>
     private static IcdModule WithNamespace(IcdModule module, string root)
     {
         if (module.Options.Any(o => o.Name == "csharp_namespace"))
@@ -64,8 +72,12 @@ public sealed class CSharpExport : LanguageExport
             return module;
         }
 
-        var parts = module.Package.Split('.').Select(part =>
-            string.Concat(part.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w[1..])));
-        return module with { Options = [.. module.Options, new FileOption("csharp_namespace", $"{root}.{string.Join('.', parts)}")] };
+        var last = module.Package.Split('.')[^1];
+        var version = Version().IsMatch(last) ? $".{last.ToUpperInvariant()}" : "";
+        var name = string.Concat(module.Name.Split('_', StringSplitOptions.RemoveEmptyEntries).Select(w => char.ToUpperInvariant(w[0]) + w[1..]));
+        return module with { Options = [.. module.Options, new FileOption("csharp_namespace", $"{root}.{name}{version}")] };
     }
+
+    [GeneratedRegex(@"\Av[0-9]")]
+    private static partial Regex Version();
 }

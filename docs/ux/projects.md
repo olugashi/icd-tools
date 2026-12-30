@@ -6,7 +6,7 @@
 
 ## Layout
 
-A header with the product name. Below it, the buttons **Open project** and **New project**, the projects folder with a **Change folder** button, and a table: project, folder and version.
+A header with the product name. Below it, the buttons **Open project** and **New project**, the projects folder with a **Change folder** button, and a table: project, folder and version. **Remove from list** hides a project without a question, because no file is deleted. A message says so. **Show removed projects** lists them again, with **Put back**.
 
 **Open project** chooses the folder of a project. **New project** asks for a name and a folder, which can be empty or not exist yet.
 
@@ -15,6 +15,7 @@ A header with the product name. Below it, the buttons **Open project** and **New
 | State | What the user sees |
 | --- | --- |
 | No folder chosen | An explanation, **Open project**, **New project** and **Choose projects folder** |
+| All projects removed | An explanation and **Show removed projects** |
 | No projects found | An explanation and **New project** |
 | `buf` is missing | A message at the top that says what to do |
 | Project file has an error | The error in the row. The project cannot be opened |

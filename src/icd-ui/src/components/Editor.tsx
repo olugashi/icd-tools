@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api/client';
 import type { Draft, Enum, Message, Module, Project } from '../api/types';
 import { allTypes, elementPathOf, fullName, getAt, modulePathOf, moveToModule, newItem, newModule, parentPathOf, type NewItem, type Path, removeAt, updateAt } from '../model/draft';
@@ -9,11 +9,13 @@ import { Problems } from './common';
 import { CloseDialog, ConflictDialog, DeleteDialog, NewModuleDialog } from './EditorDialogs';
 import { EnumEditor } from './EnumEditor';
 import { ExportDialog } from './ExportDialog';
+import { Columns } from './Columns';
 import { MessageEditor } from './MessageEditor';
 import { ModuleEditor } from './ModuleEditor';
 import { ModuleTree } from './ModuleTree';
 import { SidePanel, type Tab } from './SidePanel';
 import { ThemeSelect } from './ThemeSelect';
+import { focusTypeCell, TypePanel } from './TypePanel';
 import { useDraft } from './useDraft';
 import { useSaving } from './useSaving';
 import { useLeaveWarning, useShortcuts } from './useShortcuts';
@@ -29,10 +31,47 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
   const [dialog, setDialog] = useState<'close' | 'module' | 'export' | null>(null);
   /** The result of the last move. With a type, it is true only while that type exists. */
   const [notice, setNotice] = useState<{ text: string; type?: string } | null>(null);
+  /** The selected field of the selected message. */
+  const [row, setRow] = useState(0);
+  /** The messages that the user came from, with the place in each one. Their paths can change, their names stay. */
+  const [visited, setVisited] = useState<{ type: string; row: number; scroll: number }[]>([]);
+  const content = useRef<HTMLElement>(null);
+  const [returned, setReturned] = useState<{ row: number; scroll: number } | null>(null);
+  /** Counts how often the keyboard went to the type panel. */
+  const [typeFocus, setTypeFocus] = useState(0);
   const select = (path: Path) => {
     setSelection(path);
+    setRow(0);
+    setVisited([]);
     setNotice(null);
   };
+  /** Follows a link inside the content. The user can go back. */
+  const follow = (path: Path) => {
+    setVisited([...visited, { type: fullName(draft, selection), row, scroll: content.current?.scrollTop ?? 0 }]);
+    setSelection(path);
+    setRow(0);
+    setNotice(null);
+  };
+  const back = visited.flatMap((place, index) => {
+    const type = allTypes(draft).find((item) => item.name === place.type);
+    return type ? [{ ...place, index, path: type.path }] : [];
+  }).at(-1);
+  const goBack = (place: NonNullable<typeof back>) => {
+    setVisited(visited.slice(0, place.index));
+    setSelection(place.path);
+    setRow(place.row);
+    setNotice(null);
+    setReturned(place);
+  };
+  useEffect(() => {
+    if (returned) {
+      focusTypeCell(returned.row);
+      if (content.current) {
+        content.current.scrollTop = returned.scroll;
+      }
+      setReturned(null);
+    }
+  }, [returned]);
   const [deleting, setDeleting] = useState<Path | null>(null);
 
   // Publishing and adding a file replace the draft, so it must not change until the answer is there.
@@ -70,7 +109,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
   const add = (parent: Path, kind: NewItem) => {
     const { list, index, item } = newItem(draft, parent, kind);
     edit((current) => updateAt<unknown[]>(current, list, (items) => [...items, item]));
-    setSelection(`${list}/${index}`);
+    select(`${list}/${index}`);
   };
 
   const move = (path: Path, target: number) => {
@@ -84,13 +123,13 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
     edit((current) => moveToModule(current, path, target)?.draft ?? current);
     const before = fullName(draft, path);
     const published = allTypes({ name: '', modules: project.published ?? [] }).some((type) => type.name === before);
-    setSelection(moved.path);
+    select(moved.path);
     setNotice({ text: t(published ? 'move.breaking' : 'move.done', name, to), type: fullName(moved.draft, moved.path) });
   };
 
   const addModule = (name: string) => {
     edit((current) => ({ ...current, modules: [...current.modules, newModule(name)] }));
-    setSelection(`modules/${draft.modules.length}`);
+    select(`modules/${draft.modules.length}`);
     setDialog(null);
   };
 
@@ -98,7 +137,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
     saving.run(async () => {
       const name = path.split('/').at(-1)!.replace(/\.proto$/, '').replace(/^\d+/, '');
       await replaceWith(() => api.include(path, name, project.revision));
-      setSelection(`modules/${draft.modules.length}`);
+      select(`modules/${draft.modules.length}`);
     });
 
   const importFiles = (files: File[]) =>
@@ -108,21 +147,32 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
       select(`modules/${draft.modules.length}`);
     });
 
+  const inspect = (index: number, focus: boolean) => {
+    setRow(index);
+    setTab('type');
+    if (focus) {
+      setTypeFocus((count) => count + 1);
+    }
+  };
+
   const remove = (path: Path) => {
     edit((current) => removeAt(current, path));
-    setSelection(parentPathOf(path) || (draft.modules.length > 1 ? 'modules/0' : ''));
+    select(parentPathOf(path) || (draft.modules.length > 1 ? 'modules/0' : ''));
     setDeleting(null);
   };
 
   /** What the editors of a module, a message and an enum have in common. */
   const common = {
     path: selection, draft, edit, issues: issuesIn([...check.errors, ...check.warnings], selection),
-    onDelete: () => setDeleting(selection), onSelect: select,
+    onDelete: () => setDeleting(selection), onSelect: follow,
   };
 
   return (
     <div className="editor">
       <header className="top-bar">
+        <button type="button" title={t('editor.projects_hint')} onClick={() => (dirty ? setDialog('close') : void close())}>
+          ← {t('editor.projects')}
+        </button>
         <div className="identity">
           <strong>{draft.name}</strong>
           <span className="hint">
@@ -144,14 +194,12 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
         <button type="button" onClick={() => setDialog('export')}>
           {t('export.open')}
         </button>
-        <button type="button" onClick={() => (dirty ? setDialog('close') : void close())}>
-          {t('editor.close')}
-        </button>
         <ThemeSelect />
       </header>
       <Problems issues={model.problems} />
-      <div className="columns">
-        <ModuleTree
+      <Columns
+        start={<ModuleTree
+          project={project.directory}
           inert={locked}
           draft={draft}
           selection={selection}
@@ -164,8 +212,25 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
           onAddModule={() => setDialog('module')}
           onInclude={(path) => void include(path)}
           onImport={(files) => void importFiles(files)}
-        />
-        <main className="content" inert={locked}>
+        />}
+        end={<SidePanel
+          model={model} tab={tab} busy={busy} file={module?.path} onTab={setTab}
+          type={
+            <TypePanel
+              draft={draft} field={selected && 'fields' in selected ? selected.fields[Math.min(row, selected.fields.length - 1)] : undefined}
+              focus={typeFocus} onOpen={follow} onLeave={() => focusTypeCell(row)}
+            />
+          }
+          onSelect={(issue) => select(elementPathOf(issue.location))}
+          onPublish={(version) => replaceWith(() => api.publish(version, project.revision))}
+        />}
+      >
+        <main className="content" inert={locked} ref={content}>
+          {back && (
+            <button type="button" className="link" onClick={() => goBack(back)}>
+              ← {t('editor.back', back.type.split('.').at(-1)!)}
+            </button>
+          )}
           {!selected && <p className="empty">{t('editor.select')}</p>}
           {notice && (!notice.type || allTypes(draft).some((type) => type.name === notice.type)) && (
             <p className="message info" role="status">
@@ -189,17 +254,12 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
             </label>
           )}
           {selected && 'package' in selected && <ModuleEditor key={selection} module={selected} {...common} />}
-          {selected && 'fields' in selected && <MessageEditor key={selection} message={selected} types={types} {...common} />}
+          {selected && 'fields' in selected && <MessageEditor key={selection} message={selected} types={types} {...common} initialRow={row} onRow={setRow} onInspect={inspect} />}
           {selected && 'values' in selected && (
             <EnumEditor key={selection} item={selected} published={project.published} {...common} />
           )}
         </main>
-        <SidePanel
-          model={model} tab={tab} busy={busy} file={module?.path} onTab={setTab}
-          onSelect={(issue) => setSelection(elementPathOf(issue.location))}
-          onPublish={(version) => replaceWith(() => api.publish(version, project.revision))}
-        />
-      </div>
+      </Columns>
       {dialog === 'close' && <CloseDialog onClose={() => setDialog(null)} onDiscard={() => void close()} />}
       {dialog === 'export' && <ExportDialog pending={check.changes.length > 0} onClose={() => setDialog(null)} />}
       {dialog === 'module' && (
@@ -211,7 +271,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
           conflict={conflict} busy={busy} onClose={saving.dismissConflict}
           onLoad={() => {
             model.replace(conflict.disk);
-            setSelection(firstModule(conflict.disk.check.draft));
+            select(firstModule(conflict.disk.check.draft));
             saving.dismissConflict();
           }}
           onOverwrite={() => void saving.overwrite(conflict)}

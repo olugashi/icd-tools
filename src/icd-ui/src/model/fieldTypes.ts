@@ -11,6 +11,9 @@ export const mapKeyTypes = scalarTypes.filter((type) => !['double', 'float', 'by
 
 const wellKnownTypes = ['google.protobuf.Timestamp', 'google.protobuf.Duration'];
 
+/** A type that has nothing inside. */
+export const isStandardType = (type: string) => [...scalarTypes, ...wellKnownTypes].includes(type);
+
 /** Words that people use for a type. */
 const aliases: Record<string, string> = {
   text: 'string', str: 'string', decimal: 'double', real: 'double', number: 'double',

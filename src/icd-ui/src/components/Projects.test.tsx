@@ -48,3 +48,24 @@ it('opens the folder of a project, and shows why another folder does not open', 
 
   await waitFor(() => expect(onOpen).toHaveBeenCalledWith(project));
 });
+
+it('removes a project from the list and puts it back', async () => {
+  let removed = false;
+  vi.spyOn(api, 'state').mockResolvedValue({ root: '/icd', openProject: null, bufVersion: '1' });
+  vi.spyOn(api, 'projects').mockImplementation(async () => [
+    { directory: '/icd/radar', folder: 'radar', name: 'Radar', version: '1.0.0', modules: 1, errors: [], removed },
+  ]);
+  const set = vi.spyOn(api, 'setRemoved').mockImplementation(async (_, value) => {
+    removed = value;
+  });
+  render(<Projects onOpen={() => {}} />);
+
+  await userEvent.click(await screen.findByLabelText('Remove from list Radar'));
+  await screen.findByText(/Radar was removed from the list. Its files were not deleted/);
+  expect(set).toHaveBeenCalledWith('/icd/radar', true);
+  expect(screen.queryByLabelText('Open Radar')).toBeNull();
+
+  await userEvent.click(screen.getByText('Show removed projects (1)'));
+  await userEvent.click(screen.getByLabelText('Put back Radar'));
+  await screen.findByLabelText('Remove from list Radar');
+});
