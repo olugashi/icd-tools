@@ -1,7 +1,7 @@
 using System.IO;
 using Google.Protobuf;
-using GroundStation.Icd.Common.V1;
-using GroundStation.Icd.Navigation.V1;
+using GroundStation.Common.V1;
+using GroundStation.Navigation.V1;
 
 // Writes a message to the file in the first argument.
 var report = new PositionReport

@@ -6,6 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <!-- run.mjs builds this package and passes its folder as a package source. -->
-    <PackageReference Include="GroundStation.Icd" Version="1.0.0" />
+    <PackageReference Include="GroundStation" Version="1.0.0" />
   </ItemGroup>
 </Project>

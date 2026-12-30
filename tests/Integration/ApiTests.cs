@@ -149,7 +149,7 @@ public sealed class ApiTests : IDisposable
         var options = await Json(await _client.GetAsync("/api/project/export"));
 
         Assert.Equal("1.0.0", exported["version"]!.GetValue<string>());
-        Assert.True(File.Exists(Path.Combine(target, "csharp", "GroundStation.Icd.csproj")));
+        Assert.True(File.Exists(Path.Combine(target, "csharp", "GroundStation.csproj")));
         Assert.Equal(target, options["folder"]!.GetValue<string>());
         Assert.Equal("ground-station-icd", options["languages"]![1]!["package"]!.GetValue<string>());
     }

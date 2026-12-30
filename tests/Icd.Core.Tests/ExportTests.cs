@@ -19,8 +19,8 @@ public sealed class ExportTests
         ExportNames.From("Ground Station")!);
 
     [Theory]
-    [InlineData("Ground Station", "GroundStation.Icd", "ground_station_icd", "ground-station-icd")]
-    [InlineData("radar-2 (north)", "Radar2North.Icd", "radar_2_north_icd", "radar-2-north-icd")]
+    [InlineData("Ground Station", "GroundStation", "ground_station_icd", "ground-station-icd")]
+    [InlineData("radar-2 (north)", "Radar2North", "radar_2_north_icd", "radar-2-north-icd")]
     public void Package_names_follow_the_project_name(string project, string csharp, string package, string distribution)
     {
         Assert.Equal(new ExportNames(csharp, package, distribution), ExportNames.From(project));
@@ -53,8 +53,16 @@ public sealed class ExportTests
     {
         var own = Source with { Modules = [Source.Modules[0] with { Options = [new FileOption("csharp_namespace", "My.Own")] }] };
 
-        Assert.Contains("\"GroundStation.Icd.Common.V1\"", new CSharpExport().Files(Source)["proto/common/v1/common.proto"]);
+        Assert.Contains("\"GroundStation.Common.V1\"", new CSharpExport().Files(Source)["proto/common/v1/common.proto"]);
         Assert.Contains("\"My.Own\"", new CSharpExport().Files(own)["proto/common/v1/common.proto"]);
+    }
+
+    [Fact]
+    public void Namespace_has_only_the_project_the_module_and_the_version()
+    {
+        var company = Source with { Modules = [Source.Modules[0] with { Name = "fuel_tank", Package = "acme.ground.fuel_tank.v2" }] };
+
+        Assert.Contains("\"GroundStation.FuelTank.V2\"", new CSharpExport().Files(company)["proto/common/v1/common.proto"]);
     }
 
     [Fact]

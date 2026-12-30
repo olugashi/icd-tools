@@ -25,7 +25,7 @@ public sealed class ExportTests : IDisposable
         var result = ExportStore.Export(project, _target, Both);
 
         Assert.Equal("1.0.0", result.Value!.Version);
-        Assert.Contains("<Version>1.0.0</Version>", Read("csharp/GroundStation.Icd.csproj"));
+        Assert.Contains("<Version>1.0.0</Version>", Read("csharp/GroundStation.csproj"));
         Assert.DoesNotContain("Later change", Read("csharp/proto/navigation/v1/navigation.proto"));
         Assert.Contains("version=\"1.0.0\"", Read("python/setup.py"));
     }
