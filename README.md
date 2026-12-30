@@ -1,4 +1,4 @@
-# icd-tools
+# proto-icd
 
 A local, offline editor for Interface Control Documents (ICDs) that are stored as Protocol Buffers.
 
@@ -33,7 +33,7 @@ See [`examples/ground-station`](examples/ground-station) for a complete project.
 
 ## Download
 
-[Download the setup file for Windows](https://github.com/olugashi/icd-tools/releases/latest/download/IcdTools-Setup.exe). It contains everything, and needs no administrator rights and no network. All versions are on the [releases page](https://github.com/olugashi/icd-tools/releases).
+[Download the setup file for Windows](https://github.com/olugashi/proto-icd/releases/latest/download/ProtoIcd-Setup.exe). It contains everything, and needs no administrator rights and no network. All versions are on the [releases page](https://github.com/olugashi/proto-icd/releases).
 
 The file is not signed, so Windows can show a warning.
 
@@ -55,7 +55,7 @@ The browser opens. Open the folder of a project, such as a copy of `examples/gro
 ### Test
 
 ```sh
-dotnet test icd-tools.slnx
+dotnet test proto-icd.slnx
 npm test --prefix src/icd-ui
 ```
 
@@ -67,7 +67,7 @@ The version is in `Directory.Build.props`. To publish it, describe it in `CHANGE
 node build/package.mjs win-x64
 ```
 
-This creates `artifacts/IcdTools` with the program and `buf`. CI turns it into one setup file, `IcdTools-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
+This creates `artifacts/ProtoIcd` with the program and `buf`. CI turns it into one setup file, `ProtoIcd-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
 
 Users copy the setup file to a Windows computer and start it. They need no .NET, no administrator rights and no network. The file is not signed, so Windows can show a warning.
 

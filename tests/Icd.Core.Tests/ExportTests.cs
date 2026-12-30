@@ -44,7 +44,7 @@ public sealed class ExportTests
             "  // North is positive.\n  // Unit: deg\n  // Minimum: -90\n  // Maximum: 90\n  double latitude = 1;",
             files["proto/common/v1/common.proto"]);
         Assert.Contains("// Sent by: gps\n// Routing key: nav.report\nmessage Report", files["proto/navigation/v1/navigation.proto"]);
-        Assert.All(files.Where(f => f.Key.EndsWith(".proto")), f => Assert.StartsWith("// Created by icd-tools from Ground Station 1.2.0. Do not edit", f.Value));
+        Assert.All(files.Where(f => f.Key.EndsWith(".proto")), f => Assert.StartsWith("// Created by proto-icd from Ground Station 1.2.0. Do not edit", f.Value));
         Assert.All(files.Values, text => Assert.DoesNotContain("icd/v1/options.proto", text));
     }
 

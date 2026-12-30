@@ -5,8 +5,8 @@ using Icd.Host.Projects;
 // Options: --port <number>, --browser <true|false>
 var options = new ConfigurationBuilder().AddCommandLine(args).Build();
 var fixedPort = options.GetValue<int?>("port");
-var settings = Environment.GetEnvironmentVariable("ICD_TOOLS_SETTINGS") ?? SettingsFile.DefaultPath;
-var buf = Environment.GetEnvironmentVariable("ICD_TOOLS_BUF");
+var settings = Environment.GetEnvironmentVariable("PROTO_ICD_SETTINGS") ?? SettingsFile.DefaultPath;
+var buf = Environment.GetEnvironmentVariable("PROTO_ICD_BUF");
 
 for (var port = fixedPort ?? 8080; ; port++)
 {
@@ -23,7 +23,7 @@ for (var port = fixedPort ?? 8080; ; port++)
     }
 
     var url = $"http://127.0.0.1:{port}";
-    Console.WriteLine($"icd-tools is running at {url}");
+    Console.WriteLine($"proto-icd is running at {url}");
     Console.WriteLine("Close this window to stop it.");
     if (options.GetValue("browser", true))
     {

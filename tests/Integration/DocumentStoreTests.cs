@@ -70,7 +70,7 @@ public sealed class DocumentStoreTests : IDisposable
     [Fact]
     public async Task Browser_of_the_computer_creates_a_pdf_file()
     {
-        var printer = new BrowserPrinter(BrowserPrinter.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BROWSER")));
+        var printer = new BrowserPrinter(BrowserPrinter.Locate(Environment.GetEnvironmentVariable("PROTO_ICD_BROWSER")));
         if (!printer.IsAvailable)
         {
             return;

@@ -27,14 +27,14 @@ async function send(method, path, body) {
 cpSync(join(root, 'examples', 'ground-station'), project, { recursive: true });
 mkdirSync(target);
 
-const program = join(root, 'src', 'Icd.Host', 'bin', 'Debug', 'net10.0', 'IcdTools.dll');
+const program = join(root, 'src', 'Icd.Host', 'bin', 'Debug', 'net10.0', 'ProtoIcd.dll');
 const server = spawn('dotnet', [program, '--port', '8124', '--browser', 'false'], {
-  env: { ...process.env, ICD_TOOLS_SETTINGS: join(work, 'settings.json') }, stdio: 'inherit',
+  env: { ...process.env, PROTO_ICD_SETTINGS: join(work, 'settings.json') }, stdio: 'inherit',
 });
 try {
   for (let attempt = 0; !(await fetch(`${url}/api/state`).catch(() => null)); attempt++) {
     if (attempt === 60) {
-      throw new Error('icd-tools did not start.');
+      throw new Error('proto-icd did not start.');
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }

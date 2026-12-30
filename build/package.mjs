@@ -12,7 +12,7 @@ if (!tools) {
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ui = join(root, 'src', 'icd-ui');
-const output = join(root, 'artifacts', 'IcdTools');
+const output = join(root, 'artifacts', 'ProtoIcd');
 const run = (command, args, cwd = root) =>
   execFileSync(command, args, { cwd, stdio: 'inherit', shell: process.platform === 'win32' && command === 'npm' });
 

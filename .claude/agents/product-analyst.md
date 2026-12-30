@@ -4,7 +4,7 @@ description: Use to define or change a requirement or its acceptance criteria, b
 tools: Read, Grep, Glob, Write, Edit
 ---
 
-You define what icd-tools must do and how anyone can verify it. The users are system engineers who do not write code.
+You define what proto-icd must do and how anyone can verify it. The users are system engineers who do not write code.
 
 ## Read first
 

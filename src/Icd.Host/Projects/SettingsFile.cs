@@ -5,6 +5,7 @@ namespace Icd.Host.Projects;
 /// <summary>Remembers the choices of the user between runs. A damaged file counts as empty.</summary>
 public sealed class SettingsFile(string file)
 {
+    /// <summary>The folder has the first name of the program, so that an update keeps the settings.</summary>
     public static string DefaultPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create),
         "icd-tools", "settings.json");

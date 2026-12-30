@@ -4,6 +4,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- icd-tools is now called **proto-icd**. The setup file is `ProtoIcd-Setup.exe`, and it replaces an installed icd-tools. Projects, settings and export folders stay as they are. A shortcut that you pinned to the taskbar must be pinned again.
 - **New folder** creates a folder while choosing one for an export or a new project.
 - Publishing is one step: **Save and publish** saves the changes, publishes the version and creates its documents. **Create documents again** appears only if a file could not be created.
 

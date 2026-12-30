@@ -2,7 +2,7 @@ import type { Issue } from './api/types';
 
 const texts = {
   // General
-  'app.name': 'icd-tools',
+  'app.name': 'proto-icd',
   'theme.label': 'Colours',
   'theme.system': 'System colours',
   'theme.light': 'Light',
@@ -304,7 +304,7 @@ const texts = {
   'issue.project.property_missing': 'icd.json has no "{location}".',
   'issue.project.property_unknown': 'icd.json has an unknown property "{location}".',
   'issue.project.invalid_value': 'icd.json has an invalid value at "{location}".',
-  'issue.project.format_unsupported': 'This project uses format {0}. This version of icd-tools supports format {1}.',
+  'issue.project.format_unsupported': 'This project uses format {0}. This version of proto-icd supports format {1}.',
   'issue.project.duplicate': 'icd.json uses "{0}" twice, at {location}.',
   'issue.project.options_listed': 'icd.json must not list options.proto.',
   'issue.project.module_missing': 'The file {location} was not found.',
@@ -317,7 +317,7 @@ const texts = {
   'issue.folder.exists': '"{0}" already exists here. Choose another name, or open it in the list.',
   'issue.folder.not_created': 'The folder "{0}" was not created: {1}',
   'issue.folder.not_found': 'The folder "{0}" was not found.',
-  'issue.proto.unsupported': '{location} uses "{0}", which icd-tools does not support. No file was changed.',
+  'issue.proto.unsupported': '{location} uses "{0}", which proto-icd does not support. No file was changed.',
   'issue.proto.compile_error': '{location}: {0}',
   'issue.proto.invalid_descriptor': 'The compiled files cannot be read: {0}',
   'issue.proto.comment_lost': 'The comment at {location} is not attached to an element. It will be lost when this module is saved.',
@@ -337,11 +337,11 @@ const texts = {
   'issue.publish.no_modules': 'Add a module before you publish.',
   'issue.publish.no_changes': 'Nothing changed since the last published version.',
   'issue.save.verification_failed': 'The check of {location} failed, so nothing was saved. Please report this problem.',
-  'issue.tool.buf_missing': 'The program buf was not found. Copy the whole icd-tools folder again, including the "tools" folder.',
+  'issue.tool.buf_missing': 'The program buf was not found. Copy the whole proto-icd folder again, including the "tools" folder.',
   'issue.tool.failed': 'An external program failed: {0}',
   'issue.file.failed': 'The files cannot be changed: {0}',
   'issue.server.failed': 'Something went wrong: {0}',
-  'issue.server.unreachable': 'icd-tools is not running. Start the program again. Keep this page open so that you do not lose your changes.',
+  'issue.server.unreachable': 'proto-icd is not running. Start the program again. Keep this page open so that you do not lose your changes.',
 };
 
 

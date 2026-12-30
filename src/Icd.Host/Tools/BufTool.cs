@@ -74,7 +74,7 @@ public sealed class BufTool(string executable) : IProtoCompiler
     private static async Task<T> InTemporaryFolder<T>(
         IReadOnlyDictionary<string, byte[]> files, Func<string, Task<T>> action, Func<Issue, T> failed)
     {
-        var directory = Directory.CreateTempSubdirectory("icd-tools-").FullName;
+        var directory = Directory.CreateTempSubdirectory("proto-icd-").FullName;
         try
         {
             foreach (var (path, content) in files)

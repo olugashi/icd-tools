@@ -16,7 +16,7 @@ public sealed class ApiTests : IDisposable
 
     public ApiTests()
     {
-        _app = IcdApplication.Create(0, _settings, Environment.GetEnvironmentVariable("ICD_TOOLS_BUF"));
+        _app = IcdApplication.Create(0, _settings, Environment.GetEnvironmentVariable("PROTO_ICD_BUF"));
         _app.StartAsync().GetAwaiter().GetResult();
         _client = new HttpClient { BaseAddress = new Uri(_app.Urls.Single()) };
     }

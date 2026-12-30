@@ -1,3 +1,4 @@
+// The first name of the program, so that an update keeps the choices.
 const keyOf = (name: string) => `icd-tools.${name}`;
 
 /** Reads a choice of this browser. Returns null if there is none, or if the browser refuses access to its storage. */
