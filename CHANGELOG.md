@@ -2,6 +2,11 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **New folder** creates a folder while choosing one for an export or a new project.
+- Publishing is one step: **Save and publish** saves the changes, publishes the version and creates its documents. **Create documents again** appears only if a file could not be created.
+
 ## 0.4.0 - 2026-12-30
 
 - Modules can be collapsed, and the list can show only messages, structures or enums.

@@ -147,6 +147,21 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
       select(`modules/${draft.modules.length}`);
     });
 
+  /** Publishes the draft, and saves it first if necessary. Returns false if a conflict stopped it. */
+  const publish = async (version: string) => {
+    setLocked(true);
+    try {
+      const saved = dirty ? await saving.write() : project;
+      if (!saved) {
+        return false;
+      }
+      model.replace(await api.publish(version, saved.revision));
+      return true;
+    } finally {
+      setLocked(false);
+    }
+  };
+
   const inspect = (index: number, focus: boolean) => {
     setRow(index);
     setTab('type');
@@ -222,7 +237,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
             />
           }
           onSelect={(issue) => select(elementPathOf(issue.location))}
-          onPublish={(version) => replaceWith(() => api.publish(version, project.revision))}
+          onPublish={publish}
         />}
       >
         <main className="content" inert={locked} ref={content}>

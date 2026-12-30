@@ -60,6 +60,7 @@ export function NewProjectDialog({ start, onClose, onCreated }: NewProjectDialog
       </form>
       {choosing && (
         <FolderDialog
+          canCreate
           start={folder || start}
           onClose={() => setChoosing(false)}
           onSelect={async (path) => {

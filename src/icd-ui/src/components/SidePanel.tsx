@@ -19,7 +19,8 @@ interface SidePanelProps {
   type: ReactNode;
   onTab: (tab: Tab) => void;
   onSelect: (issue: Issue) => void;
-  onPublish: (version: string) => Promise<void>;
+  /** Returns false if nothing was published, because the user must decide something first. */
+  onPublish: (version: string) => Promise<boolean>;
 }
 
 /** Shows the file, the problems and the changes of the draft. */
@@ -62,7 +63,7 @@ export function SidePanel({ model, tab, busy, file, type, onTab, onSelect, onPub
         {tab === 'changes' && (
           <ChangesPanel
             draft={draft} check={check} version={project.published ? project.version : null}
-            blocked={dirty ? t('publish.save_first') : hasErrors ? t('publish.fix_first') : null} busy={busy}
+            unsaved={dirty} blocked={hasErrors ? t('publish.fix_first') : null} busy={busy || model.pending}
             onPublish={onPublish}
           />
         )}

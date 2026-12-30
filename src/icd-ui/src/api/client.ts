@@ -57,6 +57,7 @@ async function withProject<T>(request: () => Promise<T>): Promise<T> {
 export const api = {
   state: () => send<AppState>('GET', '/state'),
   folders: (path?: string) => send<Folder>('GET', `/folders${path ? `?path=${encodeURIComponent(path)}` : ''}`),
+  createFolder: (parent: string, name: string) => send<Folder>('POST', '/folders', { parent, name }),
   setRoot: (path: string) => send<void>('PUT', '/root', { path }),
   projects: () => send<ProjectSummary[]>('GET', '/projects'),
   setRemoved: (directory: string, removed: boolean) => send<void>('PUT', '/projects/removed', { directory, removed }),

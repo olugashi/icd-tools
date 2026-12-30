@@ -133,6 +133,7 @@ The user compares the project with its published version or with another project
 
 The user publishes a version. The tool suggests its number and updates `icd.json` and `baseline.binpb`.
 
+- Publishing is one step: it saves the changes, publishes the version and creates its documents.
 - Publishing is blocked while the project has errors.
 - A breaking change requires a new major version.
 
@@ -143,7 +144,7 @@ The user publishes a version. The tool suggests its number and updates `icd.json
 The user exports the published version as source projects for programs. Each project builds one package with all modules.
 
 - C# (NuGet) and Python (wheel) are supported. Another language needs one new class.
-- The projects are saved in any folder that the user chooses, except the `proto` folder of the project. Files that icd-tools did not create are never changed.
+- The projects are saved in any folder that the user chooses, except the `proto` folder of the project. The user can create a new folder for them. Files that icd-tools did not create are never changed.
 - The namespace in C# is the project, the module and the version, such as `GroundStation.Common.V1`. A namespace that the module already has is kept.
 - The NuGet package has the name of the project, and every build of the C# project creates it.
 - The package has the version of the ICD. The same version always gives the same files.
@@ -167,6 +168,6 @@ After the user publishes a version, the tool creates the documents that describe
 - Each document is an HTML, a Word and a PDF file. The name contains the version, such as `ICD-1.2.0-navigation.pdf`.
 - The files are in the folder `documents` of the project. Documents of earlier versions stay.
 - A message is shown with all fields of its structures and all values of its enums.
-- The user can create the documents of the published version again.
+- If a file could not be created, the user can try again. This is not offered while the project has changes.
 - A version stays published if its documents cannot be created. The user sees the reason.
 - The files need no network. PDF files need Microsoft Edge or Google Chrome. Without one, the other files are created.

@@ -37,6 +37,28 @@ public sealed class FoldersTests : IDisposable
     }
 
     [Fact]
+    public void Folder_is_created_inside_the_open_one()
+    {
+        var created = Folders.Create(_root, " code ").Value!;
+
+        Assert.Equal(Path.Combine(_root, "code"), created.Path);
+        Assert.True(Directory.Exists(created.Path));
+        Assert.Equal("folder.exists", Assert.Single(Folders.Create(_root, "code").Errors).Code);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("..")]
+    [InlineData("../outside")]
+    [InlineData("a\\b")]
+    [InlineData("C:")]
+    public void Name_that_is_not_one_folder_is_refused(string name)
+    {
+        Assert.Equal("folder.name_invalid", Assert.Single(Folders.Create(_root, name).Errors).Code);
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_root));
+    }
+
+    [Fact]
     public void Settings_keep_each_choice_and_forget_a_folder_that_is_gone()
     {
         var file = Path.Combine(_root, "new", "settings.json");

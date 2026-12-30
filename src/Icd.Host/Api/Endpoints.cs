@@ -13,6 +13,7 @@ public static class Endpoints
         var api = app.MapGroup("/api");
         api.MapGet("/state", StateAsync);
         api.MapGet("/folders", (string? path) => Result(Folders.Browse(path)));
+        api.MapPost("/folders", (NewFolderRequest request) => Result(Folders.Create(request.Parent, request.Name)));
         api.MapPut("/root", (FolderRequest request, ProjectCatalog catalog) =>
             catalog.SelectRoot(request.Path) is { } problem ? Result(Outcome<object>.Fail(problem)) : Results.NoContent());
 

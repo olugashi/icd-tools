@@ -91,6 +91,7 @@ export function ExportDialog({ pending, onClose }: { /** There are changes that 
       )}
       {choosing && (
         <FolderDialog
+          canCreate
           start={folder || undefined}
           onClose={() => setChoosing(false)}
           onSelect={async (path) => {

@@ -39,6 +39,39 @@ public static class Folders
         return new FolderContent(path, parent, folders);
     }
 
+    /// <summary>Creates a folder inside another one, and shows it.</summary>
+    public static Outcome<FolderContent> Create(string parent, string name)
+    {
+        if (Missing(parent, "path") is { } missing)
+        {
+            return Outcome<FolderContent>.Fail(missing);
+        }
+
+        name = name.Trim();
+        // The rules of Windows apply everywhere, so that a project can move to another computer.
+        if (name == "" || name.EndsWith('.') || name.Any(c => char.IsControl(c) || "<>:\"/\\|?*".Contains(c)))
+        {
+            return Outcome<FolderContent>.Fail(new Issue("folder.name_invalid", "name", name));
+        }
+
+        var path = Path.Combine(parent, name);
+        if (Path.Exists(path))
+        {
+            return Outcome<FolderContent>.Fail(new Issue("folder.exists", "name", name));
+        }
+
+        try
+        {
+            Directory.CreateDirectory(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return Outcome<FolderContent>.Fail(new Issue("folder.not_created", "name", name, e.Message));
+        }
+
+        return Browse(path);
+    }
+
     /// <summary>Finds the folders that contain an <c>icd.json</c> file.</summary>
     public static IReadOnlyList<string> FindProjects(string root)
     {

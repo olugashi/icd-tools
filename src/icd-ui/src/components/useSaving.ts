@@ -36,22 +36,30 @@ export function useSaving(model: DraftModel, onBlocked: () => void) {
     [setProblems],
   );
 
+  /** Saves the draft. Returns null if the user must first decide about a conflict. */
+  const write = useCallback(async (): Promise<Project | null> => {
+    try {
+      const finishSave = beginSave();
+      const saved = await api.save(draft, project.revision);
+      finishSave(saved);
+      return saved;
+    } catch (error) {
+      if (!(error instanceof ApiError && error.has('project.changed_on_disk'))) {
+        throw error;
+      }
+      const disk = await api.reload();
+      const { changes } = await api.compare(draft, project.directory);
+      setConflict({ disk, changes });
+      return null;
+    }
+  }, [beginSave, draft, project]);
+
   const save = useCallback(
     () =>
       run(async () => {
-        try {
-          const finishSave = beginSave();
-          finishSave(await api.save(draft, project.revision));
-        } catch (error) {
-          if (!(error instanceof ApiError && error.has('project.changed_on_disk'))) {
-            throw error;
-          }
-          const disk = await api.reload();
-          const { changes } = await api.compare(draft, project.directory);
-          setConflict({ disk, changes });
-        }
+        await write();
       }),
-    [run, beginSave, draft, project],
+    [run, write],
   );
 
   const overwrite = ({ disk }: Conflict) =>
@@ -75,5 +83,5 @@ export function useSaving(model: DraftModel, onBlocked: () => void) {
   }, [requested, busy, pending, problems, canSave, hasErrors, save, onBlocked]);
   const saveWhenChecked = useCallback(() => setRequested(true), []);
 
-  return { busy, canSave, hasErrors, conflict, run, save, saveWhenChecked, overwrite, dismissConflict: () => setConflict(null) };
+  return { busy, canSave, hasErrors, conflict, run, write, save, saveWhenChecked, overwrite, dismissConflict: () => setConflict(null) };
 }
