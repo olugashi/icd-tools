@@ -133,6 +133,7 @@ The user compares the project with its published version or with another project
 
 The user publishes a version. The tool suggests its number and updates `icd.json` and `baseline.binpb`.
 
+- Publishing is one step: it saves the changes, publishes the version and creates its documents.
 - Publishing is blocked while the project has errors.
 - A breaking change requires a new major version.
 
@@ -167,6 +168,6 @@ After the user publishes a version, the tool creates the documents that describe
 - Each document is an HTML, a Word and a PDF file. The name contains the version, such as `ICD-1.2.0-navigation.pdf`.
 - The files are in the folder `documents` of the project. Documents of earlier versions stay.
 - A message is shown with all fields of its structures and all values of its enums.
-- The user can create the documents of the published version again.
+- If a file could not be created, the user can try again. This is not offered while the project has changes.
 - A version stays published if its documents cannot be created. The user sees the reason.
 - The files need no network. PDF files need Microsoft Edge or Google Chrome. Without one, the other files are created.

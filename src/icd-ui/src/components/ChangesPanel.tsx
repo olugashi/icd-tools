@@ -10,13 +10,16 @@ interface ChangesPanelProps {
   check: Check;
   /** The published version, or null. */
   version: string | null;
+  /** Publishing also saves the draft. */
+  unsaved: boolean;
   /** The reason why publishing is not possible now. */
   blocked: string | null;
   busy: boolean;
-  onPublish: (version: string) => Promise<void>;
+  /** Returns false if nothing was published, because the user must decide something first. */
+  onPublish: (version: string) => Promise<boolean>;
 }
 
-export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }: ChangesPanelProps) {
+export function ChangesPanel({ draft, check, version, unsaved, blocked, busy, onPublish }: ChangesPanelProps) {
   const [next, setNext] = useState(check.suggestedVersion);
   const [other, setOther] = useState<string | null>(null);
   const [comparison, setComparison] = useState<Comparison | null>(null);
@@ -25,6 +28,7 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
   const [done, setDone] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [documents, setDocuments] = useState<DocumentResult | null>(null);
   useEffect(() => setNext(check.suggestedVersion), [check.suggestedVersion]);
   useEffect(() => {
@@ -64,9 +68,13 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
     setCreating(true);
     setDocuments(null);
     setProblems([]);
+    setFailed(false);
     try {
-      setDocuments(await api.createDocuments());
+      const result = await api.createDocuments();
+      setDocuments(result);
+      setFailed(result.warnings.length > 0);
     } catch (error) {
+      setFailed(true);
       setProblems(toIssues(error));
     } finally {
       setCreating(false);
@@ -77,8 +85,11 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
     setPublishing(true);
     setDone(null);
     setDocuments(null);
+    setProblems([]);
     try {
-      await onPublish(next.trim());
+      if (!(await onPublish(next.trim()))) {
+        return;
+      }
       setDone(next.trim());
       // The version stays published if this fails.
       void createDocuments();
@@ -107,23 +118,27 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
       ) : (
         <>
           {version ? <ChangeList changes={check.changes} /> : <p className="hint">{t('changes.never')}</p>}
-          <form
-            className="publish"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void publish();
-            }}
-          >
-            {check.changes.some((change) => change.impact === 'breaking') && <p className="problem">{t('publish.breaking')}</p>}
-            <label>
-              {t('publish.version')}
-              <input value={next} onChange={(event) => setNext(event.target.value)} disabled={nothing} />
-            </label>
-            <button type="submit" className="primary" disabled={blocked !== null || nothing || busy || publishing || creating}>
-              {t('publish.action')}
-            </button>
-            {blocked && !nothing && <p className="hint">{blocked}</p>}
-          </form>
+          {!nothing && (
+            <form
+              className="publish"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void publish();
+              }}
+            >
+              {check.changes.some((change) => change.impact === 'breaking') && (
+                <p className="problem">{t('publish.breaking', check.suggestedVersion)}</p>
+              )}
+              <label>
+                {t('publish.version')}
+                <input value={next} onChange={(event) => setNext(event.target.value)} />
+              </label>
+              <button type="submit" className="primary" disabled={blocked !== null || busy || publishing || creating}>
+                {t(unsaved ? 'publish.save' : 'publish.action')}
+              </button>
+              <p className="hint">{blocked ?? t('publish.hint')}</p>
+            </form>
+          )}
           {done && (
             <p className="message success" role="status">
               {t('publish.done', done)}
@@ -134,14 +149,15 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
               {t('documents.busy')}
             </p>
           )}
-          {documents && version && (
+          {documents && nothing && (
             <p className="message success" role="status">
-              {t('documents.done', version, documents.folder)}
+              {t('documents.done', version!, documents.folder)}
             </p>
           )}
-          {documents && <Problems issues={documents.warnings} />}
-          {version && (
-            <button type="button" disabled={busy || publishing || creating} onClick={() => void createDocuments()}>
+          {documents && nothing && <Problems issues={documents.warnings} />}
+          {/* The documents belong to the published version, so this is not offered while there are changes. */}
+          {failed && nothing && !creating && (
+            <button type="button" disabled={busy || publishing} onClick={() => void createDocuments()}>
               {t('documents.create')}
             </button>
           )}

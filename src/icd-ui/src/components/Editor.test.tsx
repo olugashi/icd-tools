@@ -258,6 +258,51 @@ it('creates the documents after publishing, and shows what is missing', async ()
   await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(2));
 });
 
+it('saves and publishes in one step, and offers no documents while there are changes', async () => {
+  const before = { ...project(start, 'r1'), published: start.modules };
+  vi.spyOn(api, 'check').mockImplementation(async (draft) => ({
+    ...checked(draft), changes: [{ code: 'module.comment', impact: 'documentation', module: 'nav', path: 'nav.v1', before: '', after: 'New' }], suggestedVersion: '1.0.1',
+  }));
+  const save = vi.spyOn(api, 'save').mockImplementation(async (draft) => ({ ...project(draft, 'r2'), published: start.modules }));
+  const publish = vi.spyOn(api, 'publish').mockImplementation(async () => ({ ...project(save.mock.lastCall![0], 'r3'), version: '1.0.1', published: start.modules }));
+  const create = vi.spyOn(api, 'createDocuments').mockResolvedValue({ folder: '/p/documents', files: [], warnings: [] });
+  render(<Editor initial={before} onClose={() => {}} />);
+  await userEvent.click(screen.getByRole('tab', { name: /Changes/ }));
+  expect(screen.queryByLabelText('New version')).toBeNull();
+
+  await describeModule('New');
+  await userEvent.tab();
+  const button = await screen.findByRole('button', { name: 'Save and publish' });
+  expect(screen.queryByText('Create documents again')).toBeNull();
+  await vi.waitFor(() => expect(screen.getByLabelText('New version')).toHaveProperty('value', '1.0.1'));
+  await vi.waitFor(() => expect(button).toHaveProperty('disabled', false));
+  await userEvent.click(button);
+
+  await screen.findByText('The documents of version 1.0.1 are in /p/documents.');
+  expect(publish).toHaveBeenCalledWith('1.0.1', 'r2');
+  expect(create).toHaveBeenCalledOnce();
+  expect(screen.getByText('Saved')).toBeTruthy();
+  expect(screen.queryByText('Create documents again')).toBeNull();
+});
+
+it('does not publish when the files changed on disk', async () => {
+  vi.spyOn(api, 'save').mockRejectedValue(changedOnDisk());
+  vi.spyOn(api, 'reload').mockResolvedValue(project(start, 'r2'));
+  vi.spyOn(api, 'compare').mockResolvedValue({ name: 'Example', version: '1.0.0', changes: [] });
+  const publish = vi.spyOn(api, 'publish');
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await userEvent.click(screen.getByRole('tab', { name: /Changes/ }));
+  await describeModule('Mine');
+  await userEvent.tab();
+  const button = await screen.findByRole('button', { name: 'Save and publish' });
+  await vi.waitFor(() => expect(button).toHaveProperty('disabled', false));
+  await userEvent.click(button);
+
+  await screen.findByText('The files changed on disk');
+  expect(publish).not.toHaveBeenCalled();
+  expect(screen.queryByText(/is published\./)).toBeNull();
+});
+
 it('keeps the message that a version is published if the documents fail', async () => {
   vi.spyOn(api, 'publish').mockResolvedValue({ ...project(start, 'r2'), published: start.modules });
   vi.spyOn(api, 'createDocuments').mockRejectedValue(new ApiError([{ code: 'documents.no_messages', location: '', parameters: [] }]));
