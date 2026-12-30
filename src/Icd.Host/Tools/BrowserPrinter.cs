@@ -33,6 +33,13 @@ public sealed class BrowserPrinter(string? executable) : IPdfPrinter
         return candidates.FirstOrDefault(File.Exists);
     }
 
+    /// <summary>The end of the messages of the browser is enough to find the cause.</summary>
+    private string Reason(ProcessResult result)
+    {
+        var text = (result.Output + "\n" + result.Error).Trim();
+        return $"{Path.GetFileName(executable)} ended with code {result.ExitCode}. {(text.Length > 1000 ? text[^1000..] : text)}".TrimEnd();
+    }
+
     public async Task<(byte[]? Pdf, Issue? Problem)> PrintAsync(string html, string name, CancellationToken cancellationToken)
     {
         if (executable is null)
@@ -58,7 +65,7 @@ public sealed class BrowserPrinter(string? executable) : IPdfPrinter
                 new Dictionary<string, string>(), Timeout, cancellationToken);
             return File.Exists(target)
                 ? (await File.ReadAllBytesAsync(target, cancellationToken), null)
-                : (null, new Issue("documents.pdf_failed", name, $"{Path.GetFileName(executable)} ended with code {result.ExitCode}."));
+                : (null, new Issue("documents.pdf_failed", name, Reason(result)));
         }
         catch (Win32Exception e)
         {

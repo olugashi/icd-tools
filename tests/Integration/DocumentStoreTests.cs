@@ -78,7 +78,7 @@ public sealed class DocumentStoreTests : IDisposable
 
         var (pdf, problem) = await printer.PrintAsync("<!DOCTYPE html><title>Test</title><p>Hello", "test.pdf", default);
 
-        Assert.Null(problem);
+        Assert.True(problem is null, string.Join(' ', problem?.Parameters ?? []));
         Assert.StartsWith("%PDF-", Encoding.ASCII.GetString(pdf!, 0, 5));
     }
 
