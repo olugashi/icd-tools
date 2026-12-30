@@ -23,4 +23,4 @@ A header with the product name. Below it, the buttons **Open project** and **New
 
 ## Folder dialog
 
-Lists the folders of one level, with **Up**. The path can also be typed or pasted.
+Lists the folders of one level, with **Up**. The path can also be typed or pasted. Where the folder can be new, for an export or a new project, **New folder** asks for a name, creates the folder in the open one and opens it.

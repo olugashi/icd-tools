@@ -42,6 +42,8 @@ const texts = {
   'folder.path': 'Path',
   'folder.go': 'Go',
   'folder.select': 'Use this folder',
+  'folder.new': 'New folder',
+  'folder.new_name': 'Name of the new folder',
   'folder.empty': 'This folder has no other folders.',
 
   // Editor
@@ -310,6 +312,9 @@ const texts = {
   'issue.project.changed_on_disk': 'The files changed on disk.',
   'issue.project.none_open': 'No project is open. Open it again from the list.',
   'issue.project.folder_in_use': 'The folder {0} already contains a project or a "proto" folder. Open it, or choose an empty folder.',
+  'issue.folder.name_invalid': 'The name "{0}" cannot be used for a folder. Leave out < > : " / \\ | ? * and a dot at the end.',
+  'issue.folder.exists': '"{0}" already exists here. Choose another name, or open it in the list.',
+  'issue.folder.not_created': 'The folder "{0}" was not created: {1}',
   'issue.folder.not_found': 'The folder "{0}" was not found.',
   'issue.proto.unsupported': '{location} uses "{0}", which icd-tools does not support. No file was changed.',
   'issue.proto.compile_error': '{location}: {0}',

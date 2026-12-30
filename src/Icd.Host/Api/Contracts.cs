@@ -12,6 +12,8 @@ public sealed record StateResponse(string? Root, string? OpenProject, string? Bu
 
 public sealed record FolderRequest(string Path);
 
+public sealed record NewFolderRequest(string Parent, string Name);
+
 public sealed record CreateRequest(string Directory, string Name);
 
 public sealed record RemovedRequest(string Directory, bool Removed);

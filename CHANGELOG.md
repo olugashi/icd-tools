@@ -2,6 +2,10 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- **New folder** creates a folder while choosing one for an export or a new project.
+
 ## 0.4.0 - 2026-12-30
 
 - Modules can be collapsed, and the list can show only messages, structures or enums.

@@ -6,35 +6,42 @@ import { Dialog, Problems } from './common';
 
 interface FolderDialogProps {
   start?: string;
+  /** The folder can be new, so offer to create one. */
+  canCreate?: boolean;
   onSelect: (path: string) => Promise<void>;
   onClose: () => void;
 }
 
 /** Chooses a folder on the computer. A web page cannot use the folder dialog of the operating system. */
-export function FolderDialog({ start, onSelect, onClose }: FolderDialogProps) {
+export function FolderDialog({ start, canCreate = false, onSelect, onClose }: FolderDialogProps) {
   const [folder, setFolder] = useState<Folder | null>(null);
   const [path, setPath] = useState('');
   const [problems, setProblems] = useState<Issue[]>([]);
 
+  /** The name of the folder to create, or null while the user does not create one. */
+  const [name, setName] = useState<string | null>(null);
+
   /** Counts what the user did, so that a late answer does not replace a newer path. */
   const step = useRef(0);
 
-  const go = useCallback(async (target?: string) => {
+  const show = useCallback(async (request: () => Promise<Folder>) => {
     const current = ++step.current;
     try {
-      const next = await api.folders(target);
+      const next = await request();
       if (current !== step.current) {
         return;
       }
       setFolder(next);
       setPath(next.path);
       setProblems([]);
+      setName(null);
     } catch (error) {
       if (current === step.current) {
         setProblems(toIssues(error));
       }
     }
   }, []);
+  const go = useCallback((target?: string) => show(() => api.folders(target)), [show]);
   useEffect(() => void go(start), [go, start]);
 
   return (
@@ -82,6 +89,31 @@ export function FolderDialog({ start, onSelect, onClose }: FolderDialogProps) {
         ))}
         {folder?.folders.length === 0 && <li className="hint">{t('folder.empty')}</li>}
       </ul>
+      {canCreate && name === null && (
+        <button type="button" className="new-folder" disabled={!folder} onClick={() => setName('')}>
+          {t('folder.new')}
+        </button>
+      )}
+      {name !== null && folder && (
+        <form
+          className="path-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void show(() => api.createFolder(folder.path, name));
+          }}
+        >
+          <input
+            autoFocus aria-label={t('folder.new_name')} placeholder={t('folder.new_name')} value={name}
+            onChange={(event) => setName(event.target.value)}
+          />
+          <button type="submit" disabled={name.trim() === ''}>
+            {t('action.create')}
+          </button>
+          <button type="button" onClick={() => setName(null)}>
+            {t('action.cancel')}
+          </button>
+        </form>
+      )}
     </Dialog>
   );
 }
