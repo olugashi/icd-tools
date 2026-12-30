@@ -67,7 +67,7 @@ Publishing also runs `buf breaking` against `baseline.binpb`, as a second check 
 
 ## Opening a project
 
-The tool runs `git status` on the project folder. It never writes to the repository.
+The tool runs `git status` on the project folder. It never changes an existing repository. A new project outside a repository gets its own with `git init`.
 
 | Local Git state | Behaviour |
 | --- | --- |

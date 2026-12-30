@@ -32,7 +32,7 @@ const texts = {
   'projects.open_anyway': 'Open anyway',
   'projects.new_name': 'Project name',
   'projects.new_folder': 'Folder name',
-  'projects.new_location': 'The project is created in {0}',
+  'projects.new_location': 'The project is created in {0}. If this folder is not in a Git repository, the project gets its own.',
   'projects.changed_files': 'Files that are not committed:',
   'projects.conflict_files': 'Files with a conflict:',
   'folder.title': 'Choose a folder',
