@@ -31,6 +31,10 @@ jobs:
         working-directory: src/icd-ui
       - run: npm run build
         working-directory: src/icd-ui
+      - name: Repair the sandbox of Edge
+        # The image installs it without the permissions that Edge needs, so Edge does not start.
+        if: runner.os == 'Linux'
+        run: sudo chown root:root /opt/microsoft/msedge/msedge-sandbox && sudo chmod 4755 /opt/microsoft/msedge/msedge-sandbox
       - run: dotnet test icd-tools.slnx
       - run: node tests/packages/run.mjs
 
