@@ -107,6 +107,47 @@ public sealed partial class ProjectStore(IProtoCompiler compiler)
         return await CommitAsync(directory, transaction, cancellationToken);
     }
 
+    /// <summary>Copies <c>.proto</c> files from outside the project into it, as new modules.</summary>
+    public async Task<Outcome<ProjectSnapshot>> ImportAsync(
+        string directory, IReadOnlyList<ImportFile> files, string revision, CancellationToken cancellationToken)
+    {
+        var loaded = await ReadRevisionAsync(directory, revision, cancellationToken);
+        if (loaded.Value is not { Snapshot: var current })
+        {
+            return loaded.Failure<ProjectSnapshot>();
+        }
+
+        var plan = ProtoImport.Plan(files, [.. Entries(current.Draft)]);
+        if (plan.Errors.Count > 0)
+        {
+            return Outcome<ProjectSnapshot>.Fail(plan.Errors);
+        }
+
+        if (plan.Files.Keys.FirstOrDefault(p => File.Exists(Path.Combine(directory, p))) is { } taken)
+        {
+            return Outcome<ProjectSnapshot>.Fail(new Issue("module.file_exists", taken));
+        }
+
+        // Compile the larger project first. A file that does not fit would make the project unreadable.
+        List<ModuleEntry> entries = [.. Entries(current.Draft), .. plan.Modules];
+        var candidate = await CompileAsync(
+            directory, new IcdProject(current.Draft.Name, current.Version, entries), [], cancellationToken, plan.Files);
+        if (candidate.Value is null)
+        {
+            return candidate.Failure<ProjectSnapshot>();
+        }
+
+        var transaction = new FileTransaction(directory);
+        foreach (var (path, content) in plan.Files)
+        {
+            transaction.Write(path, content);
+        }
+
+        transaction.Write(ProjectFile.FileName, ProjectJson(current.Draft.Name, current.Version, entries));
+        WriteOptions(directory, transaction);
+        return await CommitAsync(directory, transaction, cancellationToken);
+    }
+
     /// <summary>Publishes the saved project as a new version.</summary>
     public async Task<Outcome<ProjectSnapshot>> PublishAsync(
         string directory, string version, string revision, CancellationToken cancellationToken)
@@ -226,12 +267,20 @@ public sealed partial class ProjectStore(IProtoCompiler compiler)
             : await CompileAsync(directory, loaded.Project, loaded.Warnings, cancellationToken);
     }
 
+    /// <param name="added">Files of the project that are not on disk yet.</param>
     private async Task<Outcome<CompiledProject>> CompileAsync(
-        string directory, IcdProject project, IReadOnlyList<Issue> warnings, CancellationToken cancellationToken)
+        string directory, IcdProject project, IReadOnlyList<Issue> warnings, CancellationToken cancellationToken,
+        IReadOnlyDictionary<string, byte[]>? added = null)
     {
         var paths = project.Modules.Select(m => m.Path).ToList();
         var revision = ProjectFolder.Revision(directory, paths);
-        var compiled = await compiler.CompileAsync(ProjectFolder.ReadModules(directory, paths), cancellationToken);
+        var files = ProjectFolder.ReadModules(directory, paths.Where(p => added?.ContainsKey(p) != true));
+        foreach (var (path, content) in added ?? new Dictionary<string, byte[]>())
+        {
+            files[path] = content;
+        }
+
+        var compiled = await compiler.CompileAsync(files, cancellationToken);
         if (compiled.Image is null)
         {
             return Outcome<CompiledProject>.Fail(compiled.Errors);

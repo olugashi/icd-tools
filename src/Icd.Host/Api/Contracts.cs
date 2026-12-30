@@ -1,5 +1,6 @@
 using Icd.Core;
 using Icd.Core.Model;
+using Icd.Core.Projects;
 using Icd.Core.Rules;
 
 namespace Icd.Host.Api;
@@ -20,6 +21,8 @@ public sealed record DraftRequest(IcdDraft Draft);
 public sealed record SaveRequest(IcdDraft Draft, string Revision);
 
 public sealed record IncludeRequest(string Path, string Name, string Revision);
+
+public sealed record ImportRequest(IReadOnlyList<ImportFile> Files, string Revision);
 
 public sealed record CompareRequest(IcdDraft Draft, string Directory);
 

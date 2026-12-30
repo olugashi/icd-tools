@@ -1,4 +1,4 @@
-import { type DragEvent, useState } from 'react';
+import { type DragEvent, useRef, useState } from 'react';
 import type { Draft, Enum, Message } from '../api/types';
 import { parentPathOf, type NewItem, type Path, type TypeInfo } from '../model/draft';
 import { t } from '../texts';
@@ -18,6 +18,7 @@ interface ModuleTreeProps {
   onMove: (path: Path, module: number) => void;
   onAddModule: () => void;
   onInclude: (path: string) => void;
+  onImport: (files: File[]) => void;
 }
 
 export function ModuleTree(props: ModuleTreeProps) {
@@ -25,6 +26,7 @@ export function ModuleTree(props: ModuleTreeProps) {
   const [search, setSearch] = useState('');
   const [dragged, setDragged] = useState<Path | null>(null);
   const [over, setOver] = useState<number | null>(null);
+  const fileInput = useRef<HTMLInputElement>(null);
   const query = search.trim().toLowerCase();
 
   // A message matches by its own name, by a field, or by something inside it.
@@ -157,6 +159,23 @@ export function ModuleTree(props: ModuleTreeProps) {
       <button type="button" className="add-module" onClick={props.onAddModule}>
         {t('tree.add_module')}
       </button>
+      <button
+        type="button" className="import" disabled={!props.canInclude} title={props.canInclude ? undefined : t('tree.include_unsaved')}
+        onClick={() => fileInput.current?.click()}
+      >
+        {t('tree.import')}
+      </button>
+      <input
+        ref={fileInput} type="file" accept=".proto" multiple hidden aria-label={t('tree.import')}
+        onChange={(event) => {
+          const files = [...(event.target.files ?? [])];
+          // The same file can be chosen again after it was corrected.
+          event.target.value = '';
+          if (files.length > 0) {
+            props.onImport(files);
+          }
+        }}
+      />
       {props.unlisted.length > 0 && (
         <section className="unlisted">
           <h3>{t('tree.unlisted')}</h3>

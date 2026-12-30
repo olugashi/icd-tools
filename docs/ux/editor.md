@@ -15,6 +15,10 @@
 
 **Add message** creates something that is sent. **Add structure** creates a part of other messages, such as a header. The tree marks them with **M** and **S**, and the **Kind** list changes one into the other. Only a message shows who sends and receives it, its rate and its address. Inside a message, only structures and enums can be added.
 
+## Loading files
+
+**Load .proto files**, below the tree, opens the file dialog of the browser. Several files can be chosen, which is needed when they import each other. The first new module is selected. While there are unsaved changes, the button is disabled and its tooltip says why.
+
 ## Moving a type
 
 A message, structure or enum is dragged in the tree and dropped anywhere on another module, which gets a dashed outline. A type inside a message can be dropped on a module to move it out. The **Module** list above the type does the same with the keyboard. A line above the type tells the result. If the modules now import each other in a circle, the **Problems** tab shows it.

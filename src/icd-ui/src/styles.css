@@ -120,6 +120,7 @@ dialog h2 { margin: 0; padding: 16px 20px 8px; overflow-wrap: anywhere; }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--bad); }
 .adders { display: flex; flex-wrap: wrap; gap: 0 14px; padding-inline-start: 25px; font-size: 12.5px; }
 .add-module { margin-top: 14px; width: 100%; }
+.import { margin-top: 8px; width: 100%; }
 .unlisted { margin-top: 18px; border-top: 1px solid var(--line); }
 .content { padding: 18px 22px 60px; background: var(--surface); }
 .title-row { display: flex; align-items: start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }

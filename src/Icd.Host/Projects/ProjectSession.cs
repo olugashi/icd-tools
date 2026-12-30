@@ -1,6 +1,7 @@
 using Icd.Core;
 using Icd.Core.Export;
 using Icd.Core.Model;
+using Icd.Core.Projects;
 using Icd.Core.Rules;
 
 namespace Icd.Host.Projects;
@@ -47,6 +48,9 @@ public sealed class ProjectSession(ProjectStore store, DocumentStore documents, 
 
     public Task<Outcome<ProjectSnapshot>> IncludeAsync(string path, string name, string revision, CancellationToken cancellationToken) =>
         WithProjectAsync(directory => store.IncludeAsync(directory, path, name, revision, cancellationToken), cancellationToken);
+
+    public Task<Outcome<ProjectSnapshot>> ImportAsync(IReadOnlyList<ImportFile> files, string revision, CancellationToken cancellationToken) =>
+        WithProjectAsync(directory => store.ImportAsync(directory, files, revision, cancellationToken), cancellationToken);
 
     public Task<Outcome<ProjectSnapshot>> PublishAsync(string version, string revision, CancellationToken cancellationToken) =>
         WithProjectAsync(directory => store.PublishAsync(directory, version, revision, cancellationToken), cancellationToken);

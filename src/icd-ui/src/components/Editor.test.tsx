@@ -376,3 +376,24 @@ it('moves a type with the list of modules, unless the name is used there', async
   await userEvent.selectOptions(screen.getByLabelText('Module'), 'common');
   expect(screen.getByText(/common already contains the name Report/)).toBeTruthy();
 });
+
+it('loads proto files as new modules and selects the first one', async () => {
+  const loaded = { ...start, modules: [...start.modules, newModule('camera')] };
+  const load = vi.spyOn(api, 'importFiles').mockResolvedValue(project(loaded, 'r2'));
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  const file = new File(['package camera.v1;'], 'camera.proto');
+  file.text ??= async () => 'package camera.v1;';
+
+  await userEvent.upload(screen.getByLabelText('Load .proto files', { selector: 'input' }), file);
+
+  await vi.waitFor(() => expect(load).toHaveBeenCalledWith([{ name: 'camera.proto', content: 'package camera.v1;' }], 'r1'));
+  await vi.waitFor(() => expect((screen.getByLabelText('Module name') as HTMLInputElement).value).toBe('camera'));
+});
+
+it('does not load proto files over unsaved changes', async () => {
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await describeModule('New');
+  await userEvent.tab();
+
+  expect((screen.getByRole('button', { name: 'Load .proto files' }) as HTMLButtonElement).disabled).toBe(true);
+});

@@ -101,6 +101,13 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
       setSelection(`modules/${draft.modules.length}`);
     });
 
+  const importFiles = (files: File[]) =>
+    saving.run(async () => {
+      const content = await Promise.all(files.map(async (file) => ({ name: file.name, content: await file.text() })));
+      await replaceWith(() => api.importFiles(content, project.revision));
+      select(`modules/${draft.modules.length}`);
+    });
+
   const remove = (path: Path) => {
     edit((current) => removeAt(current, path));
     setSelection(parentPathOf(path) || (draft.modules.length > 1 ? 'modules/0' : ''));
@@ -156,6 +163,7 @@ export function Editor({ initial, onClose }: { initial: Project; onClose: () => 
           onMove={move}
           onAddModule={() => setDialog('module')}
           onInclude={(path) => void include(path)}
+          onImport={(files) => void importFiles(files)}
         />
         <main className="content" inert={locked}>
           {!selected && <p className="empty">{t('editor.select')}</p>}

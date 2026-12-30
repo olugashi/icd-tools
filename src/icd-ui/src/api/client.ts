@@ -70,6 +70,8 @@ export const api = {
   check: (draft: Draft) => withProject(() => send<Check>('POST', '/project/check', { draft })),
   save: (draft: Draft, revision: string) =>
     withProject(() => send<Project>('PUT', '/project', { draft, revision })),
+  importFiles: (files: { name: string; content: string }[], revision: string) =>
+    withProject(() => send<Project>('POST', '/project/import', { files, revision })),
   include: (path: string, name: string, revision: string) =>
     withProject(() => send<Project>('POST', '/project/include', { path, name, revision })),
   compare: (draft: Draft, directory: string) => send<Comparison>('POST', '/project/compare', { draft, directory }),

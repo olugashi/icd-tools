@@ -95,6 +95,15 @@ The user moves a message, a structure or an enum to another module, to correct a
 - If the type was published, the tool says that the move is a breaking change.
 - The move can be undone.
 
+### ICD-018: Load existing files
+
+The user chooses one or more `.proto` files from any folder. Each file becomes a module of the project. The original files do not change.
+
+- The folder in the project follows the package of the file, and `import` lines are changed to match.
+- If a file imports another file that is neither chosen nor in the project, the tool names the missing file.
+- A file without a package, with a used name, with an error or with unsupported syntax is refused with the reason. Then no file of the project changes.
+- Changes must be saved first.
+
 ## Milestone 3: Compare
 
 ### ICD-020: Protect published numbers
