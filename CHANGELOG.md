@@ -2,7 +2,7 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.3.0 - 2026-12-30
 
 - Publishing a version also creates its documents in the folder `documents` of the project: HTML, Word and PDF, one for each module and one for all modules.
 - No recommendation appears for an enum whose value 0 is called `NONE`, `NA` or `UNKNOWN`, because these names mean that nothing was set.
