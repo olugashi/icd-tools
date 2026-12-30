@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- Publishing a version also creates its documents in the folder `documents` of the project: HTML, Word and PDF, one for each module and one for all modules.
+
 ## 0.2.0 - 2026-12-30
 
 - A new project opens immediately, and gets its own Git repository if its folder is not in one.

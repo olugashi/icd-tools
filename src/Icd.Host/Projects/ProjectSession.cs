@@ -13,7 +13,7 @@ public sealed record OpenedProject(ProjectSnapshot Project, GitStatus Git);
 public sealed record ExportOptions(ExportSource Source, string? Folder);
 
 /// <summary>The project that the user works on. Operations that use its files run one at a time.</summary>
-public sealed class ProjectSession(ProjectStore store, IGitStatusReader git, SettingsFile settings)
+public sealed class ProjectSession(ProjectStore store, DocumentStore documents, IGitStatusReader git, SettingsFile settings)
 {
     private readonly SemaphoreSlim _lock = new(1, 1);
 
@@ -59,6 +59,19 @@ public sealed class ProjectSession(ProjectStore store, IGitStatusReader git, Set
 
     public Task<Outcome<OpenedProject>> PublishAsync(string version, string revision, CancellationToken cancellationToken) =>
         ChangeAsync(directory => store.PublishAsync(directory, version, revision, cancellationToken), cancellationToken);
+
+    /// <summary>
+    /// Writes the documents of the published version. This is not a part of publishing, because a version
+    /// stays published even if its documents cannot be written.
+    /// </summary>
+    public Task<Outcome<DocumentResult>> CreateDocumentsAsync(CancellationToken cancellationToken) =>
+        WithProjectAsync(async directory =>
+        {
+            var loaded = await store.LoadAsync(directory, cancellationToken);
+            return loaded.Value is { } project
+                ? await documents.CreateAsync(project, cancellationToken)
+                : loaded.Failure<DocumentResult>();
+        }, cancellationToken);
 
     /// <summary>Checks a draft. It does not wait for other operations, because it runs after each edit.</summary>
     public async Task<Outcome<DraftCheck>> CheckAsync(IcdDraft draft, CancellationToken cancellationToken) =>

@@ -118,3 +118,17 @@ The user starts one setup file on a Windows computer. It contains everything tha
 - It opens the browser and accepts connections only from the same computer.
 - It includes Git. If the computer already has Git, the program uses that one.
 - An update keeps the settings, and removing the program keeps the projects.
+
+## Milestone 5: Document
+
+### ICD-040: Create documents of a version
+
+After the user publishes a version, the tool creates the documents that describe it.
+
+- Each module with messages gets one document, and one more document contains all modules.
+- Each document is an HTML, a Word and a PDF file. The name contains the version, such as `ICD-1.2.0-navigation.pdf`.
+- The files are in the folder `documents` of the project. Documents of earlier versions stay.
+- A message is shown with all fields of its structures and all values of its enums.
+- The user can create the documents of the published version again.
+- A version stays published if its documents cannot be created. The user sees the reason.
+- The files need no network. PDF files need Microsoft Edge or Google Chrome. Without one, the other files are created.

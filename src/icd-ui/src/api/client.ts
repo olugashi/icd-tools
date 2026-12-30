@@ -1,4 +1,4 @@
-import type { AppState, Check, Comparison, Draft, ExportOptions, Folder, GitStatus, Issue, Project, ProjectSummary } from './types';
+import type { AppState, Check, Comparison, DocumentResult, Draft, ExportOptions, Folder, GitStatus, Issue, Project, ProjectSummary } from './types';
 
 /** A request that the server refused, with the reasons. */
 export class ApiError extends Error {
@@ -76,6 +76,7 @@ export const api = {
   include: (path: string, name: string, revision: string) =>
     withProject(() => send<Project>('POST', '/project/include', { path, name, revision })),
   compare: (draft: Draft, directory: string) => send<Comparison>('POST', '/project/compare', { draft, directory }),
+  createDocuments: () => withProject(() => send<DocumentResult>('POST', '/project/documents', {})),
   exportOptions: () => withProject(() => send<ExportOptions>('GET', '/project/export')),
   export: (folder: string, languages: string[]) =>
     withProject(() => send<{ folder: string }>('POST', '/project/export', { folder, languages })),

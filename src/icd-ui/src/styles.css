@@ -55,7 +55,7 @@ label.check { display: flex; align-items: center; gap: 8px; margin: 10px 0; colo
 
 .hint { color: var(--quiet); font-size: 12.5px; }
 .problem { color: var(--bad); font-size: 12.5px; }
-.message { padding: 8px 12px; border-radius: 4px; }
+.message { overflow-wrap: anywhere; padding: 8px 12px; border-radius: 4px; }
 .message.error { background: var(--bad-surface); color: var(--bad); }
 .message.success { background: var(--good-surface); color: var(--good); margin-top: 12px; }
 

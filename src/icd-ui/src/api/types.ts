@@ -127,6 +127,13 @@ export interface Project {
   check: Check;
 }
 
+export interface DocumentResult {
+  folder: string;
+  files: string[];
+  /** Reasons why some files are missing. */
+  warnings: Issue[];
+}
+
 export interface ExportOptions {
   version: string;
   /** The folder of the last export. */

@@ -36,6 +36,9 @@ flowchart TD
     Session --> Store[ProjectStore<br>load, save, publish]
     Catalog --> Store
     Session --> Export[ExportStore]
+    Session --> Documents[DocumentStore]
+    Documents --> Transaction
+    Documents --> Printer[IPdfPrinter<br>Edge or Chrome]
     Store --> Transaction[FileTransaction]
     Export --> Transaction
     Store --> Compiler[IProtoCompiler<br>buf]
@@ -81,4 +84,4 @@ The check is local. It knows the upstream branch only as of the last `git fetch`
 
 ## Offline use
 
-The tool makes no network requests. `buf` ships with it, and the UI uses the fonts of the operating system. Git must already be installed.
+The tool makes no network requests. The browser that prints PDF files starts with an empty profile and cannot resolve any host name. `buf` ships with it, and the UI uses the fonts of the operating system. Git must already be installed.

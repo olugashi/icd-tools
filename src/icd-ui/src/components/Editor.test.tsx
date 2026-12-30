@@ -243,6 +243,35 @@ it('does not allow editing while it publishes', async () => {
   expect(screen.getByLabelText('Description')).toHaveProperty('value', '');
 });
 
+it('creates the documents after publishing, and shows what is missing', async () => {
+  const saved = project(start, 'r1');
+  vi.spyOn(api, 'publish').mockResolvedValue({ ...project(start, 'r2'), published: start.modules });
+  const create = vi.spyOn(api, 'createDocuments').mockResolvedValue({
+    folder: '/p/documents', files: [], warnings: [{ code: 'documents.no_browser', location: '', parameters: [] }],
+  });
+  render(<Editor initial={saved} onClose={() => {}} />);
+  await userEvent.click(screen.getByRole('tab', { name: /Changes/ }));
+  expect(screen.queryByRole('button', { name: 'Create documents again' })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+  await screen.findByText('The documents of version 1.0.0 are in /p/documents.');
+  screen.getByText(/No PDF files were created/);
+  expect(create).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByRole('button', { name: 'Create documents again' }));
+  await vi.waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+});
+
+it('keeps the message that a version is published if the documents fail', async () => {
+  vi.spyOn(api, 'publish').mockResolvedValue({ ...project(start, 'r2'), published: start.modules });
+  vi.spyOn(api, 'createDocuments').mockRejectedValue(new ApiError([{ code: 'documents.no_messages', location: '', parameters: [] }]));
+  render(<Editor initial={project(start, 'r1')} onClose={() => {}} />);
+  await userEvent.click(screen.getByRole('tab', { name: /Changes/ }));
+  await userEvent.click(screen.getByRole('button', { name: 'Publish' }));
+
+  await screen.findByText(/contains only structures/);
+  screen.getByText(/Version 1.0.0 is published/);
+});
+
 it('does not allow editing while it adds a file', async () => {
   const answer = delayed<Project>();
   vi.spyOn(api, 'include').mockReturnValue(answer.promise);

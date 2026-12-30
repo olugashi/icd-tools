@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, toIssues } from '../api/client';
-import type { Change, Check, Comparison, Draft, Impact, Issue } from '../api/types';
+import type { Change, Check, Comparison, DocumentResult, Draft, Impact, Issue } from '../api/types';
 import { t, type TextKey } from '../texts';
 import { Problems } from './common';
 import { FolderDialog } from './FolderDialog';
@@ -24,10 +24,13 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
   const [problems, setProblems] = useState<Issue[]>([]);
   const [done, setDone] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [documents, setDocuments] = useState<DocumentResult | null>(null);
   useEffect(() => setNext(check.suggestedVersion), [check.suggestedVersion]);
   useEffect(() => {
     if (check.changes.length > 0) {
       setDone(null);
+      setDocuments(null);
     }
   }, [check.changes.length]);
 
@@ -57,13 +60,28 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
     };
   }, [draft, other]);
 
+  const createDocuments = async () => {
+    setCreating(true);
+    setDocuments(null);
+    setProblems([]);
+    try {
+      setDocuments(await api.createDocuments());
+    } catch (error) {
+      setProblems(toIssues(error));
+    } finally {
+      setCreating(false);
+    }
+  };
+
   const publish = async () => {
     setPublishing(true);
     setDone(null);
+    setDocuments(null);
     try {
       await onPublish(next.trim());
       setDone(next.trim());
-      setProblems([]);
+      // The version stays published if this fails.
+      void createDocuments();
     } catch (error) {
       setProblems(toIssues(error));
     } finally {
@@ -101,7 +119,7 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
               {t('publish.version')}
               <input value={next} onChange={(event) => setNext(event.target.value)} disabled={nothing} />
             </label>
-            <button type="submit" className="primary" disabled={blocked !== null || nothing || busy || publishing}>
+            <button type="submit" className="primary" disabled={blocked !== null || nothing || busy || publishing || creating}>
               {t('publish.action')}
             </button>
             {blocked && !nothing && <p className="hint">{blocked}</p>}
@@ -110,6 +128,22 @@ export function ChangesPanel({ draft, check, version, blocked, busy, onPublish }
             <p className="message success" role="status">
               {t('publish.done', done)}
             </p>
+          )}
+          {creating && (
+            <p className="hint" role="status">
+              {t('documents.busy')}
+            </p>
+          )}
+          {documents && version && (
+            <p className="message success" role="status">
+              {t('documents.done', version, documents.folder)}
+            </p>
+          )}
+          {documents && <Problems issues={documents.warnings} />}
+          {version && (
+            <button type="button" disabled={busy || publishing || creating} onClick={() => void createDocuments()}>
+              {t('documents.create')}
+            </button>
           )}
         </>
       )}

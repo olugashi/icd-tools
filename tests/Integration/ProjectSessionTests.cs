@@ -1,5 +1,6 @@
 using Icd.Host.Git;
 using Icd.Host.Projects;
+using Icd.Host.Tools;
 
 namespace Icd.Integration.Tests;
 
@@ -63,7 +64,7 @@ public sealed class ProjectSessionTests : IDisposable
     }
 
     private ProjectSession Session(GitStatus status) =>
-        new(new ProjectStore(_compiler), new GitDouble(status), new SettingsFile(Path.Combine(_project.Root, "settings.json")));
+        new(new ProjectStore(_compiler), new DocumentStore(new BrowserPrinter(null)), new GitDouble(status), new SettingsFile(Path.Combine(_project.Root, "settings.json")));
 
     private sealed class GitDouble(GitStatus status) : IGitStatusReader
     {

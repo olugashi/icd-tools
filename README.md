@@ -21,7 +21,7 @@ System engineers define messages in tables. The tool writes clean `.proto` files
 | Lock published field numbers and reserve deleted ones | First release |
 | Compare with the last published version | First release |
 | Check the local Git state before opening a project | First release |
-| Generate a readable ICD document | Later |
+| Create HTML, Word and PDF documents of each published version | First release |
 | Commit, branch, merge or push | No, use Git |
 | Export projects that build a NuGet package (C#) or a wheel (Python) | First release |
 | Generate code for other languages | Later. Until then, use `protoc` or `buf` |

@@ -42,6 +42,8 @@ public static class Endpoints
             Result(await catalog.CompareAsync(request.Draft, request.Directory, cancellationToken)));
         project.MapPost("/publish", async (PublishRequest request, ProjectSession session, CancellationToken cancellationToken) =>
             Result(await session.PublishAsync(request.Version, request.Revision, cancellationToken), Describe));
+        project.MapPost("/documents", async (ProjectSession session, CancellationToken cancellationToken) =>
+            Result(await session.CreateDocumentsAsync(cancellationToken)));
         project.MapGet("/export", async (ProjectSession session, CancellationToken cancellationToken) =>
             Result(await session.ExportOptionsAsync(cancellationToken), Describe));
         project.MapPost("/export", async (ExportRequest request, ProjectSession session, CancellationToken cancellationToken) =>

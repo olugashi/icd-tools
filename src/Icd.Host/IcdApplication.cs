@@ -35,6 +35,8 @@ public static class IcdApplication
         var git = GitStatusReader.Locate(Environment.GetEnvironmentVariable("PATH"), AppContext.BaseDirectory);
         builder.Services.AddSingleton<IGitStatusReader>(new GitStatusReader(git));
         builder.Services.AddSingleton(new GitInitializer(git));
+        builder.Services.AddSingleton<IPdfPrinter>(new BrowserPrinter(BrowserPrinter.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BROWSER"))));
+        builder.Services.AddSingleton<DocumentStore>();
         builder.Services.AddSingleton(new SettingsFile(settingsFile));
         builder.Services.AddSingleton<ProjectStore>();
         builder.Services.AddSingleton<ProjectCatalog>();
