@@ -52,9 +52,10 @@ if (languages.includes('csharp')) {
   cpSync(join(here, 'csharp'), consumer, { recursive: true });
   // A separate package folder, so that an older build of the same version is not used.
   run('dotnet', [
-    'run', '--project', consumer, `-p:TargetFramework=net10.0`, `-p:RestoreAdditionalProjectSources=${join(source, 'dist')}`,
-    `-p:RestorePackagesPath=${join(work, 'nuget')}`, '--', message,
+    'build', consumer, '--output', join(work, 'program'), `-p:RestoreAdditionalProjectSources=${join(source, 'dist')}`,
+    `-p:RestorePackagesPath=${join(work, 'nuget')}`,
   ]);
+  run('dotnet', [join(work, 'program', 'Consumer.dll'), message]);
   console.log('OK: a C# program uses the NuGet package');
 }
 
