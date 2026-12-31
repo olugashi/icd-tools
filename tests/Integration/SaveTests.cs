@@ -9,7 +9,7 @@ namespace Icd.Integration.Tests;
 /// <summary>Requirements ICD-004, ICD-020 and ICD-022.</summary>
 public sealed class SaveTests
 {
-    private const string Module = "proto/navigation/v1/navigation.proto";
+    private const string Module = "proto/oven/v1/oven.proto";
 
     [Fact]
     public async Task Deleting_a_published_field_retires_it_and_needs_a_major_version()
@@ -17,11 +17,11 @@ public sealed class SaveTests
         using var project = TestProject.FromExample();
         var loaded = await project.LoadAsync();
 
-        var saved = await project.SaveAsync(loaded, DeleteSpeed(loaded.Draft));
+        var saved = await project.SaveAsync(loaded, DeleteTemperature(loaded.Draft));
         var tooSmall = await project.Store.PublishAsync(project.Root, "1.1.0", saved.Revision, default);
         var published = await project.Store.PublishAsync(project.Root, "2.0.0", saved.Revision, default);
 
-        Assert.Contains("  reserved 2;\n  reserved \"speed\";\n", project.Read(Module));
+        Assert.Contains("  reserved 2;\n  reserved \"temperature\";\n", project.Read(Module));
         Assert.Equal("version.major_required", Assert.Single(tooSmall.Errors).Code);
         Assert.Equal("2.0.0", published.Value!.Version);
         Assert.Empty(await project.Store.CompareWithPublishedAsync(published.Value, default));
@@ -72,7 +72,7 @@ public sealed class SaveTests
         var before = project.Snapshot();
 
         var result = await project.Store.SaveAsync(
-            project.Root, TestProject.Edit(loaded.Draft, m => m with { Name = "not valid" }, "navigation"), loaded.Revision, default);
+            project.Root, TestProject.Edit(loaded.Draft, m => m with { Name = "not valid" }, "oven"), loaded.Revision, default);
 
         Assert.Null(result.Value);
         Assert.Equal(before.Values, project.Snapshot().Values);
@@ -83,10 +83,10 @@ public sealed class SaveTests
     {
         using var project = TestProject.FromExample();
         var loaded = await project.LoadAsync();
-        project.Write(Module, project.Read(Module).Replace("Speed over ground.", "Changed by someone else."));
+        project.Write(Module, project.Read(Module).Replace("Temperature of the air.", "Changed by someone else."));
         var before = project.Snapshot();
 
-        var result = await project.Store.SaveAsync(project.Root, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+        var result = await project.Store.SaveAsync(project.Root, DeleteTemperature(loaded.Draft), loaded.Revision, default);
 
         Assert.Equal(FailureKind.Conflict, result.Kind);
         Assert.Equal(before.Values, project.Snapshot().Values);
@@ -114,7 +114,7 @@ public sealed class SaveTests
         // The second answer is the same as the first, so it does not contain the change of the user.
         CompileResult? first = null;
         compiler.AfterCompile = (_, result) => first ??= result;
-        var saved = await store.SaveAsync(project.Root, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+        var saved = await store.SaveAsync(project.Root, DeleteTemperature(loaded.Draft), loaded.Revision, default);
 
         Assert.Equal("save.verification_failed", Assert.Single(saved.Errors).Code);
         Assert.Equal(before.Values, project.Snapshot().Values);
@@ -136,7 +136,7 @@ public sealed class SaveTests
             return result;
         };
 
-        var saved = await new ProjectStore(compiler).SaveAsync(project.Root, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+        var saved = await new ProjectStore(compiler).SaveAsync(project.Root, DeleteTemperature(loaded.Draft), loaded.Revision, default);
 
         Assert.Equal(FailureKind.Conflict, saved.Kind);
         Assert.StartsWith("// Someone else.", project.Read(Module));
@@ -147,7 +147,7 @@ public sealed class SaveTests
     {
         using var project = TestProject.FromExample();
         var loaded = await project.LoadAsync();
-        var saved = await project.SaveAsync(loaded, TestProject.Edit(loaded.Draft, m => m with { Comment = "Other" }, "navigation"));
+        var saved = await project.SaveAsync(loaded, TestProject.Edit(loaded.Draft, m => m with { Comment = "Other" }, "oven"));
         var store = new ProjectStore(new CompilerDouble { Breaking = [new Issue("proto.breaking", Module, "Only buf knows.")] });
 
         var change = Assert.Single(await store.CompareWithPublishedAsync(saved, default), c => c.Impact == Impact.Breaking);
@@ -164,8 +164,8 @@ public sealed class SaveTests
         var loaded = await project.LoadAsync();
         var added = new IcdModule
         {
-            Name = "comms", Path = "proto/comms/v1/comms.proto", Package = "comms.v1", Owner = "Radio",
-            Messages = [new IcdMessage { Name = "Link", Fields = [new IcdField { Name = "position", Type = "common.v1.Position" }] }],
+            Name = "shop", Path = "proto/shop/v1/shop.proto", Package = "shop.v1", Owner = "Shop team",
+            Messages = [new IcdMessage { Name = "Order", Fields = [new IcdField { Name = "dough", Type = "common.v1.Dough" }] }],
         };
 
         var saved = await project.SaveAsync(loaded, loaded.Draft with { Modules = [.. loaded.Draft.Modules, added] });
@@ -201,20 +201,20 @@ public sealed class SaveTests
 
         var result = await project.Store.ImportAsync(
             project.Root,
-            [new("Camera.proto", """
+            [new("Mixer.proto", """
                 syntax = "proto3";
-                package camera.v1;
+                package mixer.v1;
                 import "common.proto";
-                message Target { common.v1.Position position = 1; }
+                message Mix { common.v1.Dough dough = 1; }
                 """)],
             loaded.Revision, default);
 
         Assert.Empty(result.Errors);
-        var camera = result.Value!.Draft.Modules[^1];
-        Assert.Equal(("camera", "proto/camera/v1/camera.proto"), (camera.Name, camera.Path));
-        Assert.Equal("common.v1.Position", camera.Messages[0].Fields[0].Type);
+        var mixer = result.Value!.Draft.Modules[^1];
+        Assert.Equal(("mixer", "proto/mixer/v1/mixer.proto"), (mixer.Name, mixer.Path));
+        Assert.Equal("common.v1.Dough", mixer.Messages[0].Fields[0].Type);
         // The module can be saved like any other.
-        await project.SaveAsync(result.Value, TestProject.Edit(result.Value.Draft, m => m with { Comment = "Seen" }, "camera"));
+        await project.SaveAsync(result.Value, TestProject.Edit(result.Value.Draft, m => m with { Comment = "Seen" }, "mixer"));
     }
 
     [Theory]
@@ -248,7 +248,7 @@ public sealed class SaveTests
             using var project = TestProject.FromExample();
             var loaded = await project.LoadAsync();
             var saved = await project.SaveAsync(loaded, TestProject.Edit(
-                loaded.Draft, m => m with { Fields = [.. m.Fields.Select(f => f.Name == "speed" ? edit(f) : f)] }, "navigation"));
+                loaded.Draft, m => m with { Fields = [.. m.Fields.Select(f => f.Name == "temperature" ? edit(f) : f)] }, "oven"));
 
             var own = Comparison.Compare(saved.Published!, saved.Draft.Modules);
             var files = saved.Draft.Modules.ToDictionary(m => m.Path, m => File.ReadAllBytes(Path.Combine(project.Root, m.Path)));
@@ -292,10 +292,10 @@ public sealed class SaveTests
         var loaded = await project.LoadAsync();
 
         var result = await project.Store.SaveAsync(
-            project.Root + Path.DirectorySeparatorChar, DeleteSpeed(loaded.Draft), loaded.Revision, default);
+            project.Root + Path.DirectorySeparatorChar, DeleteTemperature(loaded.Draft), loaded.Revision, default);
 
         Assert.Empty(result.Errors);
-        Assert.Contains("reserved \"speed\";", project.Read(Module));
+        Assert.Contains("reserved \"temperature\";", project.Read(Module));
     }
 
     [Fact]
@@ -323,6 +323,6 @@ public sealed class SaveTests
         Assert.Throws<UnauthorizedAccessException>(() => transaction.Write("link/file.txt", []));
     }
 
-    private static IcdDraft DeleteSpeed(IcdDraft draft) =>
-        TestProject.Edit(draft, m => m with { Fields = [.. m.Fields.Where(f => f.Name != "speed")] }, "navigation");
+    private static IcdDraft DeleteTemperature(IcdDraft draft) =>
+        TestProject.Edit(draft, m => m with { Fields = [.. m.Fields.Where(f => f.Name != "temperature")] }, "oven");
 }

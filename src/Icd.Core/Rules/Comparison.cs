@@ -17,7 +17,7 @@ public enum Impact
 }
 
 /// <param name="Code">What changed, such as <c>field.removed</c>.</param>
-/// <param name="Path">The full name of the changed element, such as <c>navigation.v1.PositionReport.speed</c>.</param>
+/// <param name="Path">The full name of the changed element, such as <c>oven.v1.OvenReading.temperature</c>.</param>
 public sealed record Change(string Code, Impact Impact, string Module, string Path, string? Before = null, string? After = null);
 
 /// <summary>Lists the differences between two versions of the modules. See <c>docs/compatibility.md</c>.</summary>

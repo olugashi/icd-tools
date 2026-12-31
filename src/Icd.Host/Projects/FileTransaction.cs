@@ -3,7 +3,7 @@ namespace Icd.Host.Projects;
 /// <summary>Replaces several files. If one of them fails, all files get their original content back.</summary>
 public sealed class FileTransaction(string root)
 {
-    private const string TemporarySuffix = ".icd-tools.tmp";
+    private const string TemporarySuffix = ".proto-icd.tmp";
     private readonly List<(string Path, byte[]? Content)> _changes = [];
 
     /// <param name="path">Path relative to the root, with forward slashes.</param>

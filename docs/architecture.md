@@ -1,6 +1,6 @@
 # Architecture
 
-icd-tools is one local process. It serves a web UI and works on files in a project folder.
+proto-icd is one local process. It serves a web UI and works on files in a project folder.
 
 ```mermaid
 flowchart TD

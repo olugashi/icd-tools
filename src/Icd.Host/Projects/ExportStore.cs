@@ -10,10 +10,11 @@ public sealed record ExportResult(string Folder, string Version, IReadOnlyList<s
 
 /// <summary>
 /// Writes source projects for other languages into a folder of the user. Each language has its own folder,
-/// with a list of the files that belong to icd-tools. Other files in it are never changed.
+/// with a list of the files that belong to proto-icd. Other files in it are never changed.
 /// </summary>
 public static class ExportStore
 {
+    /// <summary>Has the first name of the program, so that an export into an existing folder still finds it.</summary>
     public const string ManifestFile = ".icd-tools.json";
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, NewLine = "\n" };
 

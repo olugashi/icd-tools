@@ -1,6 +1,7 @@
 export const themes = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof themes)[number];
 
+// The first name of the program, so that an update keeps the choice.
 const key = 'icd-tools.theme';
 
 /** The choice of this browser. The browser can refuse access to its storage. */

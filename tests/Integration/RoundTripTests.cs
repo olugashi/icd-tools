@@ -154,10 +154,10 @@ public sealed class RoundTripTests
         var common = project.Read("proto/common/v1/common.proto");
         var loaded = await project.LoadAsync();
 
-        await project.SaveAsync(loaded, TestProject.Edit(loaded.Draft, m => m with { Comment = "New" }, "navigation"));
+        await project.SaveAsync(loaded, TestProject.Edit(loaded.Draft, m => m with { Comment = "New" }, "oven"));
 
         Assert.Equal(common, project.Read("proto/common/v1/common.proto"));
-        Assert.Contains("// New\n", project.Read("proto/navigation/v1/navigation.proto"));
+        Assert.Contains("// New\n", project.Read("proto/oven/v1/oven.proto"));
     }
 
     [Theory]

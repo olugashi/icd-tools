@@ -10,7 +10,7 @@ internal sealed class TestProject : IDisposable
     public string Root { get; } = Directory.CreateTempSubdirectory("icd-int-").FullName;
 
     public static BufTool Buf { get; } =
-        new(BufTool.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BUF"), AppContext.BaseDirectory));
+        new(BufTool.Locate(Environment.GetEnvironmentVariable("PROTO_ICD_BUF"), AppContext.BaseDirectory));
 
     public ProjectStore Store { get; } = new(Buf);
 
@@ -24,7 +24,7 @@ internal sealed class TestProject : IDisposable
                 directory = Path.GetDirectoryName(directory)!;
             }
 
-            return Path.Combine(directory, "examples", "ground-station");
+            return Path.Combine(directory, "examples", "town-bakery");
         }
     }
 

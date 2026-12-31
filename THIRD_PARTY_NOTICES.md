@@ -1,6 +1,6 @@
 # Third-party software
 
-A packaged release of icd-tools contains the following software.
+A packaged release of proto-icd contains the following software.
 
 | Software | License | Source |
 | --- | --- | --- |
@@ -10,4 +10,4 @@ A packaged release of icd-tools contains the following software.
 
 The license texts are in the `licenses` folder of the package.
 
-icd-tools starts buf as a separate program. It is not modified and not linked into icd-tools.
+proto-icd starts buf as a separate program. It is not modified and not linked into proto-icd.

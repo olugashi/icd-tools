@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
-    <AssemblyName>IcdTools</AssemblyName>
+    <AssemblyName>ProtoIcd</AssemblyName>
     <RootNamespace>Icd.Host</RootNamespace>
   </PropertyGroup>
   <ItemGroup>

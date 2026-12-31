@@ -20,14 +20,14 @@ public sealed class ExportTests : IDisposable
     public async Task Export_uses_the_published_version_and_not_later_changes()
     {
         var project = await _project.LoadAsync();
-        project = await _project.SaveAsync(project, TestProject.Edit(project.Draft, m => m with { Comment = "Later change" }, "navigation"));
+        project = await _project.SaveAsync(project, TestProject.Edit(project.Draft, m => m with { Comment = "Later change" }, "oven"));
 
         var result = ExportStore.Export(project, _target, Both);
 
         Assert.Equal("1.0.0", result.Value!.Version);
-        Assert.Contains("<PackageId>GroundStation</PackageId>", Read("csharp/GroundStation.csproj"));
-        Assert.Contains("<Version>1.0.0</Version>", Read("csharp/GroundStation.csproj"));
-        Assert.DoesNotContain("Later change", Read("csharp/proto/navigation/v1/navigation.proto"));
+        Assert.Contains("<PackageId>TownBakery</PackageId>", Read("csharp/TownBakery.csproj"));
+        Assert.Contains("<Version>1.0.0</Version>", Read("csharp/TownBakery.csproj"));
+        Assert.DoesNotContain("Later change", Read("csharp/proto/oven/v1/oven.proto"));
         Assert.Contains("version=\"1.0.0\"", Read("python/setup.py"));
     }
 
@@ -41,9 +41,9 @@ public sealed class ExportTests : IDisposable
         var smaller = project with { Version = "2.0.0", Published = [project.Published!.Single(m => m.Package == "common.v1")] };
         Assert.Empty(ExportStore.Export(smaller, _target, ["csharp"]).Errors);
 
-        Assert.False(File.Exists(Path.Combine(_target, "csharp/proto/navigation/v1/navigation.proto")));
+        Assert.False(File.Exists(Path.Combine(_target, "csharp/proto/oven/v1/oven.proto")));
         Assert.Equal("mine", Read("csharp/Directory.Build.props"));
-        Assert.True(File.Exists(Path.Combine(_target, "python/proto/ground_station_icd/navigation/v1/navigation.proto")));
+        Assert.True(File.Exists(Path.Combine(_target, "python/proto/town_bakery_icd/oven/v1/oven.proto")));
     }
 
     [Fact]

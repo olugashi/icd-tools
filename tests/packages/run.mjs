@@ -10,7 +10,7 @@ const languages = process.argv.length > 2 ? process.argv.slice(2) : ['csharp', '
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..');
 const work = mkdtempSync(join(tmpdir(), 'icd-packages-'));
-const [project, target, message] = ['ground-station', 'packages', 'message.bin'].map((name) => join(work, name));
+const [project, target, message] = ['town-bakery', 'packages', 'message.bin'].map((name) => join(work, name));
 const url = 'http://127.0.0.1:8124';
 const run = (command, args, cwd = work) => execFileSync(command, args, { cwd, stdio: 'inherit' });
 
@@ -24,17 +24,17 @@ async function send(method, path, body) {
   return response.json();
 }
 
-cpSync(join(root, 'examples', 'ground-station'), project, { recursive: true });
+cpSync(join(root, 'examples', 'town-bakery'), project, { recursive: true });
 mkdirSync(target);
 
-const program = join(root, 'src', 'Icd.Host', 'bin', 'Debug', 'net10.0', 'IcdTools.dll');
+const program = join(root, 'src', 'Icd.Host', 'bin', 'Debug', 'net10.0', 'ProtoIcd.dll');
 const server = spawn('dotnet', [program, '--port', '8124', '--browser', 'false'], {
-  env: { ...process.env, ICD_TOOLS_SETTINGS: join(work, 'settings.json') }, stdio: 'inherit',
+  env: { ...process.env, PROTO_ICD_SETTINGS: join(work, 'settings.json') }, stdio: 'inherit',
 });
 try {
   for (let attempt = 0; !(await fetch(`${url}/api/state`).catch(() => null)); attempt++) {
     if (attempt === 60) {
-      throw new Error('icd-tools did not start.');
+      throw new Error('proto-icd did not start.');
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
@@ -70,7 +70,7 @@ if (languages.includes('python')) {
   if (existsSync(message)) {
     run(python, [join(here, 'python', 'check.py'), message]);
   } else {
-    run(python, ['-c', 'from ground_station_icd.navigation.v1 import navigation_pb2; print(navigation_pb2.PositionReport(speed=1))']);
+    run(python, ['-c', 'from town_bakery_icd.oven.v1 import oven_pb2; print(oven_pb2.OvenReading(temperature=1))']);
   }
   console.log(`OK: ${wheel} works`);
 }

@@ -13,7 +13,7 @@ const system = process.argv[3] ?? `${process.platform}-${process.arch}`;
 const packageName = `@bufbuild/buf-${system.replace('linux-arm64', 'linux-aarch64')}`;
 const executable = system.startsWith('win32') ? 'buf.exe' : 'buf';
 
-const temporary = mkdtempSync(join(tmpdir(), 'icd-tools-'));
+const temporary = mkdtempSync(join(tmpdir(), 'proto-icd-'));
 try {
   // npm checks the integrity of the package. On Windows it is a script, so it needs a shell.
   const output = execFileSync('npm', ['pack', `${packageName}@${version}`, '--json'], {
