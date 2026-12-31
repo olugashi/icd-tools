@@ -1,9 +1,9 @@
 {
   "formatVersion": 1,
-  "name": "Ground Station",
+  "name": "Town Bakery",
   "version": "1.0.0",
   "modules": [
     { "name": "common", "path": "proto/common/v1/common.proto", "owner": "System" },
-    { "name": "navigation", "path": "proto/navigation/v1/navigation.proto", "owner": "Navigation team" }
+    { "name": "oven", "path": "proto/oven/v1/oven.proto", "owner": "Oven team" }
   ]
 }

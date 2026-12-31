@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: IcdTools-Setup
+          name: ProtoIcd-Setup
       - name: Create the tag and the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,7 +35,7 @@ jobs:
             exit 1
           fi
           # The name has no version, so that the link to the latest version never changes.
-          mv "IcdTools-Setup-$version.exe" IcdTools-Setup.exe
-          sha256sum IcdTools-Setup.exe > IcdTools-Setup.exe.sha256
-          gh release create "v$version" IcdTools-Setup.exe IcdTools-Setup.exe.sha256 \
-            --target "$GITHUB_SHA" --title "icd-tools $version" --notes-file notes.md
+          mv "ProtoIcd-Setup-$version.exe" ProtoIcd-Setup.exe
+          sha256sum ProtoIcd-Setup.exe > ProtoIcd-Setup.exe.sha256
+          gh release create "v$version" ProtoIcd-Setup.exe ProtoIcd-Setup.exe.sha256 \
+            --target "$GITHUB_SHA" --title "proto-icd $version" --notes-file notes.md

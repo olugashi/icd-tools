@@ -7,14 +7,14 @@ import { newField, newMessage, newModule } from '../model/draft';
 import { createTypeNames } from '../model/fieldTypes';
 import { FieldTable } from './FieldTable';
 
-/** Shows the table of nav.v1.Report and keeps the latest draft. */
+/** Shows the table of oven.v1.Report and keeps the latest draft. */
 function setup(fields: Field[]) {
   const result: { fields: Field[] } = { fields };
   const start: Draft = {
     name: 'Example',
     modules: [
-      { ...newModule('common'), messages: [newMessage('Position')] },
-      { ...newModule('nav'), messages: [{ ...newMessage('Report'), fields }] },
+      { ...newModule('common'), messages: [newMessage('Dough')] },
+      { ...newModule('oven'), messages: [{ ...newMessage('Report'), fields }] },
     ],
   };
   function Host() {
@@ -23,7 +23,7 @@ function setup(fields: Field[]) {
     result.fields = message.fields;
     return (
       <FieldTable
-        message={message} path="modules/1/messages/0" module="nav" types={createTypeNames(draft, 'nav')}
+        message={message} path="modules/1/messages/0" module="oven" types={createTypeNames(draft, 'oven')}
         edit={(change) => setDraft(change)}
         issues={[{ code: 'name.required', location: 'modules/1/messages/0/fields/1/name', parameters: [] }]}
       />
@@ -64,12 +64,12 @@ describe('FieldTable', () => {
   it('pastes rows from a spreadsheet and adds missing fields', () => {
     const result = setup(fieldsNamed('a'));
     fireEvent.paste(screen.getByLabelText('Name, row 1'), {
-      clipboardData: { getData: () => 'speed\tdecimal\tOne\tm/s\t0\t350\tOver ground\r\nplace\tposition\tList\r\n' },
+      clipboardData: { getData: () => 'temperature\tdecimal\tOne\t°C\t0\t350\tOf the air\r\nplace\tdough\tList\r\n' },
     });
 
     expect(result.fields).toMatchObject([
-      { name: 'speed', number: 1, type: 'double', unit: 'm/s', min: 0, max: 350, comment: 'Over ground' },
-      { name: 'place', number: null, type: 'common.v1.Position', cardinality: 'list' },
+      { name: 'temperature', number: 1, type: 'double', unit: '°C', min: 0, max: 350, comment: 'Of the air' },
+      { name: 'place', number: null, type: 'common.v1.Dough', cardinality: 'list' },
     ]);
   });
 
@@ -77,19 +77,19 @@ describe('FieldTable', () => {
     const result = setup(fieldsNamed('a'));
     await userEvent.click(screen.getByLabelText('Type, row 1'));
     await userEvent.click(screen.getByRole('button', { name: 'common' }));
-    await userEvent.click(screen.getByText('common.v1.Position'));
+    await userEvent.click(screen.getByText('common.v1.Dough'));
 
-    expect(result.fields[0]!.type).toBe('common.v1.Position');
+    expect(result.fields[0]!.type).toBe('common.v1.Dough');
   });
 
   it('searches the types with the keyboard', async () => {
     const result = setup(fieldsNamed('a'));
     const cell = screen.getByLabelText('Type, row 1');
     await userEvent.clear(cell);
-    await userEvent.type(cell, 'common pos{ArrowDown}{Enter}');
+    await userEvent.type(cell, 'common dou{ArrowDown}{Enter}');
 
-    expect(result.fields[0]!.type).toBe('common.v1.Position');
-    expect(cell).toHaveProperty('value', 'common.v1.Position');
+    expect(result.fields[0]!.type).toBe('common.v1.Dough');
+    expect(cell).toHaveProperty('value', 'common.v1.Dough');
   });
 
   it('does not accept text as a minimum', async () => {

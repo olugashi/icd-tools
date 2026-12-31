@@ -14,11 +14,11 @@ public sealed class ProjectLoaderTests : IDisposable
     public void Valid_project_loads_with_all_modules()
     {
         WriteModule("proto/common/v1/common.proto");
-        WriteModule("proto/navigation/v1/navigation.proto");
+        WriteModule("proto/oven/v1/oven.proto");
         WriteModule(OptionsProto.ProjectPath);
         WriteProject(Json("""
             { "name": "common", "path": "proto/common/v1/common.proto", "owner": "System" },
-            { "name": "navigation", "path": "proto/navigation/v1/navigation.proto" }
+            { "name": "oven", "path": "proto/oven/v1/oven.proto" }
             """));
 
         var result = ProjectLoader.Load(_root);
@@ -27,7 +27,7 @@ public sealed class ProjectLoaderTests : IDisposable
         Assert.Empty(result.Warnings);
         Assert.Equal("Example", result.Project!.Name);
         Assert.Equal("1.2.3", result.Project.Version);
-        Assert.Equal(["common", "navigation"], result.Project.Modules.Select(m => m.Name));
+        Assert.Equal(["common", "oven"], result.Project.Modules.Select(m => m.Name));
         Assert.Equal("System", result.Project.Modules[0].Owner);
         Assert.Null(result.Project.Modules[1].Owner);
     }

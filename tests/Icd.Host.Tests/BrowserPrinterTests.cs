@@ -4,7 +4,7 @@ namespace Icd.Host.Tests;
 
 public sealed class BrowserPrinterTests : IDisposable
 {
-    private readonly string _folder = Directory.CreateTempSubdirectory("icd-tools-test-").FullName;
+    private readonly string _folder = Directory.CreateTempSubdirectory("proto-icd-test-").FullName;
 
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 

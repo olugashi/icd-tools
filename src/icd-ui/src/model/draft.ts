@@ -56,7 +56,7 @@ export function moveItem<T>(list: T[], from: number, to: number): T[] {
   return result;
 }
 
-/** The full name of the type at a path, such as `navigation.v1.PositionReport`. */
+/** The full name of the type at a path, such as `oven.v1.OvenReading`. */
 export function fullName(draft: Draft, path: Path): string {
   const parts = path.split('/');
   const names = [getAt<Module>(draft, modulePathOf(path))?.package ?? ''];

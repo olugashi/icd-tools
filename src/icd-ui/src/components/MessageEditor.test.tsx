@@ -10,7 +10,7 @@ import { MessageEditor } from './MessageEditor';
 it('changes a message to a structure and back, without losing who sends it', async () => {
   let latest: Draft = {
     name: 'Example',
-    modules: [{ ...newModule('nav'), messages: [newMessage('Report', { ...emptyInfo, source: 'gps' })] }],
+    modules: [{ ...newModule('oven'), messages: [newMessage('Report', { ...emptyInfo, source: 'oven' })] }],
   };
   function Host() {
     const [draft, setDraft] = useState(latest);
@@ -18,7 +18,7 @@ it('changes a message to a structure and back, without losing who sends it', asy
     return (
       <MessageEditor
         message={draft.modules[0]!.messages[0]!} path="modules/0/messages/0" draft={draft} edit={(change) => setDraft(change)}
-        types={createTypeNames(draft, 'nav')} issues={[]} onDelete={() => {}} onSelect={() => {}}
+        types={createTypeNames(draft, 'oven')} issues={[]} onDelete={() => {}} onSelect={() => {}}
       />
     );
   }
@@ -30,5 +30,5 @@ it('changes a message to a structure and back, without losing who sends it', asy
   expect(screen.queryByLabelText('Sent by')).toBeNull();
 
   await userEvent.selectOptions(screen.getByLabelText('Kind'), 'message');
-  expect(latest.modules[0]!.messages[0]!.info).toEqual({ ...emptyInfo, source: 'gps' });
+  expect(latest.modules[0]!.messages[0]!.info).toEqual({ ...emptyInfo, source: 'oven' });
 });

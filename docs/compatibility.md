@@ -22,11 +22,11 @@ A module can be changed freely until its first publish. After that, these rules 
 
 | Item | Example | Rule |
 | --- | --- | --- |
-| Message, structure, enum | `PositionReport` | Each word starts with a capital letter |
-| Field | `ground_speed` | Small letters and underscores |
+| Message, structure, enum | `OvenReading` | Each word starts with a capital letter |
+| Field | `core_temperature` | Small letters and underscores |
 | Enum value | `UNIT_TYPE_METER` | Capital letters, starting with the name of the enum |
 | Enum value 0 | `UNIT_TYPE_UNSPECIFIED` | Ends with `_UNSPECIFIED`, or with `_NONE` if that means the same |
-| Module | `fuel_tank` | Small letters, digits and underscores. The package is `fuel_tank.v1` |
+| Module | `flour_bin` | Small letters, digits and underscores. The package is `flour_bin.v1` |
 
 The tool requires the rule for modules. For the letters of the other names and for value 0 it shows a recommendation. It does not check that a value starts with the name of its enum.
 
@@ -46,6 +46,6 @@ Publishing updates `version` in `icd.json` and replaces `baseline.binpb`. The to
 | New messages, fields or modules | 1.4.0 |
 | Any breaking change | 2.0.0 |
 
-If both versions must run at the same time, create a new package, such as `navigation.v2`, next to `navigation.v1`.
+If both versions must run at the same time, create a new package, such as `oven.v2`, next to `oven.v1`.
 
 The project folder contains only the latest version. To keep older versions, use version control, such as Git, and tag each published version.

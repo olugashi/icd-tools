@@ -31,7 +31,7 @@ public static class IcdApplication
         // Without this, only the development environment gives a bad request a body.
         builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
         builder.Services.AddSingleton<IProtoCompiler>(new BufTool(BufTool.Locate(buf, AppContext.BaseDirectory)));
-        builder.Services.AddSingleton<IPdfPrinter>(new BrowserPrinter(BrowserPrinter.Locate(Environment.GetEnvironmentVariable("ICD_TOOLS_BROWSER"))));
+        builder.Services.AddSingleton<IPdfPrinter>(new BrowserPrinter(BrowserPrinter.Locate(Environment.GetEnvironmentVariable("PROTO_ICD_BROWSER"))));
         builder.Services.AddSingleton<DocumentStore>();
         builder.Services.AddSingleton(new SettingsFile(settingsFile));
         builder.Services.AddSingleton<ProjectStore>();

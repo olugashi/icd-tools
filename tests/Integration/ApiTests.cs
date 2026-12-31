@@ -16,7 +16,7 @@ public sealed class ApiTests : IDisposable
 
     public ApiTests()
     {
-        _app = IcdApplication.Create(0, _settings, Environment.GetEnvironmentVariable("ICD_TOOLS_BUF"));
+        _app = IcdApplication.Create(0, _settings, Environment.GetEnvironmentVariable("PROTO_ICD_BUF"));
         _app.StartAsync().GetAwaiter().GetResult();
         _client = new HttpClient { BaseAddress = new Uri(_app.Urls.Single()) };
     }
@@ -60,7 +60,7 @@ public sealed class ApiTests : IDisposable
 
         var projects = (await _client.GetFromJsonAsync<JsonArray>("/api/projects"))!;
 
-        Assert.Equal("Ground Station", Assert.Single(projects)!["name"]!.GetValue<string>());
+        Assert.Equal("Town Bakery", Assert.Single(projects)!["name"]!.GetValue<string>());
     }
 
     [Fact]
@@ -85,15 +85,15 @@ public sealed class ApiTests : IDisposable
     {
         var project = await Json(await Open());
         var draft = project["check"]!["draft"]!;
-        draft["modules"]![1]!["messages"]![0]!["fields"]!.AsArray().Add(new JsonObject { ["name"] = "heading", ["type"] = "double" });
+        draft["modules"]![1]!["messages"]![0]!["fields"]!.AsArray().Add(new JsonObject { ["name"] = "steam", ["type"] = "double" });
 
         var check = await Json(await _client.PostAsJsonAsync("/api/project/check", new { draft }));
         var saved = await Json(await _client.PutAsJsonAsync("/api/project", new { draft = check["draft"], revision = project["revision"] }));
         var published = await Json(await _client.PostAsJsonAsync("/api/project/publish", new { version = "1.1.0", revision = saved["revision"] }));
 
-        Assert.Contains("double heading = 4;", check["previews"]!["proto/navigation/v1/navigation.proto"]!.GetValue<string>());
+        Assert.Contains("double steam = 4;", check["previews"]!["proto/oven/v1/oven.proto"]!.GetValue<string>());
         Assert.Equal("1.1.0", check["suggestedVersion"]!.GetValue<string>());
-        Assert.Contains("double heading = 4;", _project.Read("proto/navigation/v1/navigation.proto"));
+        Assert.Contains("double steam = 4;", _project.Read("proto/oven/v1/oven.proto"));
         Assert.Equal("1.1.0", published["version"]!.GetValue<string>());
         Assert.Empty(published["check"]!["changes"]!.AsArray());
     }
@@ -149,9 +149,9 @@ public sealed class ApiTests : IDisposable
         var options = await Json(await _client.GetAsync("/api/project/export"));
 
         Assert.Equal("1.0.0", exported["version"]!.GetValue<string>());
-        Assert.True(File.Exists(Path.Combine(target, "csharp", "GroundStation.csproj")));
+        Assert.True(File.Exists(Path.Combine(target, "csharp", "TownBakery.csproj")));
         Assert.Equal(target, options["folder"]!.GetValue<string>());
-        Assert.Equal("ground-station-icd", options["languages"]![1]!["package"]!.GetValue<string>());
+        Assert.Equal("town-bakery-icd", options["languages"]![1]!["package"]!.GetValue<string>());
     }
 
     [Fact]

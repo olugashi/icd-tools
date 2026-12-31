@@ -4,9 +4,15 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
-- A [beginner's guide](docs/user-guide/icd-tools-guide.pdf) explains with pictures how to create an ICD, and what every field means.
+- A [beginner's guide](docs/user-guide/proto-icd-guide.pdf) explains with pictures how to create an ICD, and what every field means.
+
+## 0.5.0 - 2026-12-31
+
+- icd-tools is now called **proto-icd**. The setup file is `ProtoIcd-Setup.exe`, and it replaces an installed icd-tools. Projects, settings and export folders stay as they are. A shortcut that you pinned to the taskbar must be pinned again.
 - **New folder** creates a folder while choosing one for an export or a new project.
 - Publishing is one step: **Save and publish** saves the changes, publishes the version and creates its documents. **Create documents again** appears only if a file could not be created.
+- The example is now a made-up bakery, in `examples/town-bakery`.
+- Version 0.4.0 was not published. Its changes are part of this version. See the [changelog](https://github.com/olugashi/proto-icd/blob/main/CHANGELOG.md).
 
 ## 0.4.0 - 2026-12-30
 
@@ -14,7 +20,7 @@ This project follows [Semantic Versioning](https://semver.org/).
 - The list of modules and the side panel can be made wider or narrower.
 - A double click on the type of a field shows what is inside it, in the new **Type** tab. **Back** returns from a type to the message.
 - **← Projects** returns to the start screen. A project can be removed from the list there. Its files are not deleted.
-- C# names are shorter: `GroundStation.Common.V1` instead of `GroundStation.Icd.Common.V1`. The NuGet package is called `GroundStation`. Programs that use an earlier export must change their `using` lines.
+- C# names are shorter: `TownBakery.Common.V1` instead of `TownBakery.Icd.Common.V1`. The NuGet package is called `TownBakery`. Programs that use an earlier export must change their `using` lines.
 - Every build of an exported C# project also creates the NuGet package, in the folder `dist`.
 - Fixed: no PDF was created on computers where Edge starts itself again and its first process ends at once.
 

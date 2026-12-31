@@ -35,7 +35,7 @@ jobs:
         # The image installs it without the permissions that Edge needs, so Edge does not start.
         if: runner.os == 'Linux'
         run: sudo chown root:root /opt/microsoft/msedge/msedge-sandbox && sudo chmod 4755 /opt/microsoft/msedge/msedge-sandbox
-      - run: dotnet test icd-tools.slnx
+      - run: dotnet test proto-icd.slnx
       - run: node tests/packages/run.mjs
 
   package:
@@ -56,9 +56,12 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=$version" build\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test the setup file
-        run: build/test-installer.ps1 (Get-Item artifacts/IcdTools-Setup-*.exe).FullName
+        run: |
+          # The last version with the old name, to test the update.
+          Invoke-WebRequest https://github.com/${{ github.repository }}/releases/download/v0.3.0/IcdTools-Setup.exe -OutFile old-setup.exe
+          build/test-installer.ps1 (Get-Item artifacts/ProtoIcd-Setup-*.exe).FullName (Get-Item old-setup.exe).FullName
       - uses: actions/upload-artifact@v4
         with:
-          name: IcdTools-Setup
-          path: artifacts/IcdTools-Setup-*.exe
+          name: ProtoIcd-Setup
+          path: artifacts/ProtoIcd-Setup-*.exe
           compression-level: 0

@@ -1,13 +1,13 @@
 using System.IO;
 using Google.Protobuf;
-using GroundStation.Common.V1;
-using GroundStation.Navigation.V1;
+using TownBakery.Common.V1;
+using TownBakery.Oven.V1;
 
 // Writes a message to the file in the first argument.
-var report = new PositionReport
+var report = new OvenReading
 {
-    Position = new Position { Latitude = 32.5, Longitude = -34.75 },
-    Speed = 12.5,
-    Mode = NavigationMode.Gps,
+    Dough = new Dough { Core = 32.5, Weight = -34.75 },
+    Temperature = 12.5,
+    Mode = OvenMode.Bake,
 };
 File.WriteAllBytes(args[0], report.ToByteArray());

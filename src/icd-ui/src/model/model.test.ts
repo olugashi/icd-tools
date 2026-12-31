@@ -12,7 +12,7 @@ const draft: Draft = {
   modules: [
     { ...newModule('common'), messages: [{ ...newMessage('Point'), enums: [newEnum('Kind')] }] },
     {
-      ...newModule('nav'),
+      ...newModule('oven'),
       messages: [
         {
           ...newMessage('Report'),
@@ -29,13 +29,13 @@ const typesOf = (value: Draft) => value.modules[1]!.messages[0]!.fields.map((fie
 
 describe('draft', () => {
   it('lists nested types with their full names', () => {
-    expect(allTypes(draft).map((type) => type.name)).toEqual(['common.v1.Point', 'common.v1.Point.Kind', 'nav.v1.Report']);
+    expect(allTypes(draft).map((type) => type.name)).toEqual(['common.v1.Point', 'common.v1.Point.Kind', 'oven.v1.Report']);
   });
 
   it('renames a type together with every reference to it and to its nested types', () => {
-    expect(typesOf(rename(draft, 'modules/0/messages/0', 'name', 'Position'))).toEqual([
-      'common.v1.Position',
-      'common.v1.Position.Kind',
+    expect(typesOf(rename(draft, 'modules/0/messages/0', 'name', 'Dough'))).toEqual([
+      'common.v1.Dough',
+      'common.v1.Dough.Kind',
     ]);
   });
 
@@ -52,8 +52,8 @@ describe('draft', () => {
     const moved = moveToModule(draft, 'modules/0/messages/0', 1)!;
 
     expect(moved.path).toBe('modules/1/messages/1');
-    expect(allTypes(moved.draft).map((type) => type.name)).toEqual(['nav.v1.Report', 'nav.v1.Point', 'nav.v1.Point.Kind']);
-    expect(typesOf(moved.draft)).toEqual(['nav.v1.Point', 'nav.v1.Point.Kind']);
+    expect(allTypes(moved.draft).map((type) => type.name)).toEqual(['oven.v1.Report', 'oven.v1.Point', 'oven.v1.Point.Kind']);
+    expect(typesOf(moved.draft)).toEqual(['oven.v1.Point', 'oven.v1.Point.Kind']);
     // Moving it back gives the same references again.
     expect(typesOf(moveToModule(moved.draft, moved.path, 0)!.draft)).toEqual(typesOf(draft));
   });
@@ -76,20 +76,20 @@ describe('draft', () => {
     const path = 'modules/0/messages/0/enums/0';
     const withZero = updateAt(draft, `${path}/values`, () => [zero]);
     const nameAfter = (canRename: boolean) =>
-      getAt<Enum>(renameEnum(withZero, path, 'GPSMode', canRename), path)!.values[0]!.name;
+      getAt<Enum>(renameEnum(withZero, path, 'LEDMode', canRename), path)!.values[0]!.name;
 
-    expect(nameAfter(true)).toBe('GPS_MODE_UNSPECIFIED');
+    expect(nameAfter(true)).toBe('LED_MODE_UNSPECIFIED');
     expect(nameAfter(false)).toBe('KIND_UNSPECIFIED');
   });
 
   // NormalizerTests.cs has the same names, because the server creates the value that the UI renames.
   it.each([
-    ['NavMode', 'NAV_MODE_UNSPECIFIED'],
+    ['BakeMode', 'BAKE_MODE_UNSPECIFIED'],
     ['Link', 'LINK_UNSPECIFIED'],
-    ['GPSMode', 'GPS_MODE_UNSPECIFIED'],
+    ['LEDMode', 'LED_MODE_UNSPECIFIED'],
     ['ABc', 'A_BC_UNSPECIFIED'],
     ['Mode2D', 'MODE2_D_UNSPECIFIED'],
-    ['Nav_Mode', 'NAV_MODE_UNSPECIFIED'],
+    ['Bake_Mode', 'BAKE_MODE_UNSPECIFIED'],
     ['HTTPServerState', 'HTTP_SERVER_STATE_UNSPECIFIED'],
   ])('knows the zero value that the server creates for %s', (name, zero) => {
     const path = 'modules/0/enums/0';
@@ -120,11 +120,11 @@ describe('draft', () => {
   });
 
   it('finds the fields that use a type', () => {
-    expect(findUsages(draft, 'common.v1.Point').map((usage) => usage.label)).toEqual(['nav.v1.Report.point', 'nav.v1.Report.kind']);
+    expect(findUsages(draft, 'common.v1.Point').map((usage) => usage.label)).toEqual(['oven.v1.Report.point', 'oven.v1.Report.kind']);
   });
 
   it('removes and moves items', () => {
-    expect(removeAt(draft, 'modules/0').modules.map((module) => module.name)).toEqual(['nav']);
+    expect(removeAt(draft, 'modules/0').modules.map((module) => module.name)).toEqual(['oven']);
     expect(moveItem(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
     expect(moveItem(['a', 'b'], 0, 2)).toEqual(['a', 'b']);
   });
@@ -153,7 +153,7 @@ describe('issues', () => {
 });
 
 describe('field types', () => {
-  const types = createTypeNames(draft, 'nav');
+  const types = createTypeNames(draft, 'oven');
 
   it('understands names, common words and different case', () => {
     expect(['Point', 'point', 'text', 'Integer', 'int32', 'common.v1.Point.Kind'].map(types.resolve)).toEqual([
@@ -163,25 +163,25 @@ describe('field types', () => {
   });
 
   it('shows the full name of a type from another module, and also reads the short form', () => {
-    expect(['common.v1.Point', 'common.v1.Point.Kind', 'nav.v1.Report', 'double'].map(types.label)).toEqual([
+    expect(['common.v1.Point', 'common.v1.Point.Kind', 'oven.v1.Report', 'double'].map(types.label)).toEqual([
       'common.v1.Point', 'common.v1.Point.Kind', 'Report', 'double',
     ]);
-    expect(['common::Point', 'COMMON::point.kind', 'nav::Report'].map(types.resolve)).toEqual([
-      'common.v1.Point', 'common.v1.Point.Kind', 'nav.v1.Report',
+    expect(['common::Point', 'COMMON::point.kind', 'oven::Report'].map(types.resolve)).toEqual([
+      'common.v1.Point', 'common.v1.Point.Kind', 'oven.v1.Report',
     ]);
     expect(filterTypes(types.options, 'common::poi', null).map((option) => option.type)).toContain('common.v1.Point');
   });
 
   it('never guesses between two modules, and prefers the module that is being edited', () => {
     const two = { ...draft, modules: [...draft.modules, { ...newModule('other'), messages: [newMessage('Point')] }] };
-    expect(createTypeNames(two, 'nav').resolve('Point')).toBe('Point');
-    expect(createTypeNames(two, 'nav').resolve('other::Point')).toBe('other.v1.Point');
+    expect(createTypeNames(two, 'oven').resolve('Point')).toBe('Point');
+    expect(createTypeNames(two, 'oven').resolve('other::Point')).toBe('other.v1.Point');
     expect(createTypeNames(two, 'other').resolve('Point')).toBe('other.v1.Point');
   });
 
   it('reads every name that it shows as the same type', () => {
     const odd = { ...draft, modules: [...draft.modules, { ...newModule('odd'), messages: ['Timestamp', 'string', 'Point', 'point'].map((name) => newMessage(name)) }] };
-    for (const module of ['common', 'nav', 'odd']) {
+    for (const module of ['common', 'oven', 'odd']) {
       const names = createTypeNames(odd, module);
       for (const { type } of names.options) {
         expect(names.resolve(names.label(type))).toBe(type);

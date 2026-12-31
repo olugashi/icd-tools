@@ -3,12 +3,12 @@
 import sys
 from pathlib import Path
 
-from ground_station_icd.navigation.v1 import navigation_pb2
+from town_bakery_icd.oven.v1 import oven_pb2
 
 content = Path(sys.argv[1]).read_bytes()
-report = navigation_pb2.PositionReport.FromString(content)
-assert (report.position.latitude, report.position.longitude) == (32.5, -34.75)
-assert report.speed == 12.5
-assert report.mode == navigation_pb2.NAVIGATION_MODE_GPS
+report = oven_pb2.OvenReading.FromString(content)
+assert (report.dough.core, report.dough.weight) == (32.5, -34.75)
+assert report.temperature == 12.5
+assert report.mode == oven_pb2.OVEN_MODE_BAKE
 assert report.SerializeToString(deterministic=True) == content
 print("OK: Python reads the message of the C# program")

@@ -1,6 +1,6 @@
-# icd-tools: instructions for AI agents
+# proto-icd: instructions for AI agents
 
-icd-tools is a local, offline editor for ICDs stored as `.proto` files. Read [README.md](README.md) and [docs/architecture.md](docs/architecture.md) before the first task.
+proto-icd is a local, offline editor for ICDs stored as `.proto` files. Read [README.md](README.md) and [docs/architecture.md](docs/architecture.md) before the first task.
 
 ## Team
 

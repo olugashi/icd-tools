@@ -1,4 +1,4 @@
-# icd-tools
+# proto-icd
 
 A local, offline editor for Interface Control Documents (ICDs) that are stored as Protocol Buffers.
 
@@ -29,11 +29,11 @@ System engineers define messages in tables. The tool writes clean `.proto` files
 
 A project is a folder with an `icd.json` file and a `proto/` directory. The `.proto` files are the source of truth. There is no database and no network access.
 
-See [`examples/ground-station`](examples/ground-station) for a complete project.
+See [`examples/town-bakery`](examples/town-bakery) for a complete project.
 
 ## Download
 
-[Download the setup file for Windows](https://github.com/olugashi/icd-tools/releases/latest/download/IcdTools-Setup.exe). It contains everything, and needs no administrator rights and no network. All versions are on the [releases page](https://github.com/olugashi/icd-tools/releases).
+[Download the setup file for Windows](https://github.com/olugashi/proto-icd/releases/latest/download/ProtoIcd-Setup.exe). It contains everything, and needs no administrator rights and no network. All versions are on the [releases page](https://github.com/olugashi/proto-icd/releases).
 
 The file is not signed, so Windows can show a warning.
 
@@ -50,12 +50,12 @@ cd ../..
 dotnet run --project src/Icd.Host
 ```
 
-The browser opens. Open the folder of a project, such as a copy of `examples/ground-station`, or create a new project in an empty folder.
+The browser opens. Open the folder of a project, such as a copy of `examples/town-bakery`, or create a new project in an empty folder.
 
 ### Test
 
 ```sh
-dotnet test icd-tools.slnx
+dotnet test proto-icd.slnx
 npm test --prefix src/icd-ui
 ```
 
@@ -67,13 +67,13 @@ The version is in `Directory.Build.props`. To publish it, describe it in `CHANGE
 node build/package.mjs win-x64
 ```
 
-This creates `artifacts/IcdTools` with the program and `buf`. CI turns it into one setup file, `IcdTools-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
+This creates `artifacts/ProtoIcd` with the program and `buf`. CI turns it into one setup file, `ProtoIcd-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
 
 Users copy the setup file to a Windows computer and start it. They need no .NET, no administrator rights and no network. The file is not signed, so Windows can show a warning.
 
 ## Documentation
 
-- **[Beginner's guide (PDF)](docs/user-guide/icd-tools-guide.pdf)**: create an ICD step by step, with pictures
+- **[Beginner's guide (PDF)](docs/user-guide/proto-icd-guide.pdf)**: create an ICD step by step, with pictures
 - [Architecture](docs/architecture.md)
 - [Project format](docs/project-format.md)
 - [Compatibility rules](docs/compatibility.md)

@@ -6,7 +6,7 @@ namespace Icd.Host.Tools;
 
 /// <summary>
 /// Prints with the browser of the computer, in the background and with an empty profile.
-/// Edge is a part of Windows, so icd-tools does not need to contain a PDF library.
+/// Edge is a part of Windows, so proto-icd does not need to contain a PDF library.
 /// </summary>
 /// <param name="executable">The browser, or null if there is none.</param>
 public sealed class BrowserPrinter(string? executable) : IPdfPrinter
@@ -78,7 +78,7 @@ public sealed class BrowserPrinter(string? executable) : IPdfPrinter
             return (null, new Issue("documents.no_browser", ""));
         }
 
-        var directory = Directory.CreateTempSubdirectory("icd-tools-pdf-").FullName;
+        var directory = Directory.CreateTempSubdirectory("proto-icd-pdf-").FullName;
         try
         {
             var source = Path.Combine(directory, "document.html");
