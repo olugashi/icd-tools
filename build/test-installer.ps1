@@ -55,7 +55,8 @@ try {
     Assert ($state.bufVersion -eq '1.76.0') 'the program finds the included buf'
     Assert ((Invoke-WebRequest $url -UseBasicParsing).Content -match '<title>proto-icd</title>') 'the start page opens'
 
-    $json = @{ ContentType = 'application/json' }
+    # Without the charset, Windows PowerShell does not send UTF-8, and the units contain a degree sign.
+    $json = @{ ContentType = 'application/json; charset=utf-8' }
     Invoke-RestMethod "$url/api/root" -Method Put -Body (@{ path = "$work\projects" } | ConvertTo-Json) @json | Out-Null
     $projects = @(Invoke-RestMethod "$url/api/projects")
     Assert ($projects.Count -eq 1 -and $projects[0].name -eq 'Town Bakery') 'the project is listed'
