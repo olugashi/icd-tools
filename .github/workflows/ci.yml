@@ -56,9 +56,12 @@ jobs:
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /Qp "/DAppVersion=$version" build\installer.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Test the setup file
+        # Windows PowerShell, because a clean computer has no other version. See build/test-offline.ps1.
+        shell: powershell
         run: |
+          $ProgressPreference = 'SilentlyContinue'
           # The last version with the old name, to test the update.
-          Invoke-WebRequest https://github.com/${{ github.repository }}/releases/download/v0.3.0/IcdTools-Setup.exe -OutFile old-setup.exe
+          Invoke-WebRequest https://github.com/${{ github.repository }}/releases/download/v0.3.0/IcdTools-Setup.exe -UseBasicParsing -OutFile old-setup.exe
           build/test-installer.ps1 (Get-Item artifacts/ProtoIcd-Setup-*.exe).FullName (Get-Item old-setup.exe).FullName
       - uses: actions/upload-artifact@v4
         with:

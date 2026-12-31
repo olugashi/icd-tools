@@ -53,7 +53,7 @@ try {
     }
     Assert $state 'the program answers'
     Assert ($state.bufVersion -eq '1.76.0') 'the program finds the included buf'
-    Assert ((Invoke-WebRequest $url).Content -match '<title>proto-icd</title>') 'the start page opens'
+    Assert ((Invoke-WebRequest $url -UseBasicParsing).Content -match '<title>proto-icd</title>') 'the start page opens'
 
     $json = @{ ContentType = 'application/json' }
     Invoke-RestMethod "$url/api/root" -Method Put -Body (@{ path = "$work\projects" } | ConvertTo-Json) @json | Out-Null
