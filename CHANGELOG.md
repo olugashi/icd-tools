@@ -2,11 +2,13 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.5.0 - 2026-12-31
 
 - icd-tools is now called **proto-icd**. The setup file is `ProtoIcd-Setup.exe`, and it replaces an installed icd-tools. Projects, settings and export folders stay as they are. A shortcut that you pinned to the taskbar must be pinned again.
 - **New folder** creates a folder while choosing one for an export or a new project.
 - Publishing is one step: **Save and publish** saves the changes, publishes the version and creates its documents. **Create documents again** appears only if a file could not be created.
+- The example is now a made-up bakery, in `examples/town-bakery`.
+- Version 0.4.0 was not published. Its changes are part of this version. See the [changelog](https://github.com/olugashi/proto-icd/blob/main/CHANGELOG.md).
 
 ## 0.4.0 - 2026-12-30
 
