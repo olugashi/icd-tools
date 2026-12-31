@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>proto-icd: Beginner's Guide</title>
+<style>
+@page{size:A4;margin:16mm 15mm 17mm}
+*{box-sizing:border-box}body{font:10.5pt/1.5 "Segoe UI",Inter,Arial,sans-serif;color:#1c2733;margin:0;max-width:180mm}
+h1{font-size:19pt;line-height:1.2;color:#1d5f8f;margin:0 0 8px;break-before:page;break-after:avoid}h2{font-size:13.5pt;margin:20px 0 6px;break-after:avoid}h3{font-size:11pt;margin:14px 0 4px;break-after:avoid}
+p{margin:6px 0}a{color:#1d5f8f}li{margin:3px 0}ul,ol{margin:6px 0;padding-left:22px}
+code{font:9.3pt Consolas,"DejaVu Sans Mono",monospace;background:#eef3f7;padding:1px 4px;border-radius:3px}
+pre{font:8.8pt/1.45 Consolas,"DejaVu Sans Mono",monospace;background:#f3f6f9;border:1px solid #d5dee6;border-radius:5px;padding:9px 11px;white-space:pre-wrap;break-inside:avoid;margin:8px 0}
+table{border-collapse:collapse;width:100%;margin:8px 0;font-size:9.4pt;line-height:1.4}th,td{border:1px solid #ccd6df;padding:5px 7px;text-align:left;vertical-align:top}th{background:#e6eef5}tr{break-inside:avoid}thead{display:table-header-group}
+figure{margin:10px 0 12px;break-inside:avoid;text-align:center}figure img{max-width:100%;max-height:120mm;border:1px solid #b9c6d1;border-radius:5px}figure.s img{max-width:62%}figure.xs img{max-width:42%}figcaption{font-size:9pt;color:#51606e;margin-top:3px}
+.tip,.warn{border-left:4px solid #2b8a57;background:#eaf6ef;padding:7px 11px;margin:10px 0;break-inside:avoid}.warn{border-color:#c27a00;background:#fdf4e3}
+.n{display:inline-block;min-width:17px;height:17px;border-radius:9px;background:#d6249f;color:#fff;font:700 8.5pt/17px Arial,sans-serif;text-align:center;padding:0 3px}
+td.k{white-space:nowrap}h2.page{break-before:page}
+.cover{height:255mm;display:flex;flex-direction:column;justify-content:center}.cover h1{break-before:auto;font-size:34pt}.cover p{font-size:13pt}
+.toc ol{list-style:none;padding:0}.toc li{border-bottom:1px solid #e3e9ee;padding:5px 0;margin:0}.toc a{text-decoration:none}
+.toc h1+p{margin-bottom:10px}
+</style></head><body>
+<section class="cover"><h1 id="top">proto-icd<br>Beginner's Guide</h1>
+<p>How to create an ICD and add messages to it, step by step.<br>You do not need to know programming or Protocol Buffers.</p>
+<p style="font-size:10.5pt;color:#51606e">This guide describes version 0.5.0.<br><br>
+Project: <a href="https://github.com/olugashi/proto-icd">github.com/olugashi/proto-icd</a></p></section>
+
+<section class="toc"><h1>Contents</h1><p>Click a line to go there. In a hurry? Read chapters 1, 5 and 6.</p><ol>
+<li><a href="#words">1. Six words you need</a></li>
+<li><a href="#install">2. Install and start</a></li>
+<li><a href="#project">3. Create a project</a></li>
+<li><a href="#screen">4. The screen</a></li>
+<li><a href="#first">5. Your first ICD, step by step</a></li>
+<li><a href="#fields">6. The field table: every column</a></li>
+<li><a href="#types">7. Type: what kind of data?</a></li>
+<li><a href="#repetition">8. Repetition: One, Optional, List (array), Map</a></li>
+<li><a href="#choice">9. Choice group: only one of several fields</a></li>
+<li><a href="#recipes">10. Recipes: "I want to send…"</a></li>
+<li><a href="#speed">11. Work faster: spreadsheet, keyboard, moving, loading files</a></li>
+<li><a href="#problems">12. Problems and how to fix them</a></li>
+<li><a href="#publish">13. Publish a version and get the documents</a></li>
+<li><a href="#change">14. Change an ICD that is already published</a></li>
+<li><a href="#code">15. Export code and use it (C# and Python)</a></li>
+<li><a href="#check">16. Checklist, naming rules and links</a></li></ol></section>
+
+<h1 id="words">1. Six words you need</h1>
+<p>An <b>ICD</b> (Interface Control Document) is an agreement: which messages do programs send to each other, and what is inside each message?</p>
+<table><thead><tr><th>Word</th><th>Simple meaning</th><th>Example</th></tr></thead>
+<tr><td><b>Project</b></td><td>One complete ICD. It is a folder on your computer.</td><td>Weather Station</td></tr>
+<tr><td><b>Module</b></td><td>A chapter of the ICD. It groups things about one subject.</td><td><code>weather</code>, <code>common</code></td></tr>
+<tr><td><b>Message</b> (M)</td><td>A letter that one program sends to another.</td><td><code>WeatherReport</code></td></tr>
+<tr><td><b>Structure</b> (S)</td><td>A group of fields that is a <i>part</i> of messages. It is never sent alone.</td><td><code>Location</code> = latitude + longitude</td></tr>
+<tr><td><b>Enum</b> (E)</td><td>A fixed list of options. Exactly one is chosen.</td><td><code>WeatherState</code>: sunny, rain, storm</td></tr>
+<tr><td><b>Field</b></td><td>One line in a message or structure: one piece of data.</td><td><code>temperature</code></td></tr></table>
+<h3>Message or structure?</h3>
+<p>Ask: <i>"Is this sent on its own?"</i> Yes: it is a <b>message</b>. No, it is only a part of something else: it is a <b>structure</b>.</p>
+<h3>Where do I put it?</h3>
+<ul><li>Only one module uses it: put it in that module.</li><li>Several modules use it: put it in a module named <code>common</code>.</li></ul>
+<div class="tip"><b>What is a .proto file?</b> The tool saves each module as a <code>.proto</code> file, a text format named Protocol Buffers. You never write it yourself. You fill in tables, and the tool writes the file.</div>
+
+<h1 id="install">2. Install and start</h1>
+<ol><li>Download <a href="https://github.com/olugashi/proto-icd/releases/latest/download/ProtoIcd-Setup.exe">ProtoIcd-Setup.exe</a>. All versions are on the <a href="https://github.com/olugashi/proto-icd/releases">releases page</a>.</li>
+<li>Run the file. You need no administrator rights. The file is not signed, so Windows can show a warning.</li>
+<li>Start <b>proto-icd</b>. It opens in your browser, but it runs only on your computer and needs no internet.</li></ol>
+<figure><img src="images/01-start.png" alt="Start screen"><figcaption>The start screen</figcaption></figure>
+<table><tr><td class="k"><span class="n">1</span> <b>Open project</b></td><td>Open an ICD that exists. Choose the folder that contains the file <code>icd.json</code>.</td></tr>
+<tr><td class="k"><span class="n">2</span> <b>New project</b></td><td>Start a new ICD. See the next chapter.</td></tr>
+<tr><td class="k"><span class="n">3</span> <b>Choose projects folder</b></td><td>If you keep many projects in one folder, choose it once and see all of them in a list.</td></tr></table>
+<p><b>Remove from list</b>, next to a project in the list, only hides the project. It deletes no files.</p>
+
+<h1 id="project">3. Create a project</h1>
+<ol><li>Click <b>New project</b>.</li><li>Type a <b>Project name</b> <span class="n">1</span>. Start with an English letter, because the name is also used for the code package.</li><li>Click <b>Choose folder</b> <span class="n">2</span>. The window below opens.</li></ol>
+<figure class="s"><img src="images/03-folder.png" alt="Choose a folder"><figcaption>Create an empty folder for the project</figcaption></figure>
+<ol start="4"><li>Type where the project must be <span class="n">1</span>, such as <code>C:\ICD</code>, and click <b>Go</b>. You can also click folders in the list.</li><li>Click <b>New folder</b>, type a name <span class="n">2</span> and click <b>Create</b> <span class="n">3</span>.</li><li>Click <b>Use this folder</b> <span class="n">4</span>.</li><li>Back in the first window, click <b>Create</b> <span class="n">3</span>.</li></ol>
+<figure class="s"><img src="images/02-new-project.png" alt="New project"><figcaption>The New project window. The pictures show paths of Linux. On Windows you see a path such as C:\ICD\weather.</figcaption></figure>
+<div class="warn">The folder must not contain another project. The tool never overwrites one.</div>
+
+<h1 id="screen">4. The screen</h1>
+<figure><img src="images/14-tour.png" alt="The editor"><figcaption>Left: the list of everything. Middle: what you edit. Right: help panels.</figcaption></figure>
+<table><tr><td class="k"><span class="n">1</span> Search</td><td>Type a part of a name.</td></tr>
+<tr><td class="k"><span class="n">2</span> Filter</td><td>Show only messages, structures or enums.</td></tr>
+<tr><td class="k"><span class="n">3</span> Module</td><td>Click the arrow to open or close it. Click the name to edit it, and to see <b>Add message</b>, <b>Add structure</b> and <b>Add enum</b>.</td></tr>
+<tr><td class="k"><span class="n">4</span> Add module</td><td>Create a new module.</td></tr>
+<tr><td class="k"><span class="n">5</span> State</td><td><i>Saved</i> or <i>Unsaved changes</i>.</td></tr>
+<tr><td class="k"><span class="n">6</span> Undo</td><td>Take back the last step. You cannot break anything by trying.</td></tr>
+<tr><td class="k"><span class="n">7</span> Save</td><td>Write the files to disk. Also Ctrl+S.</td></tr>
+<tr><td class="k"><span class="n">8</span> Export code</td><td>Create C# and Python packages. See <a href="#code">chapter 15</a>.</td></tr>
+<tr><td class="k"><span class="n">9</span> Panels</td><td><b>Preview</b>: the .proto file. <b>Type</b>: what is inside a type. <b>Problems</b>: what to fix. <b>Changes</b>: what changed, and publishing.</td></tr></table>
+<p>Drag the lines between the three parts to make them wider or narrower. <b>← Projects</b> goes back to the start screen.</p>
+
+<h1 id="first">5. Your first ICD, step by step</h1>
+<p>We build the ICD of a small weather station. Do it once with us, and you know the tool. The order is always the same: <b>small parts first, then the message that uses them</b>.</p>
+<h2 id="s1">Step 1: Create the module "common"</h2>
+<p>Click <b>Add module</b>, type <code>common</code>, and click <b>Create</b>.</p>
+<figure><img src="images/05-module.png" alt="A module"><figcaption>A module</figcaption></figure>
+<table><thead><tr><th>Field</th><th>What to enter</th><th>Example</th></tr></thead>
+<tr><td class="k"><span class="n">1</span> Add…</td><td>Links that add a message, a structure or an enum to this module</td><td></td></tr>
+<tr><td class="k"><span class="n">2</span> Module name</td><td>Small English letters, digits and <code>_</code>. No spaces.</td><td><code>rain_gauge</code></td></tr>
+<tr><td class="k"><span class="n">3</span> Package</td><td>Filled in for you: the name and <code>.v1</code>. Leave it.</td><td><code>rain_gauge.v1</code></td></tr>
+<tr><td class="k"><span class="n">4</span> Owner</td><td>Who is responsible. Not required.</td><td>System team</td></tr>
+<tr><td class="k"><span class="n">5</span> Description</td><td>What the module is for. Not required.</td><td>Types that every other module uses.</td></tr>
+<tr><td>Text at the top of the file</td><td>For a license or a notice. Usually empty.</td><td></td></tr></table>
+<h2 class="page" id="s2">Step 2: Add a structure</h2>
+<p>Click the module <code>common</code>, then <b>Add structure</b>.</p>
+<figure><img src="images/06-structure.png" alt="A structure"><figcaption>The structure Location</figcaption></figure>
+<ol><li>Type the name <code>Location</code> <span class="n">1</span>. The kind <span class="n">2</span> is already <b>Structure (a part)</b>.</li><li>Click <b>Add field</b> <span class="n">4</span> and fill in the row <span class="n">3</span>. Press Tab to go to the next cell.</li><li>Add the second field.</li></ol>
+<p>Then add another structure in <code>common</code>, named <code>Header</code>, with these fields:</p>
+<table><thead><tr><th>Name</th><th>Type</th><th>Repetition</th><th>Description</th></tr></thead><tr><td><code>sender</code></td><td><code>string</code></td><td>One</td><td>Name of the program that sent the message.</td></tr><tr><td><code>sent_at</code></td><td><code>google.protobuf.Timestamp</code></td><td>One</td><td>Time of sending, UTC.</td></tr></table>
+<h2 class="page" id="s3">Step 3: Add an enum</h2>
+<p>Create a second module named <code>weather</code>. Click it, then <b>Add enum</b>, and name it <code>WeatherState</code>.</p>
+<figure><img src="images/07-enum.png" alt="An enum"><figcaption>The enum WeatherState</figcaption></figure>
+<table><tr><td class="k"><span class="n">1</span> No.</td><td>The number that is sent. The tool chooses it. The first value must be 0.</td></tr>
+<tr><td class="k"><span class="n">2</span> Name</td><td>Click <b>Add value</b>. The start <code>WEATHER_STATE_</code> is already there, so type only the rest, such as <code>SUNNY</code>.</td></tr>
+<tr><td class="k"><span class="n">3</span> Description</td><td>What this option means.</td></tr></table>
+<div class="tip"><b>Why is there a value UNSPECIFIED = 0?</b> A program that receives a message sees 0 if the sender did not fill in the field. So 0 must mean "not set". The tool adds this value for you. A name that ends with <code>_NONE</code> is also fine.</div>
+<h2 class="page" id="s4">Step 4: Add the message</h2>
+<p>First add one more structure to <code>weather</code>, named <code>WindSample</code>: <code>speed</code> (float, m/s, 0 to 100) and <code>direction</code> (float, deg, 0 to 360). Then click <b>Add message</b>.</p>
+<figure><img src="images/08-message.png" alt="A message"><figcaption>The message WeatherReport</figcaption></figure>
+<table><thead><tr><th>Field</th><th>What to enter</th><th>Example</th></tr></thead>
+<tr><td class="k"><span class="n">1</span> Name</td><td>Each word starts with a capital letter. No spaces.</td><td><code>WeatherReport</code></td></tr>
+<tr><td class="k"><span class="n">2</span> Kind</td><td><b>Message (sent)</b> or <b>Structure (a part)</b></td><td>Message (sent)</td></tr>
+<tr><td class="k"><span class="n">3</span> Sent by</td><td>The program that sends it</td><td><code>weather_station</code></td></tr>
+<tr><td class="k"><span class="n">4</span> Received by</td><td>The program that receives it</td><td><code>display</code></td></tr>
+<tr><td class="k"><span class="n">5</span> Messages per second</td><td>0 or more. <code>0.1</code> means one every 10 seconds. Leave it empty if it is not regular.</td><td><code>1</code></td></tr>
+<tr><td class="k"><span class="n">6</span> Exchange</td><td>The "post office" of the message system. Ask your software team.</td><td><code>icd.weather</code></td></tr>
+<tr><td class="k"><span class="n">7</span> Routing key</td><td>The "address" on the message. Ask your software team.</td><td><code>weather.report</code></td></tr>
+<tr><td>Description</td><td>What the message says, in one or two sentences</td><td>Current weather at one station.</td></tr>
+<tr><td>Outdated</td><td>Tick it if new programs must stop using this message</td><td></td></tr></table>
+<p>If you do not know 3 to 7 yet, leave them empty. The tool shows a recommendation, but you can save and publish.</p>
+<h2 class="page" id="s5">Step 5: Fill in the fields of the message</h2>
+<figure><img src="images/10-fields.png" alt="Fields"><figcaption>The fields of WeatherReport. The next chapter explains every column.</figcaption></figure>
+<p>Click <b>Add field</b> for each row, and copy the values from the picture:</p>
+<ol><li>Type the name, and press Tab.</li><li>Choose the type.</li><li>Choose the repetition. Most fields stay <b>One</b>.</li><li>Fill in the unit, the limits and the description if they make sense.</li><li>Press Enter in the last row to add the next row.</li></ol>
+<table><thead><tr><th>Field</th><th>What it shows</th><th>Description to type</th></tr></thead>
+<tr><td><code>header</code>, <code>location</code></td><td>A structure from the module <code>common</code></td><td>Who sent it, and when.<br>Place of the station.</td></tr>
+<tr><td><code>temperature</code></td><td>A number with a unit and limits</td><td></td></tr>
+<tr><td><code>state</code></td><td>The enum from step 3</td><td></td></tr>
+<tr><td><code>visibility</code></td><td><a href="#optional">Optional</a>: it can be missing</td><td>Empty if the sensor is missing.</td></tr>
+<tr><td><code>hourly_rain</code></td><td><a href="#list">List</a> of numbers (an array)</td><td>One number per hour, oldest first.</td></tr>
+<tr><td><code>wind_samples</code></td><td><a href="#list">List</a> of structures</td><td>Up to 60, oldest first.</td></tr>
+<tr><td><code>battery_levels</code></td><td><a href="#map">Map</a>: battery name → level</td><td>Key: name of the battery.</td></tr></table>
+<h2 id="s6">Step 6: Save</h2>
+<p>Click <b>Save</b>. If the button is grey although you have changes, look at the <b>Problems</b> panel. To give the ICD to others, continue with <a href="#publish">chapter 13</a>.</p>
+
+<h1 id="fields">6. The field table: every column</h1>
+<figure><img src="images/10-fields.png" alt="Columns of the table"></figure>
+<table><thead><tr><th>Column</th><th>Must I fill it in?</th><th>What to enter</th><th>Good</th><th>Wrong</th></tr></thead>
+<tr><td class="k"><span class="n">1</span> No.</td><td>No</td><td>The tool gives the number. You cannot change it.</td><td></td><td></td></tr>
+<tr><td class="k"><span class="n">2</span> Name</td><td><b>Yes</b></td><td>Small letters, words joined with <code>_</code>. Start with a letter.</td><td><code>wind_speed</code></td><td><code>wind speed</code><br><code>2nd_speed</code></td></tr>
+<tr><td class="k"><span class="n">3</span> Type</td><td><b>Yes</b></td><td>What kind of data. See <a href="#types">chapter 7</a>.</td><td><code>double</code></td><td>a type that does not exist</td></tr>
+<tr><td class="k"><span class="n">4</span> Repetition</td><td>It is <b>One</b> unless you change it</td><td>How many: One, Optional, List or Map. See <a href="#repetition">chapter 8</a>.</td><td>List</td><td></td></tr>
+<tr><td class="k"><span class="n">5</span> Unit</td><td>No, but do it for every measurement</td><td>Free text</td><td><code>m/s</code>, <code>deg</code>, <code>%</code></td><td></td></tr>
+<tr><td class="k"><span class="n">6</span> Min</td><td>No</td><td>Smallest allowed value. Only for numbers.</td><td><code>-60</code></td><td><code>-60 deg</code></td></tr>
+<tr><td class="k"><span class="n">7</span> Max</td><td>No</td><td>Largest allowed value. Not smaller than Min.</td><td><code>60</code></td><td>Min 60, Max -60</td></tr>
+<tr><td class="k"><span class="n">8</span> Description</td><td>No, but it helps the reader</td><td>What the name does not say</td><td>Empty if the sensor is missing.</td><td>"The temperature"</td></tr>
+<tr><td class="k"><span class="n">9</span> Actions</td><td></td><td>↑ and ↓ move the row. × deletes it.</td><td></td><td></td></tr></table>
+<div class="warn"><b>Min, Max and Unit are information for people.</b> They are in the documents, but nothing stops a program that sends 200 when Max is 100. The programs must check it.</div>
+<h2 class="page">More about a field</h2>
+<p>Click a row. Below the table you see <b>More about …</b> with the rest:</p>
+<table><thead><tr><th>Item</th><th>When you see it</th><th>Meaning</th></tr></thead>
+<tr><td>Description</td><td>Always</td><td>The same text, with room for several lines</td></tr>
+<tr><td>Full type name</td><td>Always</td><td>For information, such as <code>common.v1.Location</code></td></tr>
+<tr><td>Choice group</td><td>Repetition is One</td><td>Only one field of the group is sent. See <a href="#choice">chapter 9</a>.</td></tr>
+<tr><td>Type of the map key</td><td>Repetition is Map</td><td>See <a href="#map">Map</a>.</td></tr>
+<tr><td>Outdated</td><td>Always</td><td>Tick it if new programs must not use this field</td></tr></table>
+
+<h1 id="types">7. Type: what kind of data?</h1>
+<h2>If you are not sure, use this table</h2>
+<table><thead><tr><th>I want to send…</th><th>Choose</th><th>Example value</th></tr></thead>
+<tr><td>A number with a decimal point</td><td><code>double</code></td><td>21.537</td></tr>
+<tr><td>A whole number, never negative (a count)</td><td><code>uint32</code></td><td>42</td></tr>
+<tr><td>A whole number that can be negative</td><td><code>int32</code></td><td>-7</td></tr>
+<tr><td>A whole number above 4 billion</td><td><code>uint64</code></td><td>9000000000</td></tr>
+<tr><td>Yes or no</td><td><code>bool</code></td><td>true</td></tr>
+<tr><td>Text</td><td><code>string</code></td><td>station-7</td></tr>
+<tr><td>Date and time</td><td><code>google.protobuf.Timestamp</code></td><td>2026-05-01 12:00:00 UTC</td></tr>
+<tr><td>A length of time</td><td><code>google.protobuf.Duration</code></td><td>90 seconds</td></tr>
+<tr><td>A picture, a file or raw data</td><td><code>bytes</code></td><td></td></tr>
+<tr><td>One option of a fixed list</td><td>your <b>enum</b></td><td><code>WeatherState</code></td></tr>
+<tr><td>Several things that belong together</td><td>your <b>structure</b></td><td><code>common.v1.Location</code></td></tr></table>
+<h2>How to choose a type</h2>
+<figure><img src="images/09-type-list.png" alt="The type list"></figure>
+<ol><li>Click the cell <span class="n">1</span> and type a part of the name, such as <code>head</code>.</li><li>If you like, show only the types of one module <span class="n">2</span>.</li><li>Click the type <span class="n">3</span>, or press ↓ and Enter.</li></ol>
+<p>Types of the same module have a short name: <code>WindSample</code>. Types of other modules have the full name: <code>common.v1.Header</code>.</p>
+<div class="tip">You can also type common words. The tool understands <code>text</code>, <code>integer</code>, <code>int</code>, <code>boolean</code>, <code>decimal</code>, <code>byte</code>, <code>short</code>, <code>datetime</code> and more, and changes them to the right type.</div>
+<h2 class="page">See what is inside a type</h2>
+<p>Double click the type <span class="n">1</span>, or click the small arrow next to it. The <b>Type</b> panel <span class="n">2</span> shows its fields. <b>Open</b> <span class="n">3</span> goes to the type itself.</p>
+<figure><img src="images/12-inside.png" alt="The Type panel"></figure>
+<h2 id="alltypes">All standard types</h2>
+<table><thead><tr><th>Type</th><th>Can contain</th><th>Use it when</th></tr></thead>
+<tr><td><code>double</code></td><td>Decimal, about 15 digits</td><td>Positions, and any measurement</td></tr>
+<tr><td><code>float</code></td><td>Decimal, about 7 digits, half the size</td><td>Long lists of measurements. Not for latitude and longitude.</td></tr>
+<tr><td><code>int32</code></td><td>-2,147,483,648 to 2,147,483,647</td><td>Normal whole numbers</td></tr>
+<tr><td><code>uint32</code></td><td>0 to 4,294,967,295</td><td>Counts and identifiers</td></tr>
+<tr><td><code>int64</code>, <code>uint64</code></td><td>Very large whole numbers</td><td>32 bits are not enough</td></tr>
+<tr><td><code>sint32</code>, <code>sint64</code></td><td>Same as int32, int64</td><td>The value is often negative. The message is smaller.</td></tr>
+<tr><td><code>fixed32</code>, <code>fixed64</code></td><td>Same as uint32, uint64</td><td>Values are usually very large. Always 4 or 8 bytes.</td></tr>
+<tr><td><code>sfixed32</code>, <code>sfixed64</code></td><td>Same as int32, int64</td><td>Always 4 or 8 bytes. Rarely needed.</td></tr>
+<tr><td><code>bool</code></td><td>true or false</td><td>Yes or no</td></tr>
+<tr><td><code>string</code></td><td>Text in any language</td><td>Names, notes</td></tr>
+<tr><td><code>bytes</code></td><td>Any binary data</td><td>Pictures, files</td></tr>
+<tr><td><code>Timestamp</code></td><td>A moment in time</td><td>"When did it happen?"</td></tr>
+<tr><td><code>Duration</code></td><td>A length of time</td><td>"How long did it take?"</td></tr></table>
+<p>There is no type of 8 or 16 bits. Use <code>uint32</code> or <code>int32</code>, and write the real limits in Min and Max. Small numbers take little space anyway.</p>
+
+<h1 id="repetition">8. Repetition: One, Optional, List (array), Map</h1>
+<p><b>Type</b> says <i>what</i> it is. <b>Repetition</b> says <i>how many</i> there are.</p>
+<table><thead><tr><th>Choose</th><th>When</th><th>Think of</th></tr></thead>
+<tr><td><b>One</b></td><td>There is always one value</td><td>A box with one thing</td></tr>
+<tr><td><b>Optional</b></td><td>The value can be missing, and the receiver must know that</td><td>A box that can be empty</td></tr>
+<tr><td><b>List</b></td><td>Many values of the same kind, in order. This is an <b>array</b>.</td><td>A shopping list</td></tr>
+<tr><td><b>Map</b></td><td>Many values, and you find each one by its key</td><td>A phone book: name → number</td></tr></table>
+<h2 id="one">One</h2>
+<table><thead><tr><th>Name</th><th>Type</th><th>Repetition</th><th>Unit</th><th>Min</th><th>Max</th></tr></thead><tr><td><code>temperature</code></td><td><code>double</code></td><td><b>One</b></td><td>degC</td><td>-60</td><td>60</td></tr></table>
+<p>Example value: <code>21.5</code></p>
+<p>If the sender forgets a number, the receiver sees <b>0</b>. It cannot know if 0 was measured or forgotten. If that matters, use Optional.</p>
+<h2 id="optional">Optional</h2>
+<table><thead><tr><th>Name</th><th>Type</th><th>Repetition</th><th>Unit</th><th>Description</th></tr></thead><tr><td><code>visibility</code></td><td><code>uint32</code></td><td><b>Optional</b></td><td>m</td><td>Empty if the sensor is missing.</td></tr></table>
+<p>Example value: <code>9000</code>, or <code>0</code> (thick fog), or <b>nothing</b> (no sensor). The receiver sees the difference.</p>
+<h2 class="page" id="list">List (array)</h2>
+<h3>A list of numbers</h3>
+<table><thead><tr><th>Name</th><th>Type</th><th>Repetition</th><th>Unit</th><th>Description</th></tr></thead><tr><td><code>hourly_rain</code></td><td><code>float</code></td><td><b>List</b></td><td>mm</td><td>One number per hour, oldest first.</td></tr></table>
+<p>Example value: <code>[0, 0, 1.5]</code>. Unit, Min and Max describe each number in the list.</p>
+<h3>A list of structures</h3>
+<table><thead><tr><th>Name</th><th>Type</th><th>Repetition</th><th>Description</th></tr></thead><tr><td><code>wind_samples</code></td><td><code>WindSample</code></td><td><b>List</b></td><td>Up to 60, oldest first.</td></tr></table>
+<p>Example value, with two samples:</p>
+<pre>[ { speed: 4.0, direction: 90 },
+  { speed: 5.5, direction: 95 } ]</pre>
+<ul><li>A list can be empty.</li><li>A list has no fixed length. If you need exactly 24 or at most 60, write it in the description.</li><li>Choose the type of <b>one item</b>. Do not write <code>float[]</code> or <code>float[24]</code>.</li>
+<li>A list of lists (a table, a matrix) is not possible directly. Make a structure <code>Row</code> with a list <code>cells</code>, and then a list of <code>Row</code>.</li></ul>
+<h2 class="page" id="map">Map</h2>
+<table><thead><tr><th>Name</th><th>Type</th><th>Repetition</th><th>Type of the map key</th><th>Unit</th><th>Min</th><th>Max</th></tr></thead><tr><td><code>battery_levels</code></td><td><code>uint32</code></td><td><b>Map</b></td><td><code>string</code></td><td>%</td><td>0</td><td>100</td></tr></table>
+<p>Example value:</p>
+<pre>"main"   → 90
+"backup" → 75</pre>
+<ol><li>In <b>Type</b>, choose the type of the <b>value</b>: here <code>uint32</code>.</li><li>In <b>Repetition</b>, choose <b>Map</b>.</li><li>Below the table, choose the <b>Type of the map key</b>. It is <code>string</code> unless you change it.</li></ol>
+<figure class="s"><img src="images/11-map-key.png" alt="Type of the map key"><figcaption>The type of the key is below the table</figcaption></figure>
+<ul><li>The key can be text, a whole number or <code>bool</code>. It cannot be a decimal number, <code>bytes</code>, an enum or a structure.</li><li>The value can be anything, also a structure or an enum.</li><li>Each key appears once, and there is no order. If the order matters, use a List.</li><li>Explain the key in the description: "Key: name of the battery."</li></ul>
+<h2>What the tool writes</h2>
+<p>You see this in the <b>Preview</b> panel. You do not need to write it.</p>
+<pre>// One
+double temperature = 3 [(icd.v1.field) = { unit: "degC" min: -60 max: 60 }];
+
+// Optional
+optional uint32 visibility = 5 [(icd.v1.field) = { unit: "m" }];
+
+// List
+repeated WindSample wind_samples = 7;
+
+// Map
+map&lt;string, uint32&gt; battery_levels = 8 [(icd.v1.field) = { unit: "%" min: 0 max: 100 }];</pre>
+
+<h1 id="choice">9. Choice group: only one of several fields</h1>
+<p>Use it when a message contains <b>this or that, but never both</b>. Example: a command says "restart" <i>or</i> "set the interval".</p>
+<figure><img src="images/13-choice.png" alt="Choice group"><figcaption>Both restart and set_interval have the choice group "action"</figcaption></figure>
+<ol><li>Add the fields as usual, with Repetition <b>One</b>.</li><li>Click the first field <span class="n">1</span>. In <b>Choice group</b> <span class="n">2</span>, type a name with small letters, such as <code>action</code>.</li><li>Click the next field, and type <b>the same name</b>.</li></ol>
+<table><thead><tr><th>The program sets</th><th>The receiver gets</th></tr></thead><tr><td><code>restart = true</code></td><td>restart</td></tr><tr><td><code>restart = true</code>, and then <code>set_interval = 5</code></td><td>Only set_interval. The last one wins.</td></tr></table>
+<p>To remove a field from the group, empty the box. In the .proto file, a choice group is a <code>oneof</code>.</p>
+
+<h1 id="recipes">10. Recipes: "I want to send…"</h1>
+<table><thead><tr><th>I want to send…</th><th>Name</th><th>Type</th><th>Repetition</th><th>Also</th></tr></thead>
+<tr><td>A speed</td><td><code>wind_speed</code></td><td><code>double</code></td><td>One</td><td>Unit m/s, Min 0</td></tr>
+<tr><td>An angle</td><td><code>wind_direction</code></td><td><code>double</code></td><td>One</td><td>Unit deg, 0 to 360</td></tr>
+<tr><td>A percentage</td><td><code>battery</code></td><td><code>uint32</code></td><td>One</td><td>Unit %, 0 to 100</td></tr>
+<tr><td>A place</td><td><code>location</code></td><td><code>common.v1.Location</code></td><td>One</td><td></td></tr>
+<tr><td>A path</td><td><code>storm_path</code></td><td><code>common.v1.Location</code></td><td>List</td><td>"Oldest first."</td></tr>
+<tr><td>A state</td><td><code>state</code></td><td>your enum</td><td>One</td><td></td></tr>
+<tr><td>Several states together</td><td><code>active_alarms</code></td><td>your enum</td><td>List</td><td></td></tr>
+<tr><td>A time</td><td><code>measured_at</code></td><td><code>Timestamp</code></td><td>One</td><td>"UTC."</td></tr>
+<tr><td>A measurement that can be missing</td><td><code>humidity</code></td><td><code>double</code></td><td>Optional</td><td>Unit %</td></tr>
+<tr><td>A list of names</td><td><code>observers</code></td><td><code>string</code></td><td>List</td><td></td></tr>
+<tr><td>A value for each sensor name</td><td><code>readings</code></td><td><code>double</code></td><td>Map</td><td>Key <code>string</code></td></tr>
+<tr><td>A structure for each identifier</td><td><code>stations</code></td><td>your structure</td><td>Map</td><td>Key <code>uint32</code></td></tr>
+<tr><td>A picture</td><td><code>image</code></td><td><code>bytes</code></td><td>One</td><td>"JPEG."</td></tr>
+<tr><td>The same start in every message</td><td><code>header</code></td><td><code>common.v1.Header</code></td><td>One</td><td>Always the first field</td></tr></table>
+<h2>Add structure or Add enum under a message</h2>
+<p>These links create a type that belongs to that one message only. Beginners should add types to the <b>module</b> instead, because every message can then use them.</p>
+<div class="warn">Creating a structure or an enum does not send it. You must also add a <b>field</b> that uses it as its type.</div>
+
+<h1 id="speed">11. Work faster</h1>
+<h2 id="paste">Paste fields from a spreadsheet</h2>
+<p>Prepare the columns in this order: <b>name, type, repetition, unit, min, max, description</b>. Copy the rows without the titles, click a cell in the field table, and press Ctrl+V.</p>
+<table><tr><td>wind_speed</td><td>double</td><td>one</td><td>m/s</td><td>0</td><td>350</td><td>Average of one minute.</td></tr><tr><td>alarm_codes</td><td>uint32</td><td>list</td><td></td><td></td><td></td><td>Newest first.</td></tr><tr><td>humidity</td><td>double</td><td>optional</td><td>%</td><td>0</td><td>100</td><td></td></tr></table>
+<p>For repetition you can also write <code>1</code> or <code>required</code> (One), <code>0..1</code> (Optional), <code>array</code>, <code>repeated</code> or <code>*</code> (List), and <code>map</code>.</p>
+<h2 id="keys">Keyboard</h2>
+<table><thead><tr><th>Key</th><th>What it does</th></tr></thead>
+<tr><td>Tab</td><td>Next cell</td></tr><tr><td>Enter</td><td>Next row. In the last row: add a new row.</td></tr><tr><td>↑ ↓</td><td>Move between rows</td></tr><tr><td>Escape</td><td>Forget what you typed in this cell</td></tr>
+<tr><td>F4</td><td>Open the list of types</td></tr><tr><td>Shift+F4</td><td>Show what is inside the type</td></tr>
+<tr><td>Alt+↑, Alt+↓</td><td>Move the row</td></tr><tr><td>Ctrl+Delete</td><td>Delete the row</td></tr><tr><td>Ctrl+Z, Ctrl+Y</td><td>Undo, redo</td></tr><tr><td>Ctrl+S</td><td>Save</td></tr></table>
+<h2 id="move">Move something to another module</h2>
+<p>Drag the message, structure or enum in the list on the left, and drop it on another module. Or use the <b>Module</b> list at the top of the page. All fields that use it are updated.</p>
+<h2 id="load">Use .proto files that you already have</h2>
+<p>Save, then click <b>Load .proto files</b> below <b>Add module</b>. If the files use each other, choose all of them together. The original files are not changed.</p>
+
+<h1 id="problems">12. Problems and how to fix them</h1>
+<figure><img src="images/15-problem.png" alt="A problem"><figcaption>The problem is shown under the row (1) and in the Problems panel (2). Click a problem (3) to go to it.</figcaption></figure>
+<ul><li><b>Must be fixed before saving</b>: you cannot save until it is fixed.</li><li><b>Recommendations</b>: advice. You can save and publish.</li></ul>
+<table><thead><tr><th>Message</th><th>What to do</th></tr></thead>
+<tr><td>"wind gust" is not a valid name.</td><td>Remove spaces and special characters: <code>wind_gust</code></td></tr>
+<tr><td>Enter a name.</td><td>A field, value or type has no name. Fill it in, or delete the row.</td></tr>
+<tr><td>… is already used here.</td><td>Two items have the same name. Rename one.</td></tr>
+<tr><td>… belonged to a deleted field or value.</td><td>An old name cannot be used again. Choose another name.</td></tr>
+<tr><td>Choose a type.</td><td>The Type cell is empty.</td></tr>
+<tr><td>There is no type "…".</td><td>Choose from the list, or create the structure or enum first.</td></tr>
+<tr><td>This type cannot be a map key.</td><td>Use <code>string</code> or a whole number for the key.</td></tr>
+<tr><td>The maximum is smaller than the minimum.</td><td>Exchange Min and Max.</td></tr>
+<tr><td>The first value must have the number 0.</td><td>Give the first value of the enum the number 0.</td></tr>
+<tr><td>Module "…" uses another module that uses it back.</td><td>Move the shared type to <code>common</code>.</td></tr>
+<tr><td>… does not follow the usual style. <i>(recommendation)</i></td><td>See the <a href="#names">naming rules</a>.</td></tr>
+<tr><td>A range has no meaning for the type "…". <i>(recommendation)</i></td><td>Delete Min and Max. They are only for numbers.</td></tr>
+<tr><td>This message is sent. Enter who sends it… <i>(recommendation)</i></td><td>Fill in Sent by, Received by, and an exchange or routing key.</td></tr></table>
+
+<h1 id="publish">13. Publish a version and get the documents</h1>
+<p><b>Save</b> keeps your work. <b>Publish</b> says: "This version is ready for others."</p>
+<figure class="xs"><img src="images/16-publish.png" alt="Publish"></figure>
+<ol><li>Open the <b>Changes</b> panel <span class="n">1</span>.</li><li>Check the <b>New version</b> <span class="n">2</span>. The tool suggests one.</li><li>Click <b>Save and publish</b> <span class="n">3</span>, and wait. It can take a minute.</li></ol>
+<p>The documents are in the folder <code>documents</code> of your project: HTML, Word and PDF, one for each module with messages, and one with everything (<code>merged</code>). The PDF files need Microsoft Edge or Google Chrome on the computer.</p>
+<h2>Which version number?</h2>
+<table><thead><tr><th>What changed</th><th>After 1.3.0 use</th></tr></thead>
+<tr><td>Only descriptions, units or ranges</td><td>1.3.1</td></tr><tr><td>Something was added</td><td>1.4.0</td></tr><tr><td>Something was deleted, renamed or got another type</td><td>2.0.0</td></tr></table>
+
+<h1 id="change">14. Change an ICD that is already published</h1>
+<p>Other programs already use the published version. The tool shows which changes are dangerous.</p>
+<table><thead><tr><th>Safe</th><th>Breaks existing programs</th></tr></thead>
+<tr><td>Add a message, field or enum value</td><td>Delete a message, field or enum value</td></tr>
+<tr><td>Change a description, unit, Min or Max</td><td>Rename a field</td></tr>
+<tr><td>Change the order of the rows</td><td>Change the type of a field</td></tr>
+<tr><td>Mark something as outdated</td><td>Move a type to another module</td></tr></table>
+<figure class="xs"><img src="images/20-breaking.png" alt="A breaking change"><figcaption>A field was deleted, so the version must be 2.0.0 or higher</figcaption></figure>
+<p>When you delete a published field, its number and name are <b>retired</b>. They are never used again, so that old programs do not misread new data:</p>
+<figure><img src="images/21-retired.png" alt="Retired numbers"></figure>
+<div class="tip"><b>Better than deleting:</b> tick <b>Outdated</b> on the old field, and add a new field. Old programs continue to work.</div>
+
+<h1 id="code">15. Export code and use it</h1>
+<p>This chapter is for the programmers who use your ICD. The export contains the last <b>published</b> version, so publish first.</p>
+<figure class="s"><img src="images/18-export.png" alt="Export code"></figure>
+<ol><li>Click <b>Export code</b> at the top.</li><li>Choose the languages <span class="n">1</span>.</li><li>Choose a folder <span class="n">2</span>. It must not be inside the <code>proto</code> folder of the project.</li><li>Click <b>Export</b> <span class="n">3</span>. Each language folder has a README that explains the build.</li></ol>
+<h2>C#</h2>
+<p>Build the project in the folder <code>csharp</code>. Every build creates the NuGet package <code>dist/WeatherStation.1.0.0.nupkg</code>. Then:</p>
+<pre>using Google.Protobuf;
+using WeatherStation.Common.V1;
+using WeatherStation.Weather.V1;
+
+var report = new WeatherReport
+{
+    Header = new Header { Sender = "station-7" },
+    Temperature = 21.5,                             // One
+    State = WeatherState.Sunny,                     // Enum
+    Visibility = 9000,                              // Optional
+    HourlyRain = { 0, 0, 1.5f },                    // List
+    WindSamples = { new WindSample { Speed = 4 } }, // List of structures
+    BatteryLevels = { ["main"] = 90 },              // Map
+};
+
+byte[] bytes = report.ToByteArray();                // send these bytes
+WeatherReport received = WeatherReport.Parser.ParseFrom(bytes);
+
+if (received.HasVisibility) Console.WriteLine(received.Visibility);</pre>
+<h2 class="page">Python</h2>
+<pre>from weather_station_icd.weather.v1 import weather_pb2
+
+report = weather_pb2.WeatherReport(temperature=21.5, state=weather_pb2.WEATHER_STATE_SUNNY)
+report.header.sender = "station-7"
+report.visibility = 9000                    # Optional
+report.hourly_rain.extend([0, 0, 1.5])      # List
+report.wind_samples.add(speed=4)            # List of structures
+report.battery_levels["main"] = 90          # Map
+
+data = report.SerializeToString()           # send these bytes
+received = weather_pb2.WeatherReport.FromString(data)</pre>
+
+<h1 id="check">16. Checklist, naming rules and links</h1>
+<h2>Before you publish</h2>
+<p>☐ The Problems panel shows nothing that must be fixed.<br>☐ Every message has a sender and a receiver.<br>☐ Every measurement has a unit.<br>☐ Every field that can be missing is Optional.<br>☐ Every List says its order, and its length if there is a limit.<br>☐ Every Map says what the key is.<br>☐ Every enum starts with 0 = not set.</p>
+<h2 id="names">Naming rules</h2>
+<table><thead><tr><th>Item</th><th>Rule</th><th>Example</th></tr></thead>
+<tr><td>Module</td><td>Small letters, digits, <code>_</code></td><td><code>rain_gauge</code></td></tr>
+<tr><td>Message, structure, enum</td><td>Each word starts with a capital letter</td><td><code>WeatherReport</code></td></tr>
+<tr><td>Field, choice group</td><td>Small letters, <code>_</code></td><td><code>wind_speed</code></td></tr>
+<tr><td>Enum value</td><td>Capital letters, starts with the name of the enum</td><td><code>UNIT_TYPE_METER</code></td></tr>
+<tr><td>Enum value 0</td><td>Ends with <code>_UNSPECIFIED</code> or <code>_NONE</code></td><td><code>UNIT_TYPE_NONE</code></td></tr></table>
+<h2>Links</h2>
+<ul><li><a href="https://github.com/olugashi/proto-icd/releases">Download proto-icd</a></li>
+<li><a href="https://github.com/olugashi/proto-icd/tree/main/examples/town-bakery">A complete example project</a></li>
+<li><a href="https://github.com/olugashi/proto-icd/blob/main/docs/compatibility.md">All compatibility rules</a></li>
+<li><a href="https://github.com/olugashi/proto-icd/blob/main/docs/project-format.md">The files of a project</a></li>
+<li><a href="https://github.com/olugashi/proto-icd/issues">Report a problem or ask a question</a></li>
+<li><a href="https://protobuf.dev/programming-guides/proto3/">Protocol Buffers language guide</a> (for programmers)</li></ul>
+<p><a href="#top">Back to the start</a></p>
+</body></html>

@@ -73,6 +73,7 @@ Users copy the setup file to a Windows computer and start it. They need no .NET,
 
 ## Documentation
 
+- **[Beginner's guide (PDF)](docs/user-guide/proto-icd-guide.pdf)**: create an ICD step by step, with pictures
 - [Architecture](docs/architecture.md)
 - [Project format](docs/project-format.md)
 - [Compatibility rules](docs/compatibility.md)

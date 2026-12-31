@@ -171,3 +171,13 @@ After the user publishes a version, the tool creates the documents that describe
 - If a file could not be created, the user can try again. This is not offered while the project has changes.
 - A version stays published if its documents cannot be created. The user sees the reason.
 - The files need no network. PDF files need Microsoft Edge or Google Chrome. Without one, the other files are created.
+
+### ICD-041: Beginner's guide
+
+A new user can create an ICD with a guide in English, without knowledge of Protocol Buffers.
+
+- The guide is one PDF file with pictures of the program, a linked table of contents and links to more information.
+- It builds one example project from an empty folder to a published version.
+- It explains every property of a module, message, field and enum, with the values that can be entered.
+- It explains **One**, **Optional**, **List** and **Map**, each with an example.
+- The example data is invented.

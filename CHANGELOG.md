@@ -2,6 +2,10 @@
 
 This project follows [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- A [beginner's guide](docs/user-guide/proto-icd-guide.pdf) explains with pictures how to create an ICD, and what every field means.
+
 ## 0.5.0 - 2026-12-31
 
 - icd-tools is now called **proto-icd**. The setup file is `ProtoIcd-Setup.exe`, and it replaces an installed icd-tools. Projects, settings and export folders stay as they are. A shortcut that you pinned to the taskbar must be pinned again.
