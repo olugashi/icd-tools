@@ -1,4 +1,4 @@
-// Prints guide.html to icd-tools-guide.pdf. Needs Playwright with Chromium: node docs/user-guide/build.mjs
+// Prints guide.html to proto-icd-guide.pdf. Needs Playwright with Chromium: node docs/user-guide/build.mjs
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
@@ -8,7 +8,7 @@ const browser = await chromium.launch();
 const page = await browser.newPage();
 await page.goto(new URL('guide.html', import.meta.url).href);
 await page.pdf({
-  path: file('icd-tools-guide.pdf'),
+  path: file('proto-icd-guide.pdf'),
   preferCSSPageSize: true,
   printBackground: true,
   outline: true,
@@ -16,6 +16,6 @@ await page.pdf({
   displayHeaderFooter: true,
   headerTemplate: '<span></span>',
   footerTemplate:
-    '<div style="font:8px sans-serif;color:#667;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>icd-tools: Beginner\'s Guide</span><span class="pageNumber"></span></div>',
+    '<div style="font:8px sans-serif;color:#667;width:100%;padding:0 15mm;display:flex;justify-content:space-between"><span>proto-icd: Beginner\'s Guide</span><span class="pageNumber"></span></div>',
 });
 await browser.close();

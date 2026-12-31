@@ -1,5 +1,5 @@
 // Builds the example project of the guide in the running program, and takes the pictures in images/.
-// Needs Playwright with Chromium. Start the program with a new settings file (ICD_TOOLS_SETTINGS), so that no
+// Needs Playwright with Chromium. Start the program with a new settings file (PROTO_ICD_SETTINGS), so that no
 // earlier projects are shown, and with a free port. The work folder must exist and be empty. Then run:
 //   node docs/user-guide/capture.mjs http://127.0.0.1:8154 /ICD
 import { createRequire } from 'node:module';
@@ -15,6 +15,8 @@ const I = fileURLToPath(new URL('images/', import.meta.url));
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1440,height:800},deviceScaleFactor:2});p.setDefaultTimeout(3000);await p.addInitScript(()=>{localStorage.setItem('icd-tools.width.start','200');localStorage.setItem('icd-tools.width.end','270')});
 let last='';const step=s=>{last=s};
 const L=(t)=>p.getByLabel(t,{exact:true});const B=(t)=>p.getByRole('button',{name:t,exact:true});
+// The dialog first shows the home folder. A path that is typed earlier would be mixed with it.
+const chooseFolder=async()=>{await B('Choose folder').click();await p.locator('dialog[open] button.primary:enabled',{hasText:'Use this folder'}).waitFor()};
 // red numbers and frames on top of the page
 const mark=async(list,above=false)=>{for(let i=0;i<list.length;i++){const l=Array.isArray(list[i])?list[i][0]:list[i];const n=Array.isArray(list[i])?list[i][1]:i+1;const r=await l.first().boundingBox();
  await p.evaluate(([r,n,above])=>{const host=[...document.querySelectorAll('dialog[open]')].at(-1)||document.body;const base=host.tagName==='DIALOG'?host.getBoundingClientRect():{left:0,top:0};
@@ -32,7 +34,7 @@ try{
 await p.goto(U);await p.getByText('Open the folder of a project').waitFor();
 await mark([B('Open project'),B('New project'),B('Choose projects folder')]);await shot('01-start',{x:160,y:0,width:1120,height:330});
 step('new project');await B('New project').click();await L('Project name').fill('Weather Station');
-await B('Choose folder').click();await L('Path').fill(WORK);await B('Go').click();await p.waitForTimeout(300);await B('New folder').click();await L('Name of the new folder').fill('weather');
+await chooseFolder();await L('Path').fill(WORK);await B('Go').click();await p.waitForTimeout(300);await B('New folder').click();await L('Name of the new folder').fill('weather');
 await mark([L('Path'),L('Name of the new folder'),p.locator('dialog[open]').last().getByRole('button',{name:'Create',exact:true}),B('Use this folder')]);await shot('03-folder',await dlg());
 await p.keyboard.press('Enter');await p.waitForTimeout(500);await B('Use this folder').click();await p.waitForTimeout(300);
 await mark([L('Project name'),B('Choose folder'),B('Create')]);await shot('02-new-project',await dlg());
@@ -41,7 +43,7 @@ step('module');await B('Add module').click();await p.locator('dialog input').fil
 await p.locator('dialog .dialog-actions .primary').click();await L('Package').waitFor();
 await L('Owner').fill('System team');await p.keyboard.press('Tab');await p.locator('article textarea').first().fill('Types that every other module uses.');await p.keyboard.press('Tab');
 await mark([p.locator('.adders'),L('Module name'),L('Package'),L('Owner'),p.locator('article textarea').first()]);await shot('05-module',{x:0,y:0,width:1196,height:480});
-await add('common','structure','Position','Place on the earth, WGS 84.');
+await add('common','structure','Location','Place on the earth, WGS 84.');
 await field(1,{name:'latitude',type:'double',unit:'deg',min:-90,max:90,d:'North is positive.'});await field(2,{name:'longitude',type:'double',unit:'deg',min:-180,max:180,d:'East is positive.'});
 await L('Name, row 1').focus();await mark([L('Name'),p.locator('.kind-choice'),p.locator('.grid'),B('Add field')]);await shot('06-structure',{x:204,y:48,width:958,height:560});
 await add('common','structure','Header','The start of every message.');await field(1,{name:'sender',type:'string',d:'Name of the program that sent the message.'});await field(2,{name:'sent_at',type:'google.protobuf.Timestamp',d:'Time of sending, UTC.'});
@@ -57,7 +59,7 @@ await mark([L('Name'),p.locator('.kind-choice'),L('Sent by'),L('Received by'),L(
 step('typelist');await B('Add field').click();await p.evaluate(()=>{document.querySelector('.content').scrollTop=170});await L('Name, row 1').fill('header');await L('Type, row 1').click();await p.keyboard.press('Control+A');await p.keyboard.type('head');await p.waitForTimeout(300);
 await mark([L('Type, row 1'),p.locator('.type-sources'),p.locator('.type-option').first()]);{const r=await box(p.locator('.type-popup'),0);await shot('09-type-list',{x:204,y:Math.max(0,r.y-130),width:958,height:Math.min(800-Math.max(0,r.y-130),r.height+150)})}
 await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');await p.keyboard.press('Tab');await L('Description, row 1').fill('Who sent it, and when.');await p.keyboard.press('Tab');
-await field(2,{name:'position',type:'common.v1.Position',d:'Place of the station.'});
+await field(2,{name:'location',type:'common.v1.Location',d:'Place of the station.'});
 await field(3,{name:'temperature',type:'double',unit:'degC',min:-60,max:60});
 await field(4,{name:'state',type:'WeatherState'});
 await field(5,{name:'visibility',type:'uint32',rep:'Optional',unit:'m',d:'Empty if the sensor is missing.'});
@@ -84,7 +86,7 @@ await mark([p.locator('.grid .row-issues'),p.getByRole('tab',{name:/Problems/}),
 await L('Delete row 3').click();await p.waitForTimeout(500);
 step('publish');await p.getByRole('tab',{name:/Changes/}).click();await p.waitForTimeout(300);await mark([p.getByRole('tab',{name:/Changes/}),L('New version'),B('Save and publish')]);await shot('16-publish',{x:1160,y:36,width:280,height:400});
 await B('Save and publish').click();await p.getByText('The documents of version').waitFor({timeout:40000});
-step('export');await B('Export code').click();await p.waitForTimeout(400);await B('Choose folder').click();await L('Path').fill(WORK);await B('Go').click();await p.waitForTimeout(300);await B('New folder').click();await L('Name of the new folder').fill('code');await p.keyboard.press('Enter');await p.waitForTimeout(400);await B('Use this folder').click();await p.waitForTimeout(300);
+step('export');await B('Export code').click();await p.waitForTimeout(400);await chooseFolder();await L('Path').fill(WORK);await B('Go').click();await p.waitForTimeout(300);await B('New folder').click();await L('Name of the new folder').fill('code');await p.keyboard.press('Enter');await p.waitForTimeout(400);await B('Use this folder').click();await p.waitForTimeout(300);
 await mark([p.locator('dialog label.check').first(),B('Choose folder'),B('Export')]);await shot('18-export',await dlg());await B('Export').click();await p.waitForTimeout(1200);await B('Close').click();
 step('breaking');await p.locator('.tree').getByText('WindSample').click();await L('Delete row 2').click();await p.waitForTimeout(600);await shot('20-breaking',{x:1160,y:36,width:280,height:420});await p.locator('.retired').scrollIntoViewIfNeeded();await mark([p.locator('.retired')]);await shot('21-retired',await box(p.locator('.retired'),26));await B('Undo').click();
 step('home');await p.waitForTimeout(400);await p.getByText('← Projects').click();await p.waitForTimeout(500);
