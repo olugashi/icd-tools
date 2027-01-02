@@ -166,6 +166,22 @@ The user starts one setup file on a Windows computer. It contains everything tha
 - It opens the browser and accepts connections only from the same computer.
 - An update keeps the settings, and removing the program keeps the projects.
 
+### ICD-033: Linux version
+
+The user unpacks one file on a Linux computer (x64) and starts the program. Everything in ICD-030 about administrator rights, the network and other computers is also true here.
+
+- It needs no .NET and no other package of the system. PDF files need a browser, as on Windows.
+- CI starts it in an empty container without a network, and publishes a version of the example with it.
+
+### ICD-034: Docker image for Linux
+
+The user starts the program as one Linux image, without a network.
+
+- The image contains `buf` and a browser, so that all documents are created, also with Hebrew and Arabic texts.
+- The projects are in a folder of the computer, and their files belong to the user, not to root.
+- Only the same computer can open the program. See [decision 0013](decisions/0013-the-container-listens-on-all-addresses.md).
+- The image can be moved to a closed network as a file.
+
 ## Milestone 5: Document
 
 ### ICD-040: Create documents of a version

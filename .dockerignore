@@ -1,0 +1,11 @@
+**/bin
+**/obj
+**/node_modules
+**/wwwroot
+.git
+artifacts
+docs
+examples
+site
+tests
+tools
