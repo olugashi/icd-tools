@@ -55,6 +55,29 @@ jobs:
       - run: dotnet test RabbitMqSample.slnx
         working-directory: examples/rabbitmq-csharp
 
+  linux:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node build/package.mjs linux-x64
+      - run: tar -czf artifacts/ProtoIcd-linux-x64.tar.gz -C artifacts ProtoIcd
+      - run: docker compose build
+      - name: Test the package and the image without a network
+        run: tests/check-linux.sh artifacts/ProtoIcd-linux-x64.tar.gz
+      - run: docker save proto-icd:latest | gzip > artifacts/ProtoIcd-docker.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ProtoIcd-Linux
+          path: artifacts/ProtoIcd-*.tar.gz
+          compression-level: 0
+
   package:
     needs: test
     runs-on: windows-latest

@@ -21,7 +21,7 @@ flowchart TD
 | Core library | ICD model, numbering, validation, versioning, content of `icd.json` | Access files or processes, or depend on the UI, the host or a message broker |
 | Proto reader | Convert a `FileDescriptorSet` from `buf` into the ICD model | Parse `.proto` text itself |
 | Proto writer | Write deterministic `.proto` text | Change a file whose model did not change |
-| Host | Serve the UI and API, start external tools | Listen on any address other than loopback |
+| Host | Serve the UI and API, start external tools | Listen on any address other than loopback, except in the [Docker image](decisions/0013-the-container-listens-on-all-addresses.md) |
 | Web UI | Edit and display the model | Access files directly |
 
 ## Inside the host

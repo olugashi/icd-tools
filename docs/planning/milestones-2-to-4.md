@@ -15,6 +15,7 @@ A task is **Merged** when a person approved and merged it and CI passed on `main
 | T-030 Windows package | ICD-030 | `host-developer` | Merged |
 | T-032 Setup file | ICD-030 | `host-developer` | Merged |
 | T-033 Export C# and Python projects | ICD-031 | `core-developer`, `host-developer`, `ui-developer` | Merged |
+| T-034 Linux version and Docker image | ICD-033, ICD-034 | `host-developer` | In review |
 | T-031 Try the setup file on a clean offline Windows computer | ICD-030 | `qa-engineer` | Ready to run, see below |
 
 ICD-016 to ICD-019 and ICD-040 were delivered in versions 0.3.0 and 0.4.0 without a task in this list.

@@ -1,0 +1,13 @@
+services:
+  proto-icd:
+    build: .
+    image: proto-icd:latest
+    restart: unless-stopped
+    # Your user and group on this computer, so that the project files belong to you. "id -u" and "id -g" show them.
+    user: "1000:1000"
+    ports:
+      # Only this computer can open the program, because it has no login.
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # The folder with your projects. Create it first. In the program, it is called /projects.
+      - ./projects:/projects

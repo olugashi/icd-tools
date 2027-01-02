@@ -21,7 +21,9 @@ run('npm', ['ci'], ui);
 run('npm', ['run', 'build'], ui);
 run('dotnet', [
   'publish', 'src/Icd.Host', '--configuration', 'Release', '--runtime', runtime, '--self-contained',
-  '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:DebugType=none', '--output', output,
+  '-p:PublishSingleFile=true', '-p:IncludeNativeLibrariesForSelfExtract=true', '-p:DebugType=none',
+  // Without this, .NET needs the ICU libraries, which a small Linux does not have.
+  ...(runtime.startsWith('linux') ? ['-p:InvariantGlobalization=true'] : []), '--output', output,
 ]);
 run('node', [join(root, 'build', 'get-tools.mjs'), join(output, 'tools'), tools]);
 for (const file of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {

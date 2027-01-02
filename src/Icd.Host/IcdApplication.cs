@@ -12,15 +12,16 @@ namespace Icd.Host;
 /// <summary>Builds the web application.</summary>
 public static class IcdApplication
 {
-    /// <param name="port">The port on the loopback address. Use 0 for any free port.</param>
+    /// <param name="port">The port. Use 0 for any free port.</param>
     /// <param name="settingsFile">Where the user's settings are stored.</param>
-    public static WebApplication Create(int port, string settingsFile, string? buf = null)
+    /// <param name="address">Where to listen. Only a container needs another address than loopback, see decision 0013.</param>
+    public static WebApplication Create(int port, string settingsFile, string? buf = null, IPAddress? address = null)
     {
         var builder = WebApplication.CreateBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
 
-        // Loopback only: other computers must not be able to connect.
-        builder.WebHost.ConfigureKestrel(options => options.Listen(IPAddress.Loopback, port));
+        // Loopback unless the program runs in a container: other computers must not be able to connect.
+        builder.WebHost.ConfigureKestrel(options => options.Listen(address ?? IPAddress.Loopback, port));
 
         builder.Services.ConfigureHttpJsonOptions(options =>
         {

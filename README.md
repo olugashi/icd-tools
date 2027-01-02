@@ -39,6 +39,33 @@ See [`examples/town-bakery`](examples/town-bakery) for a complete project, and [
 
 The file is not signed, so Windows can show a warning.
 
+From the next version on, each release also has two files for Linux (x64). They contain everything too, and need no network.
+
+### Linux
+
+Unpack the file and start the program. It opens the browser.
+
+```sh
+tar -xzf ProtoIcd-linux-x64.tar.gz
+./ProtoIcd/ProtoIcd
+```
+
+PDF files need Microsoft Edge, Google Chrome or Chromium. Without one, the HTML and Word files are still created. To update, replace the folder `ProtoIcd`.
+
+### Docker
+
+Get [`docker-compose.yml`](docker-compose.yml), and create the folder for your projects next to it. The image contains a browser for the PDF files.
+
+```sh
+docker load -i ProtoIcd-docker.tar.gz
+mkdir -p projects
+docker compose up -d --no-build
+```
+
+Open <http://localhost:8080>. In the program, the folder is called `/projects`, and only files in it stay. Export into it too. If `id -u` does not show 1000, set your number in `docker-compose.yml`. Only this computer can open the program, because it has no login.
+
+With the source code, `docker compose up -d --build` builds the image.
+
 ## Build and run
 
 Install the [.NET 10 SDK](https://dotnet.microsoft.com/download) and [Node.js 22](https://nodejs.org/). Then run:
@@ -63,13 +90,13 @@ npm test --prefix src/icd-ui
 
 ### Package
 
-The version is in `Directory.Build.props`. To publish it, describe it in `CHANGELOG.md`, and start the **Release** workflow on the Actions page. It runs all checks, and creates the Git tag and the release with the setup file.
+The version is in `Directory.Build.props`. To publish it, describe it in `CHANGELOG.md`, and start the **Release** workflow on the Actions page. It runs all checks, and creates the Git tag and the release with the files for Windows, Linux and Docker.
 
 ```sh
 node build/package.mjs win-x64
 ```
 
-This creates `artifacts/ProtoIcd` with the program and `buf`. CI turns it into one setup file, `ProtoIcd-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it.
+This creates `artifacts/ProtoIcd` with the program and `buf`. CI turns it into one setup file, `ProtoIcd-Setup-<version>.exe`, with [Inno Setup](https://jrsoftware.org/isinfo.php), and tests it. With `linux-x64`, it creates the program for Linux, and CI packs and tests it together with the Docker image (`tests/check-linux.sh`).
 
 Users copy the setup file to a Windows computer and start it. They need no .NET, no administrator rights and no network. The file is not signed, so Windows can show a warning.
 
