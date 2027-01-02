@@ -189,3 +189,12 @@ A new user can create an ICD with a guide in English, without knowledge of Proto
 - It explains every property of a module, message, field and enum, with the values that can be entered.
 - It explains **One**, **Optional**, **List** and **Map**, each with an example.
 - The example data is invented.
+
+### ICD-042: Project site
+
+A visitor understands in one page what proto-icd does, and can download it.
+
+- The page is in `site/`. A change on `main` publishes it to GitHub Pages.
+- It shows pictures of the program with the example project, in light and dark colours.
+- It links to the download, the beginner's guide and the source code.
+- It fits the screen of a phone, and loads nothing from other servers.
