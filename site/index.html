@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>proto-icd</title>
+<meta name="description" content="A free editor for Interface Control Documents. Define messages in tables, and get clean .proto files, documents and code packages. Works offline on Windows.">
+<meta property="og:title" content="proto-icd">
+<meta property="og:description" content="Define messages in tables, and get clean .proto files, documents and code packages.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5f8b'/%3E%3Cpath d='M7 10h18M7 16h18M7 22h11' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <nav aria-label="Main">
+    <a class="name" href="#top" id="top">proto-icd</a>
+    <a href="https://github.com/olugashi/proto-icd/blob/main/docs/user-guide/proto-icd-guide.pdf">Guide</a>
+    <a href="https://github.com/olugashi/proto-icd">GitHub</a>
+  </nav>
+  <div class="intro">
+    <h1>Define messages in tables. Get clean .proto files.</h1>
+    <p>proto-icd is a free editor for Interface Control Documents: which messages your programs send to each other, and what is inside each one. You do not need to know Protocol Buffers.</p>
+    <p class="actions">
+      <a class="button" href="https://github.com/olugashi/proto-icd/releases/latest/download/ProtoIcd-Setup.exe">Download for Windows</a>
+      <a class="button second" href="https://github.com/olugashi/proto-icd/blob/main/docs/user-guide/proto-icd-guide.pdf">Read the beginner's guide</a>
+    </p>
+    <p class="facts">Works fully offline. Needs no administrator rights.</p>
+  </div>
+  <picture class="editor">
+    <source srcset="images/editor-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/editor-light.webp" width="2480" height="1440" alt="The editor. Left: the modules and messages. Middle: the message OvenReading with its fields in a table. Right: the .proto file that the tool writes.">
+  </picture>
+</header>
+
+<main>
+<section>
+  <h2>You fill in a row. The tool writes the line.</h2>
+  <p class="lead">Names, types, units and limits go into a table, or come from a spreadsheet with copy and paste. The field number is chosen for you, and never changes after you publish.</p>
+  <div class="pair">
+    <dl>
+      <div><dt>Name</dt><dd>temperature</dd></div>
+      <div><dt>Type</dt><dd>double</dd></div>
+      <div><dt>Unit</dt><dd>°C</dd></div>
+      <div><dt>Min</dt><dd>0</dd></div>
+      <div><dt>Max</dt><dd>350</dd></div>
+      <div class="wide"><dt>Description</dt><dd>Temperature of the air.</dd></div>
+    </dl>
+    <pre tabindex="0" aria-label="The .proto text of this field"><code><i>// Temperature of the air.</i>
+double <b>temperature</b> = 2 [(icd.v1.field) = {
+  unit: "°C" min: 0 max: 350
+}];</code></pre>
+  </div>
+</section>
+
+<section class="changes">
+  <div>
+    <h2>See what breaks before you publish</h2>
+    <p>proto-icd compares your work with the last published version. A deleted, renamed or retyped field is marked as breaking, and needs a new major version.</p>
+    <p>The number and name of a deleted field are retired, so old programs never misread new data.</p>
+  </div>
+  <picture>
+    <source srcset="images/changes-dark.webp" media="(prefers-color-scheme: dark)">
+    <img src="images/changes-light.webp" width="700" height="800" loading="lazy" alt="The Changes panel. The field temperature was deleted, which breaks existing users, so the new version must be 2.0.0 or higher.">
+  </picture>
+</section>
+
+<section>
+  <h2>One published version, everything your team needs</h2>
+  <ul class="outputs">
+    <li><h3>Documents</h3><p>HTML, Word and PDF, for each module and for the whole ICD.</p></li>
+    <li><h3>C# project</h3><p>Every build creates a NuGet package with typed messages.</p></li>
+    <li><h3>Python project</h3><p>Builds a wheel with the same messages and the same version.</p></li>
+    <li><h3>.proto files</h3><p>Plain text in your own folder. Use them with any tool, and keep them in Git.</p></li>
+  </ul>
+</section>
+
+<section class="start">
+  <h2>Start in three steps</h2>
+  <ol>
+    <li><h3>Install</h3><p>Run the setup file. It contains everything.</p></li>
+    <li><h3>Create a project</h3><p>Choose an empty folder, and add a module and a message.</p></li>
+    <li><h3>Publish</h3><p>Click <b>Save and publish</b>. The documents are in your project folder.</p></li>
+  </ol>
+  <p class="actions">
+    <a class="button" href="https://github.com/olugashi/proto-icd/releases/latest/download/ProtoIcd-Setup.exe">Download for Windows</a>
+    <a href="https://github.com/olugashi/proto-icd/tree/main/examples/town-bakery">See an example project</a>
+  </p>
+  <p class="facts">proto-icd is in early development. The file format can still change.</p>
+</section>
+
+<section>
+  <h2>Watch the messages live</h2>
+  <p class="lead"><a href="https://github.com/olugashi/proto-monitor">Proto Monitor</a> is the companion tool. Load the NuGet package of your ICD, and see the RabbitMQ traffic of your system decoded, filtered and in graphs.</p>
+</section>
+</main>
+
+<footer>
+  <p>Open source, <a href="https://github.com/olugashi/proto-icd/blob/main/LICENSE">Apache License 2.0</a></p>
+  <p><a href="https://github.com/olugashi/proto-icd/releases">All versions</a> <a href="https://github.com/olugashi/proto-icd/issues">Report a problem</a></p>
+</footer>
+</body>
+</html>

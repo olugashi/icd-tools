@@ -2,6 +2,8 @@
 
 A local, offline editor for Interface Control Documents (ICDs) that are stored as Protocol Buffers.
 
+[Project site](https://olugashi.github.io/proto-icd/)
+
 System engineers define messages in tables. The tool writes clean `.proto` files, one per module, and blocks changes that would break existing consumers.
 
 > **Status: early development.** The current version is for trial use, and the file format can still change.

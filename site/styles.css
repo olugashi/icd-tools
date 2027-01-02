@@ -1,0 +1,74 @@
+/* The colours are those of the editor. There are no fonts or files from other servers. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#ffffff, #14191d);
+  --sunken: light-dark(#eef1f3, #1c2328);
+  --line: light-dark(#cfd7dc, #36424a);
+  --text: light-dark(#18232b, #e3e9ec);
+  --quiet: light-dark(#51626d, #9fb0ba);
+  --accent: light-dark(#1f5f8b, #7fbce3);
+  --field: light-dark(#1f5f8b, #173f5c);
+  --gutter: max(5vw, 16px, calc((100vw - 1120px) / 2));
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--page); color: var(--text); font: 17px/1.55 'Segoe UI', system-ui, sans-serif; overflow-x: clip; }
+h1, h2, h3, p, ul, ol, dl, dd, pre { margin: 0; padding: 0; }
+h1, h2 { text-wrap: balance; line-height: 1.1; letter-spacing: -0.015em; }
+h1 { font-size: clamp(34px, 5vw, 54px); font-weight: 700; max-width: 17em; }
+h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 650; }
+h3 { font-size: 18px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+img { display: block; width: 100%; height: auto; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+.hero { background: linear-gradient(var(--field) calc(100% - 140px), var(--page) 0); color: #fff; padding-inline: var(--gutter); }
+.hero a { color: #fff; }
+nav { display: flex; align-items: center; gap: 24px; padding-block: 14px; }
+nav a { padding-block: 8px; text-decoration: none; }
+nav a:hover { text-decoration: underline; }
+.name { margin-inline-end: auto; font-weight: 700; font-size: 19px; }
+.intro { display: grid; gap: 20px; padding-block: clamp(32px, 5vw, 64px) clamp(32px, 4vw, 48px); }
+.intro p { max-width: 62ch; }
+.editor img { border-radius: 8px; box-shadow: 0 0 0 1px var(--line), 0 18px 50px rgb(10 20 28 / 0.28); }
+
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.button { padding: 12px 22px; border-radius: 6px; background: var(--accent); color: light-dark(#fff, #10202b); font-weight: 600; text-decoration: none; }
+.hero .button { background: #fff; color: #163f5d; }
+.hero .button.second { background: none; color: #fff; box-shadow: inset 0 0 0 1.5px #fff; }
+.button:hover, .hero .button.second:hover { text-decoration: underline; }
+.facts { font-size: 15px; }
+main .facts { color: var(--quiet); }
+
+section { padding: clamp(48px, 7vw, 88px) var(--gutter); display: grid; gap: 20px; }
+section > p, .lead { max-width: 66ch; }
+.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.pair dl { display: grid; grid-template-columns: repeat(3, minmax(0, auto)); gap: 18px 24px; padding: 28px; align-content: center; }
+.wide { grid-column: span 3; }
+dt { font-size: 14px; color: var(--quiet); }
+dd { font-weight: 600; }
+pre { background: var(--sunken); padding: 28px; overflow-x: auto; display: grid; align-content: center; }
+code { font: 15px/1.7 ui-monospace, 'Cascadia Code', Consolas, monospace; }
+code i { color: var(--quiet); font-style: normal; }
+code b { color: var(--accent); }
+
+.changes { background: var(--sunken); grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 32px 72px; align-items: center; }
+.changes > div { display: grid; gap: 18px; max-width: 56ch; }
+.changes img { border-radius: 8px; box-shadow: 0 0 0 1px var(--line); }
+
+.outputs, .start ol { list-style: none; display: grid; gap: 28px 40px; margin-top: 12px; }
+.outputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.outputs li { border-top: 2px solid var(--accent); padding-top: 14px; }
+.outputs p, .start li p { color: var(--quiet); }
+.start { background: var(--sunken); }
+.start ol { grid-template-columns: repeat(3, minmax(0, 1fr)); counter-reset: step; }
+.start li { counter-increment: step; }
+.start li h3::before { content: counter(step) '. '; color: var(--accent); }
+
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 32px; padding: 24px var(--gutter); border-top: 1px solid var(--line); font-size: 15px; }
+footer a + a { margin-inline-start: 20px; }
+
+@media (max-width: 760px) {
+  .pair, .changes, .outputs, .start ol { grid-template-columns: minmax(0, 1fr); }
+  pre, .pair dl { padding: 20px; }
+  .editor img { aspect-ratio: 1; object-fit: cover; object-position: 28% 0; }
+}
