@@ -197,4 +197,5 @@ A visitor understands in one page what proto-icd does, and can download it.
 - The page is in `site/`. A change on `main` publishes it to GitHub Pages.
 - It shows pictures of the program with the example project, in light and dark colours.
 - It links to the download, the beginner's guide and the source code.
+- It lists all tools of the family, proto-icd, Proto Monitor and proto-recorder, each with its version. A release of a tool updates its version here.
 - It fits the screen of a phone, and loads nothing from other servers.

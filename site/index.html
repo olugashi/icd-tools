@@ -15,6 +15,7 @@
 <header class="hero">
   <nav aria-label="Main">
     <a class="name" href="#top" id="top">proto-icd</a>
+    <a href="#tools">All tools</a>
     <a href="https://github.com/olugashi/proto-icd/blob/main/docs/user-guide/proto-icd-guide.pdf">Guide</a>
     <a href="https://github.com/olugashi/proto-icd">GitHub</a>
   </nav>
@@ -34,6 +35,31 @@
 </header>
 
 <main>
+<section id="tools">
+  <h2>Three tools, one ICD</h2>
+  <p class="lead">Define the messages once. The other two tools load the package that proto-icd creates, and show every message with its names, units and values.</p>
+  <ul class="tools">
+    <li>
+      <h3>proto-icd</h3>
+      <p class="version">Version 0.5.0</p>
+      <p>Define the messages, and publish documents and code packages. Runs on Windows.</p>
+      <p><a href="https://github.com/olugashi/proto-icd/releases/latest/download/ProtoIcd-Setup.exe">Download</a> <a href="https://github.com/olugashi/proto-icd">Source code</a></p>
+    </li>
+    <li>
+      <h3>Proto Monitor</h3>
+      <p class="version">Version 0.1.0, in development</p>
+      <p>Watch the RabbitMQ traffic of your system live: decoded, filtered and in graphs. Runs in Docker.</p>
+      <p><a href="https://github.com/olugashi/proto-monitor#start">How to start</a> <a href="https://github.com/olugashi/proto-monitor">Source code</a></p>
+    </li>
+    <li>
+      <h3>proto-recorder</h3>
+      <p class="version">Version 0.2.0, in development</p>
+      <p>Record the traffic, search it, and replay it to find out what happened. Runs in Docker.</p>
+      <p><a href="https://github.com/olugashi/proto-recorder#run-with-docker">How to start</a> <a href="https://github.com/olugashi/proto-recorder">Source code</a></p>
+    </li>
+  </ul>
+</section>
+
 <section>
   <h2>You fill in a row. The tool writes the line.</h2>
   <p class="lead">Names, types, units and limits go into a table, or come from a spreadsheet with copy and paste. The field number is chosen for you, and never changes after you publish.</p>
@@ -87,11 +113,6 @@ double <b>temperature</b> = 2 [(icd.v1.field) = {
     <a href="https://github.com/olugashi/proto-icd/tree/main/examples/town-bakery">See an example project</a>
   </p>
   <p class="facts">proto-icd is in early development. The file format can still change.</p>
-</section>
-
-<section>
-  <h2>Watch the messages live</h2>
-  <p class="lead"><a href="https://github.com/olugashi/proto-monitor">Proto Monitor</a> is the companion tool. Load the NuGet package of your ICD, and see the RabbitMQ traffic of your system decoded, filtered and in graphs.</p>
 </section>
 </main>
 
