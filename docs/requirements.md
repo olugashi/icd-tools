@@ -147,7 +147,7 @@ The user exports the published version as source projects for programs. Each pro
 - The namespace in C# is the project, the module and the version, such as `TownBakery.Common.V1`. A namespace that the module already has is kept.
 - The NuGet package has the name of the project, and every build of the C# project creates it.
 - The package has the version of the ICD. The same version always gives the same files.
-- Units and ranges appear as comments in the code.
+- Units and ranges appear as comments in the code. A message that is sent has the comment line `Kind: message`, so that other tools can tell it from a structure.
 
 ### ICD-032: Example programs for RabbitMQ
 

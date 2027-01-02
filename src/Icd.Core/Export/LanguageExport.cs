@@ -41,6 +41,8 @@ public abstract class LanguageExport
         return message with
         {
             Sent = false,
+            // proto-monitor reads this line to know which messages can be received.
+            Comment = Join(message.Comment, Line("Kind", message.Sent ? "message" : "")),
             Fields = [.. message.Fields.Select(f => f with
             {
                 Unit = "",
