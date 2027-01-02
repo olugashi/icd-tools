@@ -135,7 +135,7 @@ describe('issues', () => {
 
   it('finds the element that a location belongs to', () => {
     expect([
-      'modules/0/name', 'modules/1/messages/2/fields/3/type', 'modules/1/messages/2/messages/0/info/rateHz',
+      'modules/0/name', 'modules/1/messages/2/fields/3/type', 'modules/1/messages/2/messages/0/name',
       'modules/0/messages/1/enums/0/values/4/name', 'modules/0', 'name',
     ].map(elementPathOf)).toEqual([
       'modules/0', 'modules/1/messages/2', 'modules/1/messages/2/messages/0', 'modules/0/messages/1/enums/0', 'modules/0', '',

@@ -9,7 +9,7 @@ public sealed class ComparisonTests
 {
     private static readonly IcdMessage Old = Message("M", Field("a", 1), Field("b", 2)) with
     {
-        Info = new MessageInfo { Exchange = "x", RoutingKey = "r" },
+        Sent = true,
     };
 
     public static IEnumerable<object[]> Changes() =>
@@ -19,8 +19,7 @@ public sealed class ComparisonTests
         [Old with { Fields = [Field("a", 1), Field("b", 2, "string")] }, "field.type", Impact.Breaking],
         [Old with { Fields = [Field("a", 1), Field("b", 2) with { Cardinality = Cardinality.List }] }, "field.type", Impact.Breaking],
         [Old with { Fields = [Field("a", 1), Field("b", 2) with { Group = "g" }] }, "field.group", Impact.Breaking],
-        [Old with { Info = new MessageInfo { Exchange = "x", RoutingKey = "other" } }, "message.routing_key", Impact.Breaking],
-        [Old with { Info = null }, "message.now_structure", Impact.Breaking],
+        [Old with { Sent = false }, "message.now_structure", Impact.Breaking],
         [Old with { Fields = [Field("a", 1), Field("b", 2), Field("c", 3)] }, "field.added", Impact.Addition],
         [Old with { Messages = [Message("N")] }, "message.added", Impact.Addition],
         [Old with { Fields = [Field("b", 2), Field("a", 1)] }, "message.reordered", Impact.Documentation],
@@ -41,7 +40,7 @@ public sealed class ComparisonTests
     [Fact]
     public void Structure_that_becomes_a_sent_message_is_an_addition()
     {
-        var change = Assert.Single(Comparison.Compare([Module("a", Old with { Info = null })], [Module("a", Old)]));
+        var change = Assert.Single(Comparison.Compare([Module("a", Old with { Sent = false })], [Module("a", Old)]));
 
         Assert.Equal("message.now_sent", change.Code);
         Assert.Equal(Impact.Addition, change.Impact);

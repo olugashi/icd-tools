@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="ProtoIcd.RabbitMq/ProtoIcd.RabbitMq.csproj" />
+  <Project Path="Receiver/Receiver.csproj" />
+  <Project Path="Sender/Sender.csproj" />
+  <Project Path="Tests/Tests.csproj" />
+  <Project Path="icd/csharp/TownBakery.csproj" />
+</Solution>

@@ -9,8 +9,6 @@ namespace Icd.Core.Tests;
 /// <summary>Requirement ICD-040.</summary>
 public sealed class DocumentTests
 {
-    private static readonly MessageInfo Sent = new() { Source = "oven", Target = "display" };
-
     private static readonly IcdModule Common = Module(
         "common",
         Message("Dough", Field("core", 1, "double") with { Unit = "degC", Min = -20, Comment = "Frozen <is> negative." }),
@@ -23,7 +21,7 @@ public sealed class DocumentTests
             Field("dough", 1, "common.v1.Dough") with { Cardinality = Cardinality.List },
             Field("mode", 2, "flour_bin.v1.Mode"),
             Field("tree", 3, "common.v1.Node"),
-            Field("names", 4, "string") with { Cardinality = Cardinality.Map, KeyType = "int32" }) with { Info = Sent })
+            Field("names", 4, "string") with { Cardinality = Cardinality.Map, KeyType = "int32" }) with { Sent = true })
         with { Enums = [Enum("Mode", ("MODE_NA", 0), ("MODE_ON", 1))] };
 
     private static IReadOnlyList<IcdDocument> Create(params IcdModule[] modules) =>
@@ -32,7 +30,7 @@ public sealed class DocumentTests
     [Fact]
     public void Each_module_with_messages_gets_a_document_and_one_has_all()
     {
-        var other = Module("shop", Message("Order") with { Info = Sent });
+        var other = Module("shop", Message("Order") with { Sent = true });
 
         var documents = Create(Common, Bin, other);
 
@@ -46,7 +44,7 @@ public sealed class DocumentTests
     [Fact]
     public void Module_with_the_name_merged_keeps_its_own_document()
     {
-        var documents = Create(Module("merged", Message("Order") with { Info = Sent }));
+        var documents = Create(Module("merged", Message("Order") with { Sent = true }));
 
         Assert.Equal(["ICD-1.2.0-merged", "ICD-1.2.0-all-modules"], documents.Select(d => d.FileName));
     }
@@ -78,7 +76,6 @@ public sealed class DocumentTests
 
         Assert.Contains("Frozen &lt;is&gt; negative.", html);
         Assert.Contains("href=\"ICD-1.2.0-merged.html\"", html);
-        Assert.Contains("Sender: oven", html);
         Assert.DoesNotContain("http", html);
         Assert.DoesNotContain(" src=", html);
     }

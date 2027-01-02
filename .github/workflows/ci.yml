@@ -38,6 +38,23 @@ jobs:
       - run: dotnet test proto-icd.slnx
       - run: node tests/packages/run.mjs
 
+  rabbitmq-example:
+    runs-on: ubuntu-latest
+    services:
+      rabbitmq:
+        image: rabbitmq:4
+        ports: ["5672:5672"]
+        options: --health-cmd "rabbitmq-diagnostics -q check_port_connectivity" --health-interval 5s --health-timeout 10s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build RabbitMqSample.slnx
+        working-directory: examples/rabbitmq-csharp
+      - run: dotnet test RabbitMqSample.slnx
+        working-directory: examples/rabbitmq-csharp
+
   package:
     needs: test
     runs-on: windows-latest

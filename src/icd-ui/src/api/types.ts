@@ -26,20 +26,13 @@ export interface Reserved {
   names: string[];
 }
 
-export interface MessageInfo {
-  source: string;
-  target: string;
-  rateHz: number | null;
-  exchange: string;
-  routingKey: string;
-}
-
 export interface Message {
   name: string;
   comment: string;
   deprecated: boolean;
   /** How the message is sent, or null for a structure. */
-  info: MessageInfo | null;
+  /** False for a structure, which is only a part of other messages. */
+  sent: boolean;
   fields: Field[];
   groups: { name: string; comment: string }[];
   messages: Message[];

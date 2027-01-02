@@ -28,9 +28,7 @@ public sealed class RoundTripTests
          */
         message Everything {
           option deprecated = true;
-          option (icd.v1.message).source = "one \"quoted\" \\ name";
-          option (icd.v1.message).rate_hz = 0.1;
-          option (icd.v1.message).transport.exchange = "x";
+          option (icd.v1.message) = {};
           reserved 100 to 110, 50, 536870000 to max;
           reserved "old", "older";
 
@@ -38,7 +36,7 @@ public sealed class RoundTripTests
           //
           //   Indented.
           double a = 1 [(icd.v1.field).unit = "°C", (icd.v1.field).min = -1e300, (icd.v1.field).max = 0.30000000000000004]; // Trailing.
-          optional int32 b = 2;
+          optional int32 b = 2 [(icd.v1.field).unit = "one \"quoted\" \\ name"];
           repeated sint64 c = 3 [deprecated = true];
           map<string, Nested> d = 4;
           // About the choice.
@@ -93,7 +91,7 @@ public sealed class RoundTripTests
         Assert.Equal("Block comment\nwith two lines.", message.Comment);
         Assert.Equal("Leading.\n\n  Indented.\nTrailing.", message.Fields[0].Comment);
         Assert.Equal(-1e300, message.Fields[0].Min);
-        Assert.Equal("one \"quoted\" \\ name", message.Info!.Source);
+        Assert.Equal("one \"quoted\" \\ name", message.Fields[1].Unit);
         Assert.Equal("About the choice.", Assert.Single(message.Groups).Comment);
         Assert.Equal("a.v1.Everything.Nested.Deep", message.Fields[5].Type);
         Assert.Equal(new NumberRange(9, int.MaxValue), message.Enums[0].Reserved.Numbers[1]);
@@ -112,9 +110,38 @@ public sealed class RoundTripTests
         var loaded = await project.LoadAsync();
         var saved = await project.SaveAsync(loaded, TestProject.Edit(loaded.Draft, m => m with { Comment = "Changed" }));
 
-        Assert.Equal(new MessageInfo(), saved.Draft.Modules[0].Messages[0].Info);
-        Assert.Null(saved.Draft.Modules[0].Messages[1].Info);
+        Assert.True(saved.Draft.Modules[0].Messages[0].Sent);
+        Assert.False(saved.Draft.Modules[0].Messages[1].Sent);
         Assert.Contains("option (icd.v1.message) = {};", project.Read(saved.Draft.Modules[0].Path));
+    }
+
+    /// <summary>Earlier versions stored the sender, the receiver, the rate and the broker address in the ICD.</summary>
+    [Fact]
+    public async Task System_details_of_an_earlier_version_are_reported_and_removed_with_the_next_save()
+    {
+        using var project = TestProject.WithModule("""
+            syntax = "proto3";
+            package a.v1;
+            import "icd/v1/options.proto";
+            message Sent {
+              option (icd.v1.message) = { source: "s" target: "t" rate_hz: 2 transport: { exchange: "x" routing_key: "r" } };
+              int32 x = 1;
+            }
+            message Other {
+              option (icd.v1.message) = { target: "t" };
+            }
+            """);
+
+        var loaded = await project.LoadAsync();
+        var path = loaded.Draft.Modules[0].Path;
+        Assert.Equal(("proto.system_details_removed", path), Assert.Single(loaded.Warnings) is var w ? (w.Code, w.Location) : default);
+        Assert.True(loaded.Draft.Modules[0].Messages[0].Sent);
+
+        var saved = await project.SaveAsync(loaded, loaded.Draft);
+
+        Assert.Empty(saved.Warnings);
+        Assert.Equal(2, project.Read(path).Split("option (icd.v1.message) = {};").Length - 1);
+        Assert.True(ModelComparer.SameContent(loaded.Draft, saved.Draft));
     }
 
     [Fact]

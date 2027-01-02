@@ -9,7 +9,7 @@ System engineers define messages in tables. The tool writes clean `.proto` files
 ## Why
 
 - Writing `.proto` by hand requires syntax knowledge that many system engineers do not have or need.
-- An ICD needs more than types: units, ranges, rates, owners and transport addresses.
+- An ICD needs more than types: units, ranges, and which messages are sent.
 - Reordering or deleting a field must never silently change the wire format.
 
 ## What it does
@@ -29,7 +29,7 @@ System engineers define messages in tables. The tool writes clean `.proto` files
 
 A project is a folder with an `icd.json` file and a `proto/` directory. The `.proto` files are the source of truth. There is no database and no network access.
 
-See [`examples/town-bakery`](examples/town-bakery) for a complete project.
+See [`examples/town-bakery`](examples/town-bakery) for a complete project, and [`examples/rabbitmq-csharp`](examples/rabbitmq-csharp) for C# programs that send and receive its messages with RabbitMQ.
 
 ## Download
 

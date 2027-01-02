@@ -4,6 +4,8 @@ This project follows [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
+- An ICD no longer contains **Sent by**, **Received by**, **Messages per second**, **Exchange** and **Routing key**. It describes only messages, not the system that uses them. Projects that have these details still open. The tool reports them, and the next save removes them. Programs that read them from the ICD need their own configuration.
+- The new example `examples/rabbitmq-csharp` sends and receives the messages of an ICD with RabbitMQ. Its package `ProtoIcd.RabbitMq` can be used with any ICD.
 - A [beginner's guide](docs/user-guide/proto-icd-guide.pdf) explains with pictures how to create an ICD, and what every field means.
 
 ## 0.5.0 - 2026-12-31

@@ -39,23 +39,18 @@ A `.proto` file that is missing from the list is reported, and the tool offers t
 
 ## ICD metadata
 
-Units, ranges and transport details are stored as custom options, so they stay next to the message they describe:
+Units and ranges are stored as custom options, so they stay next to the field they describe:
 
 ```proto
 message OvenReading {
-  option (icd.v1.message) = {
-    source: "oven"
-    target: "display"
-    rate_hz: 10
-    transport: { exchange: "icd.oven" routing_key: "oven.reading" }
-  };
+  option (icd.v1.message) = {};
 
   // Temperature of the air.
   double temperature = 2 [(icd.v1.field) = { unit: "°C" min: 0 max: 350 }];
 }
 ```
 
-The option `icd.v1.message` also marks a message that is sent on its own. A message without it is a **structure**, such as a common header, that is only a part of other messages. Programs that watch, inject or record traffic use this mark to find the messages.
+The option `icd.v1.message` marks a message that is sent on its own. A message without it is a **structure**, such as a common header, that is only a part of other messages. Programs that watch, inject or record traffic use this mark to find the messages.
 
 Protocol Buffers does not enforce these values at run time.
 

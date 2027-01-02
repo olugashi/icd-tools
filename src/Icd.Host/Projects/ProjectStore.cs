@@ -44,7 +44,8 @@ public sealed partial class ProjectStore(IProtoCompiler compiler)
             return Outcome<ProjectSnapshot>.Fail(new Issue("module.file_exists", unlisted.Path));
         }
 
-        var changed = draft.Modules.Where(m => !known.TryGetValue(m.Path, out var old) || !SameFile(old, m)).ToList();
+        var changed = draft.Modules.Where(m => !known.TryGetValue(m.Path, out var old) || !SameFile(old, m)
+            || current.Warnings.Any(w => w.Code == DescriptorReader.SystemDetailsRemoved && w.Location == m.Path)).ToList();
         var types = new TypeIndex(draft.Modules);
         var written = changed.ToDictionary(m => m.Path, m => Encoding.UTF8.GetBytes(ProtoWriter.Write(m, types)));
         var kept = ProjectFolder.ReadModules(directory, draft.Modules.Select(m => m.Path).Where(p => !written.ContainsKey(p)));

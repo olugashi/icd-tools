@@ -61,7 +61,7 @@ public static class ProtoWriter
         var result = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var message in module.AllMessages())
         {
-            if (message.Info is not null)
+            if (message.Sent)
             {
                 result.Add(OptionsProto.ImportPath);
             }
@@ -89,15 +89,15 @@ public static class ProtoWriter
     {
         output.Comment(message.Comment);
         output.Open($"message {message.Name}");
-        var options = message.Deprecated || message.Info is not null;
+        var options = message.Deprecated || message.Sent;
         if (message.Deprecated)
         {
             output.Line("option deprecated = true;");
         }
 
-        if (message.Info is { } info)
+        if (message.Sent)
         {
-            WriteInfo(output, info);
+            output.Line("option (icd.v1.message) = {};");
         }
 
         output.Separate(options);
@@ -137,50 +137,6 @@ public static class ProtoWriter
         }
 
         output.Close();
-    }
-
-    private static void WriteInfo(Output output, MessageInfo info)
-    {
-        // The option itself marks a message that is sent, so it is written even if it is empty.
-        if (info == new MessageInfo())
-        {
-            output.Line("option (icd.v1.message) = {};");
-            return;
-        }
-
-        output.Open("option (icd.v1.message) =");
-        if (info.Source != "")
-        {
-            output.Line($"source: {Quote(info.Source)}");
-        }
-
-        if (info.Target != "")
-        {
-            output.Line($"target: {Quote(info.Target)}");
-        }
-
-        if (info.RateHz is { } rate)
-        {
-            output.Line($"rate_hz: {Text.Number(rate)}");
-        }
-
-        var transport = new List<string>();
-        if (info.Exchange != "")
-        {
-            transport.Add($"exchange: {Quote(info.Exchange)}");
-        }
-
-        if (info.RoutingKey != "")
-        {
-            transport.Add($"routing_key: {Quote(info.RoutingKey)}");
-        }
-
-        if (transport.Count > 0)
-        {
-            output.Line($"transport: {{ {string.Join(' ', transport)} }}");
-        }
-
-        output.Close(";");
     }
 
     private static void WriteField(Output output, IcdField field, string package, string scope, TypeIndex types)

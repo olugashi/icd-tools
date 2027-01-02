@@ -73,8 +73,7 @@ The user chooses light colours, dark colours, or the setting of the operating sy
 The user states whether an item is a message, which is sent on its own, or a structure, which is only a part of other messages.
 
 - The tree and the type list show the kind.
-- A message has a sender, a receiver, a rate and an address. A structure does not.
-- A warning appears if a message has no sender, receiver or address.
+- An ICD does not describe the system that uses it: no sender, receiver, rate, broker or address. Such details in a file of an earlier version are reported, and the next save removes them.
 - The kind is stored in the `.proto` file, so that other tools can use it.
 
 ### ICD-016: Names
@@ -148,7 +147,16 @@ The user exports the published version as source projects for programs. Each pro
 - The namespace in C# is the project, the module and the version, such as `TownBakery.Common.V1`. A namespace that the module already has is kept.
 - The NuGet package has the name of the project, and every build of the C# project creates it.
 - The package has the version of the ICD. The same version always gives the same files.
-- Units, ranges, senders and addresses appear as comments in the code.
+- Units and ranges appear as comments in the code.
+
+### ICD-032: Example programs for RabbitMQ
+
+An example shows how C# programs send and receive the messages of an ICD with RabbitMQ.
+
+- Sending, receiving and decoding are in a separate NuGet package that works with every exported ICD.
+- The connection, exchanges, queues and addresses come from a JSON configuration file, not from the ICD and not from the code.
+- A message that cannot be decoded is reported and rejected, and the next messages are still received.
+- The example is not part of the installed program, which stays offline.
 
 ### ICD-030: Install offline
 

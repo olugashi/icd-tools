@@ -12,6 +12,9 @@ public sealed record ReadResult(IReadOnlyList<IcdModule> Modules, IReadOnlyList<
 public static class DescriptorReader
 {
     /// <summary>Extension that <c>buf</c> adds to each file. It has no meaning for the ICD.</summary>
+    /// <summary>A module has details of a system from an earlier version, such as a sender. They are not read, and the next save removes them.</summary>
+    public const string SystemDetailsRemoved = "proto.system_details_removed";
+
     private const int BufFileExtension = 8042;
 
     public static ReadResult Read(ReadOnlyMemory<byte> descriptorSet)
@@ -130,12 +133,13 @@ public static class DescriptorReader
             }
 
             var fields = source.Messages(2).Select((f, i) => ReadField(f, $"{path},2,{i}", groups, maps)).ToList();
+            CheckMessageOption(options.Message(OptionsProto.ExtensionNumber), path);
             return new IcdMessage
             {
                 Name = source.String(1),
                 Comment = Comment(path),
                 Deprecated = options.Bool(3),
-                Info = options.Has(OptionsProto.ExtensionNumber) ? ReadInfo(options.Message(OptionsProto.ExtensionNumber), path) : null,
+                Sent = options.Has(OptionsProto.ExtensionNumber),
                 Fields = fields,
                 Groups = [.. groups.Select((g, i) => (Name: g.String(1), Path: $"{path},8,{i}"))
                     .Where(g => fields.Any(f => f.Group == g.Name))
@@ -152,19 +156,15 @@ public static class DescriptorReader
             };
         }
 
-        private MessageInfo ReadInfo(WireMessage info, string path)
+        /// <summary>The option only marks a message that is sent. Earlier versions also stored details in it.</summary>
+        private void CheckMessageOption(WireMessage option, string path)
         {
-            Expect(info, path, 1, 2, 3, 4);
-            var transport = info.Message(4);
-            Expect(transport, path, 1, 2);
-            return new MessageInfo
+            Expect(option, path, 1, 2, 3, 4);
+            var location = $"proto/{name}";
+            if (new[] { 1, 2, 3, 4 }.Any(option.Has) && warnings.All(w => w.Code != SystemDetailsRemoved || w.Location != location))
             {
-                Source = info.String(1),
-                Target = info.String(2),
-                RateHz = info.Double(3),
-                Exchange = transport.String(1),
-                RoutingKey = transport.String(2),
-            };
+                warnings.Add(new Issue(SystemDetailsRemoved, location));
+            }
         }
 
         private IcdField ReadField(WireMessage source, string path, List<WireMessage> groups, Dictionary<string, WireMessage> maps)

@@ -74,11 +74,6 @@ public static class WordDocument
             "<w:pStyle w:val=\"Heading2\"/>"));
         xml.Append(Paragraph(Run($"Package: {message.Package}{(message.Deprecated ? " (outdated)" : "")}")));
         xml.Append(message.Comment == "" ? "" : Paragraph(Run(message.Comment), Direction(message.Comment)));
-        foreach (var fact in message.Facts)
-        {
-            xml.Append(Paragraph(Run($"{fact.Label}: {fact.Value}"), "<w:spacing w:after=\"0\"/>"));
-        }
-
         xml.Append("<w:tbl><w:tblPr><w:tblStyle w:val=\"TableGrid\"/><w:tblW w:w=\"9638\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>");
         xml.AppendJoin("", Widths.Select(w => $"<w:gridCol w:w=\"{w}\"/>")).Append("</w:tblGrid>");
         Row(xml, true, Background, [.. new[] { "Field", "Type", "Description" }.Select(t => Cell(Run(t, $"<w:color w:val=\"{Muted}\"/>")))]);

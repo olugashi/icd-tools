@@ -52,7 +52,7 @@ export function ModuleTree(props: ModuleTreeProps) {
     (kind === null || kind === itemKind) && (all || items.some(({ name }) => name.toLowerCase().includes(query)));
   const matchesEnum = (item: Enum, all: boolean) => fits('enum', all, [item, ...item.values]);
   const matchesItself = (message: Message, all: boolean) =>
-    fits(message.info ? 'message' : 'structure', all, [message, ...message.fields]);
+    fits(message.sent ? 'message' : 'structure', all, [message, ...message.fields]);
   const matches = (message: Message, all: boolean): boolean =>
     matchesItself(message, all) ||
     message.messages.some((item) => matches(item, all)) ||
@@ -174,7 +174,7 @@ export function ModuleTree(props: ModuleTreeProps) {
         (message, index) =>
           matches(message, all) && (
             <li key={index}>
-              {node(`${path}/messages/${index}`, message.name, message.info ? 'message' : 'structure', matchesItself(message, all) ? '' : 'around')}
+              {node(`${path}/messages/${index}`, message.name, message.sent ? 'message' : 'structure', matchesItself(message, all) ? '' : 'around')}
               {adders(`${path}/messages/${index}`)}
               {children(`${path}/messages/${index}`, message.messages, message.enums, all)}
             </li>
