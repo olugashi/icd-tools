@@ -1,0 +1,11 @@
+{
+  "project": "Town Bakery",
+  "version": "1.0.0",
+  "files": [
+    ".gitignore",
+    "README.md",
+    "TownBakery.csproj",
+    "proto/common/v1/common.proto",
+    "proto/oven/v1/oven.proto"
+  ]
+}

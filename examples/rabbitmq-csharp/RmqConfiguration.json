@@ -1,0 +1,31 @@
+{
+  "VirtualHost": "/",
+  "HostName": "localhost",
+  "Port": "5672",
+  "Username": "guest",
+  "Password": "guest",
+  "AdditionalConfiguration": {
+    "UseRecovery": "true",
+    "SleepBeforePerformingRecoveryInMilliseconds": 10000
+  },
+  "RabbitMQComponentsDefinition": {
+    "Exchanges": [
+      { "Name": "bakery", "Type": "topic", "Durable": "true", "AutoDelete": "false" }
+    ],
+    "Queues": [
+      {
+        "Name": "Bakery.DisplayQueue",
+        "Durable": "false",
+        "Exclusive": "true",
+        "AutoDelete": "true",
+        "QueueToExchangeBindings": [
+          { "ExchangeName": "bakery", "BindingKey": "bakery.oven.#" }
+        ],
+        "AutoAckMessageToServer": "false"
+      }
+    ],
+    "Messages": [
+      { "Type": "oven.v1.OvenReading", "ExchangeName": "bakery", "RoutingKey": "bakery.oven.reading" }
+    ]
+  }
+}

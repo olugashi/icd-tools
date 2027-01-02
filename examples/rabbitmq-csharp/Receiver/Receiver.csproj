@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../ProtoIcd.RabbitMq/ProtoIcd.RabbitMq.csproj" />
+    <ProjectReference Include="../icd/csharp/TownBakery.csproj" />
+    <None Include="../RmqConfiguration.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
