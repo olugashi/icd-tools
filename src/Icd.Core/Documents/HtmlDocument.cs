@@ -72,11 +72,6 @@ public static class HtmlDocument
             html.Append($"<p class=\"line\" dir=\"auto\">{Encode(message.Comment)}</p>\n");
         }
 
-        if (message.Facts.Count > 0)
-        {
-            html.Append("<p class=\"meta\">").AppendJoin("", message.Facts.Select(f => $"<span>{f.Label}: {Encode(f.Value)}</span>")).Append("</p>\n");
-        }
-
         html.Append("<div class=\"tree\"><div class=\"thead\"><span>Field</span><span>Type</span><span>Description</span></div><div class=\"rows\">");
         foreach (var field in message.Fields)
         {

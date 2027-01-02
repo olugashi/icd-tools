@@ -54,8 +54,8 @@ step('enum');for(const [i,v] of [['SUNNY','No clouds.'],['RAIN','Rain of any str
 await p.waitForTimeout(400);await mark([p.locator('.enum-grid th.number'),p.locator('.enum-grid th.name'),p.locator('.enum-grid th.comment')],true);await shot('07-enum',{x:204,y:48,width:958,height:560});
 await add('weather','structure','WindSample','One measurement of the wind.');await field(1,{name:'speed',type:'float',unit:'m/s',min:0,max:100});await field(2,{name:'direction',type:'float',unit:'deg',min:0,max:360,d:'0 is north.'});
 await add('weather','message','WeatherReport','Current weather at one station.');
-await L('Sent by').fill('weather_station');await L('Received by').fill('display');await L('Messages per second').fill('1');await L('Exchange').fill('icd.weather');await L('Routing key').fill('weather.report');await p.keyboard.press('Tab');
-await mark([L('Name'),p.locator('.kind-choice'),L('Sent by'),L('Received by'),L('Messages per second'),L('Exchange'),L('Routing key')]);await shot('08-message',{x:204,y:48,width:958,height:420});
+await p.keyboard.press('Tab');
+await mark([L('Name'),p.locator('.kind-choice')]);await shot('08-message',{x:204,y:48,width:958,height:420});
 step('typelist');await B('Add field').click();await p.evaluate(()=>{document.querySelector('.content').scrollTop=170});await L('Name, row 1').fill('header');await L('Type, row 1').click();await p.keyboard.press('Control+A');await p.keyboard.type('head');await p.waitForTimeout(300);
 await mark([L('Type, row 1'),p.locator('.type-sources'),p.locator('.type-option').first()]);{const r=await box(p.locator('.type-popup'),0);await shot('09-type-list',{x:204,y:Math.max(0,r.y-130),width:958,height:Math.min(800-Math.max(0,r.y-130),r.height+150)})}
 await p.keyboard.press('ArrowDown');await p.keyboard.press('Enter');await p.keyboard.press('Tab');await L('Description, row 1').fill('Who sent it, and when.');await p.keyboard.press('Tab');
@@ -74,7 +74,7 @@ await mark(['number','name','type','cardinality','unit','min','max','comment','a
 step('type tab');await p.evaluate(()=>{document.querySelector('.content').scrollTop=0});
 await p.evaluate(d=>{document.querySelector('.content').scrollTop=d},y0-120);await L('Type, row 7').dblclick();await p.waitForTimeout(200);await mark([L('Type, row 7'),p.getByRole('tab',{name:'Type',exact:true}),B('Open WindSample')]);await shot('12-inside',{x:204,y:36,width:1236,height:390});
 step('command');await add('weather','message','StationCommand','Tells the station what to do. Only one action at a time.');
-await L('Sent by').fill('display');await L('Received by').fill('weather_station');await L('Exchange').fill('icd.weather');await L('Routing key').fill('station.command');await p.keyboard.press('Tab');
+await p.keyboard.press('Tab');
 await field(1,{name:'header',type:'common.v1.Header'});await field(2,{name:'restart',type:'bool',d:'Start again.'});await field(3,{name:'set_interval',type:'uint32',unit:'s',min:1,max:3600,d:'New time between reports.'});
 for(const r of [2,3]){await L(`Name, row ${r}`).focus();await p.getByLabel('Choice group').fill('action');await p.keyboard.press('Tab');await p.waitForTimeout(300)}
 await L('Name, row 3').focus();{await p.evaluate(()=>{document.querySelector('.content').scrollTop=0});const y=(await p.locator('.grid').boundingBox()).y;await p.evaluate(d=>{document.querySelector('.content').scrollTop=d},y-90);await mark([L('Name, row 3'),p.getByLabel('Choice group')]);const r=await p.locator('.details').boundingBox();await shot('13-choice',{x:204,y:60,width:958,height:Math.min(735,r.y+r.height-50)})}

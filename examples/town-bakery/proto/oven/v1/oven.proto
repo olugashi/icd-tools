@@ -7,12 +7,7 @@ import "icd/v1/options.proto";
 
 // Current state of an oven.
 message OvenReading {
-  option (icd.v1.message) = {
-    source: "oven"
-    target: "display"
-    rate_hz: 10
-    transport: { exchange: "icd.oven" routing_key: "oven.reading" }
-  };
+  option (icd.v1.message) = {};
 
   common.v1.Dough dough = 1;
   // Temperature of the air.

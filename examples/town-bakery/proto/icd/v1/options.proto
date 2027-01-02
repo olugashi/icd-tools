@@ -14,20 +14,18 @@ message FieldInfo {
   optional double max = 3;
 }
 
-// ICD metadata of a message that is sent on its own. A message without this option is a structure:
+// Marks a message that is sent on its own. A message without this option is a structure:
 // it is only a part of other messages.
 message MessageInfo {
-  // Component that sends the message.
-  string source = 1;
-  // Component that receives the message.
-  string target = 2;
-  // Expected rate in messages per second.
-  optional double rate_hz = 3;
-  // Address of the message on the broker.
-  Transport transport = 4;
+  // Not used any more, because an ICD does not describe the system that uses it.
+  // They are here only so that files of earlier versions can be opened.
+  string source = 1 [deprecated = true];
+  string target = 2 [deprecated = true];
+  optional double rate_hz = 3 [deprecated = true];
+  Transport transport = 4 [deprecated = true];
 }
 
-// Broker address of a message.
+// Not used any more. See MessageInfo.transport.
 message Transport {
   string exchange = 1;
   string routing_key = 2;

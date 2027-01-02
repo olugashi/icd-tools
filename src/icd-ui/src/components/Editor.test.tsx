@@ -3,13 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ApiError, api } from '../api/client';
 import type { Check, Draft, Issue, Project } from '../api/types';
-import { emptyInfo, newField, newMessage, newModule } from '../model/draft';
+import { newField, newMessage, newModule } from '../model/draft';
 import { Editor } from './Editor';
 
 const start: Draft = {
   name: 'Example',
   modules: [
-    { ...newModule('oven'), messages: [{ ...newMessage('Report', emptyInfo), fields: [newField({ name: 'temperature', number: 1 })] }] },
+    { ...newModule('oven'), messages: [{ ...newMessage('Report', true), fields: [newField({ name: 'temperature', number: 1 })] }] },
   ],
 };
 
@@ -117,7 +117,7 @@ it('adds an element with a free name and selects it, and names what uses an elem
     ...start,
     modules: [{
       ...start.modules[0]!,
-      messages: [newMessage('NewStructure'), { ...newMessage('Report', emptyInfo), fields: [newField({ name: 'part', type: 'oven.v1.NewStructure' })] }],
+      messages: [newMessage('NewStructure'), { ...newMessage('Report', true), fields: [newField({ name: 'part', type: 'oven.v1.NewStructure' })] }],
     }],
   };
   render(<Editor initial={project(used, 'r1')} onClose={() => {}} />);

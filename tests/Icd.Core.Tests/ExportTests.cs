@@ -13,7 +13,7 @@ public sealed class ExportTests
             Module("common", Message("Dough", Field("core", 1, "double") with { Unit = "degC", Min = -20, Max = 90, Comment = "Frozen is negative." })),
             Module("oven", Message("Report", Field("dough", 1, "common.v1.Dough")) with
             {
-                Info = new MessageInfo { Source = "oven", RoutingKey = "oven.report" },
+                Sent = true,
             }),
         ],
         ExportNames.From("Town Bakery")!);
@@ -43,7 +43,7 @@ public sealed class ExportTests
         Assert.Contains(
             "  // Frozen is negative.\n  // Unit: degC\n  // Minimum: -20\n  // Maximum: 90\n  double core = 1;",
             files["proto/common/v1/common.proto"]);
-        Assert.Contains("// Sent by: oven\n// Routing key: oven.report\nmessage Report", files["proto/oven/v1/oven.proto"]);
+        Assert.Contains("\nmessage Report", files["proto/oven/v1/oven.proto"]);
         Assert.All(files.Where(f => f.Key.EndsWith(".proto")), f => Assert.StartsWith("// Created by proto-icd from Town Bakery 1.2.0. Do not edit", f.Value));
         Assert.All(files.Values, text => Assert.DoesNotContain("icd/v1/options.proto", text));
     }

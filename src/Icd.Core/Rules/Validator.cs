@@ -106,16 +106,6 @@ public static partial class Validator
         private void Message(IcdMessage message, string parent, string at)
         {
             Name(message.Name, parent, $"{at}/name", TypeStyle());
-            if (message.Info?.RateHz is { } rate && !(double.IsFinite(rate) && rate >= 0))
-            {
-                Error("message.rate_invalid", $"{at}/info/rateHz");
-            }
-
-            if (message.Info is { } info && (info.Source == "" || info.Target == "" || (info.Exchange == "" && info.RoutingKey == "")))
-            {
-                Warning("message.details_missing", $"{at}/info");
-            }
-
             var scope = $"{parent}.{message.Name}";
             var numbers = new HashSet<int>();
             var jsonNames = new Dictionary<string, string>();

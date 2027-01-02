@@ -41,7 +41,8 @@ public sealed record IcdMessage
     /// <summary>
     /// How the message is sent, or null for a structure. A structure is only a part of other messages.
     /// </summary>
-    public MessageInfo? Info { get; init; }
+    /// <summary>The message is sent on its own. Otherwise it is a structure: only a part of other messages.</summary>
+    public bool Sent { get; init; }
 
     public IReadOnlyList<IcdField> Fields { get; init; } = [];
 
@@ -53,16 +54,6 @@ public sealed record IcdMessage
     public Reserved Reserved { get; init; } = new();
 
     internal IEnumerable<IcdMessage> WithNested() => Messages.SelectMany(m => m.WithNested()).Prepend(this);
-}
-
-/// <summary>ICD metadata of a message that is sent on its own.</summary>
-public sealed record MessageInfo
-{
-    public string Source { get; init; } = "";
-    public string Target { get; init; } = "";
-    public double? RateHz { get; init; }
-    public string Exchange { get; init; } = "";
-    public string RoutingKey { get; init; } = "";
 }
 
 public sealed record FieldGroup(string Name, string Comment = "");

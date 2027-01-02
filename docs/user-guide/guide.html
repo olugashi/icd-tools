@@ -18,7 +18,7 @@ td.k{white-space:nowrap}h2.page{break-before:page}
 </style></head><body>
 <section class="cover"><h1 id="top">proto-icd<br>Beginner's Guide</h1>
 <p>How to create an ICD and add messages to it, step by step.<br>You do not need to know programming or Protocol Buffers.</p>
-<p style="font-size:10.5pt;color:#51606e">This guide describes version 0.5.0.<br><br>
+<p style="font-size:10.5pt;color:#51606e">This guide describes the version after 0.5.0. Version 0.5.0 also shows <b>Sent by</b>, <b>Received by</b>, <b>Messages per second</b>, <b>Exchange</b> and <b>Routing key</b> for a message. Leave them empty.<br><br>
 Project: <a href="https://github.com/olugashi/proto-icd">github.com/olugashi/proto-icd</a></p></section>
 
 <section class="toc"><h1>Contents</h1><p>Click a line to go there. In a hurry? Read chapters 1, 5 and 6.</p><ol>
@@ -115,14 +115,8 @@ Project: <a href="https://github.com/olugashi/proto-icd">github.com/olugashi/pro
 <table><thead><tr><th>Field</th><th>What to enter</th><th>Example</th></tr></thead>
 <tr><td class="k"><span class="n">1</span> Name</td><td>Each word starts with a capital letter. No spaces.</td><td><code>WeatherReport</code></td></tr>
 <tr><td class="k"><span class="n">2</span> Kind</td><td><b>Message (sent)</b> or <b>Structure (a part)</b></td><td>Message (sent)</td></tr>
-<tr><td class="k"><span class="n">3</span> Sent by</td><td>The program that sends it</td><td><code>weather_station</code></td></tr>
-<tr><td class="k"><span class="n">4</span> Received by</td><td>The program that receives it</td><td><code>display</code></td></tr>
-<tr><td class="k"><span class="n">5</span> Messages per second</td><td>0 or more. <code>0.1</code> means one every 10 seconds. Leave it empty if it is not regular.</td><td><code>1</code></td></tr>
-<tr><td class="k"><span class="n">6</span> Exchange</td><td>The "post office" of the message system. Ask your software team.</td><td><code>icd.weather</code></td></tr>
-<tr><td class="k"><span class="n">7</span> Routing key</td><td>The "address" on the message. Ask your software team.</td><td><code>weather.report</code></td></tr>
 <tr><td>Description</td><td>What the message says, in one or two sentences</td><td>Current weather at one station.</td></tr>
 <tr><td>Outdated</td><td>Tick it if new programs must stop using this message</td><td></td></tr></table>
-<p>If you do not know 3 to 7 yet, leave them empty. The tool shows a recommendation, but you can save and publish.</p>
 <h2 class="page" id="s5">Step 5: Fill in the fields of the message</h2>
 <figure><img src="images/10-fields.png" alt="Fields"><figcaption>The fields of WeatherReport. The next chapter explains every column.</figcaption></figure>
 <p>Click <b>Add field</b> for each row, and copy the values from the picture:</p>
@@ -303,8 +297,7 @@ map&lt;string, uint32&gt; battery_levels = 8 [(icd.v1.field) = { unit: "%" min: 
 <tr><td>The first value must have the number 0.</td><td>Give the first value of the enum the number 0.</td></tr>
 <tr><td>Module "…" uses another module that uses it back.</td><td>Move the shared type to <code>common</code>.</td></tr>
 <tr><td>… does not follow the usual style. <i>(recommendation)</i></td><td>See the <a href="#names">naming rules</a>.</td></tr>
-<tr><td>A range has no meaning for the type "…". <i>(recommendation)</i></td><td>Delete Min and Max. They are only for numbers.</td></tr>
-<tr><td>This message is sent. Enter who sends it… <i>(recommendation)</i></td><td>Fill in Sent by, Received by, and an exchange or routing key.</td></tr></table>
+<tr><td>A range has no meaning for the type "…". <i>(recommendation)</i></td><td>Delete Min and Max. They are only for numbers.</td></tr></table>
 
 <h1 id="publish">13. Publish a version and get the documents</h1>
 <p><b>Save</b> keeps your work. <b>Publish</b> says: "This version is ready for others."</p>
@@ -367,7 +360,7 @@ received = weather_pb2.WeatherReport.FromString(data)</pre>
 
 <h1 id="check">16. Checklist, naming rules and links</h1>
 <h2>Before you publish</h2>
-<p>☐ The Problems panel shows nothing that must be fixed.<br>☐ Every message has a sender and a receiver.<br>☐ Every measurement has a unit.<br>☐ Every field that can be missing is Optional.<br>☐ Every List says its order, and its length if there is a limit.<br>☐ Every Map says what the key is.<br>☐ Every enum starts with 0 = not set.</p>
+<p>☐ The Problems panel shows nothing that must be fixed.<br>☐ Every measurement has a unit.<br>☐ Every field that can be missing is Optional.<br>☐ Every List says its order, and its length if there is a limit.<br>☐ Every Map says what the key is.<br>☐ Every enum starts with 0 = not set.</p>
 <h2 id="names">Naming rules</h2>
 <table><thead><tr><th>Item</th><th>Rule</th><th>Example</th></tr></thead>
 <tr><td>Module</td><td>Small letters, digits, <code>_</code></td><td><code>rain_gauge</code></td></tr>

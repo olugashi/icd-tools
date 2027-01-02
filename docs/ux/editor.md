@@ -29,7 +29,7 @@ The **Type** tab shows the fields or values inside the type of the selected fiel
 
 ## Messages and structures
 
-**Add message** creates something that is sent. **Add structure** creates a part of other messages, such as a header. The tree marks them with **M** and **S**, and the **Kind** list changes one into the other. Only a message shows who sends and receives it, its rate and its address. Inside a message, only structures and enums can be added.
+**Add message** creates something that is sent. **Add structure** creates a part of other messages, such as a header. The tree marks them with **M** and **S**, and the **Kind** list changes one into the other. Inside a message, only structures and enums can be added.
 
 ## Loading files
 

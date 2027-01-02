@@ -4,15 +4,12 @@ using Icd.Core.Proto;
 namespace Icd.Core.Documents;
 
 /// <summary>A message that is sent on its own, with everything that it contains.</summary>
-/// <param name="Facts">How the message is sent, such as its sender.</param>
 public sealed record DocumentMessage(
-    string Name, string Package, string Comment, bool Deprecated, IReadOnlyList<DocumentFact> Facts, IReadOnlyList<DocumentField> Fields)
+    string Name, string Package, string Comment, bool Deprecated, IReadOnlyList<DocumentField> Fields)
 {
     /// <summary>Identifies the message inside a document.</summary>
     public string Id => $"t-{Package}-{Name}".Replace('.', '-');
 }
-
-public sealed record DocumentFact(string Label, string Value);
 
 /// <param name="Kind">A scalar type, or <c>struct</c>, <c>enum</c> or <c>map</c>.</param>
 /// <param name="TypeName">The name of the structure or enum, or the types of a map.</param>
@@ -43,9 +40,9 @@ internal sealed class MessageTree
         foreach (var message in messages)
         {
             var name = $"{scope}.{message.Name}";
-            if (message.Info is { } info)
+            if (message.Sent)
             {
-                yield return new DocumentMessage(message.Name, scope, message.Comment, message.Deprecated, Facts(info), Fields(message, [name]));
+                yield return new DocumentMessage(message.Name, scope, message.Comment, message.Deprecated, Fields(message, [name]));
             }
 
             foreach (var nested in Sent(name, message.Messages))
@@ -54,18 +51,6 @@ internal sealed class MessageTree
             }
         }
     }
-
-    private static List<DocumentFact> Facts(MessageInfo info) =>
-    [
-        .. new DocumentFact[]
-        {
-            new("Sender", info.Source),
-            new("Receiver", info.Target),
-            new("Messages per second", Text.Number(info.RateHz)),
-            new("Exchange", info.Exchange),
-            new("Routing key", info.RoutingKey),
-        }.Where(f => f.Value != ""),
-    ];
 
     /// <param name="path">The full names of the messages around the fields.</param>
     private List<DocumentField> Fields(IcdMessage message, IReadOnlyList<string> path) => [.. message.Fields.Select(f => Field(f, path))];

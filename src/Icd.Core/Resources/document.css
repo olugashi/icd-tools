@@ -57,8 +57,6 @@ details[open] > summary > .tg::after { display:none; }
 .badge-list + .enumv { margin-top:6px; }
 .line { display:block; white-space:pre-line; }
 .badge, .badge-list { margin-right:4px; }
-.meta { color:var(--muted); margin:0 0 10px; }
-.meta span { margin-right:18px; }
 .print-only { display:none; }
 .enumv { display:block; }
 .enumv span { display:block; }

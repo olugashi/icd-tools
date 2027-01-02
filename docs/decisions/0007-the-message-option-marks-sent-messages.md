@@ -6,4 +6,4 @@
 
 **Decision:** A message with the option `icd.v1.message` is sent on its own, even if the option is empty. A message without it is a structure.
 
-**Consequences:** No new option is needed, and files with sender or address details already have the correct kind. A structure cannot have these details.
+**Consequences:** No new option is needed, and files with details of earlier versions already have the correct kind.

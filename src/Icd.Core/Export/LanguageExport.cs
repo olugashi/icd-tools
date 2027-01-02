@@ -38,14 +38,9 @@ public abstract class LanguageExport
 
     private static IcdMessage Describe(IcdMessage message)
     {
-        var info = message.Info ?? new MessageInfo();
         return message with
         {
-            Info = null,
-            Comment = Join(
-                message.Comment,
-                Line("Sent by", info.Source), Line("Received by", info.Target), Line("Messages per second", Text.Number(info.RateHz)),
-                Line("Exchange", info.Exchange), Line("Routing key", info.RoutingKey)),
+            Sent = false,
             Fields = [.. message.Fields.Select(f => f with
             {
                 Unit = "",

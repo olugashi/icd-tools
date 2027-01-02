@@ -16,7 +16,6 @@ A module can be changed freely until its first publish. After that, these rules 
 | Change a field number | Not possible in the tool |
 | Change a message to a structure | Breaking |
 | Change a structure to a message | Allowed |
-| Change or remove a published exchange or routing key | Breaking |
 
 ## Names
 

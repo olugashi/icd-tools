@@ -1,4 +1,4 @@
-import type { Draft, Enum, Field, Message, MessageInfo, Module } from '../api/types';
+import type { Draft, Enum, Field, Message, Module } from '../api/types';
 
 /** Changes the draft. The change always gets the latest draft. */
 export type Edit = (change: (draft: Draft) => Draft) => void;
@@ -80,7 +80,7 @@ export function allTypes(draft: Draft): TypeInfo[] {
     messages.forEach((message, index) => {
       const name = `${scope}.${message.name}`;
       const here = `${path}/messages/${index}`;
-      result.push({ name, path: here, kind: message.info ? 'message' : 'structure', module });
+      result.push({ name, path: here, kind: message.sent ? 'message' : 'structure', module });
       visit(name, here, module, message.messages, message.enums);
     });
     enums.forEach((item, index) =>
@@ -204,14 +204,12 @@ export const newField = (values: Partial<Field> = {}): Field => ({
   ...values,
 });
 
-export const emptyInfo: MessageInfo = { source: '', target: '', rateHz: null, exchange: '', routingKey: '' };
-
-/** Creates a structure. A message that is sent also has `info`. */
-export const newMessage = (name: string, info: MessageInfo | null = null): Message => ({
+/** Creates a structure, or a message that is sent. */
+export const newMessage = (name: string, sent = false): Message => ({
   name,
   comment: '',
   deprecated: false,
-  info,
+  sent,
   fields: [],
   groups: [],
   messages: [],
@@ -261,6 +259,6 @@ export function newItem(draft: Draft, parent: Path, kind: NewItem): { list: Path
     : {
         list: `${parent}/messages`,
         index: container.messages.length,
-        item: kind === 'messages' ? newMessage(freeName('NewMessage', used), emptyInfo) : newMessage(freeName('NewStructure', used)),
+        item: kind === 'messages' ? newMessage(freeName('NewMessage', used), true) : newMessage(freeName('NewStructure', used)),
       };
 }

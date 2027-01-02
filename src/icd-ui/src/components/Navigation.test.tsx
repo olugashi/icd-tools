@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { api } from '../api/client';
 import type { Draft, Project } from '../api/types';
-import { emptyInfo, newEnum, newField, newMessage, newModule } from '../model/draft';
+import { newEnum, newField, newMessage, newModule } from '../model/draft';
 import { Editor } from './Editor';
 
 const value = (name: string, number: number) => ({ name, number, comment: '', deprecated: false });
@@ -13,7 +13,7 @@ const draft: Draft = {
     {
       ...newModule('oven'),
       messages: [{
-        ...newMessage('Report', emptyInfo),
+        ...newMessage('Report', true),
         fields: [
           newField({ name: 'temperature', number: 1, unit: '°C' }),
           newField({ name: 'place', number: 2, type: 'common.v1.Dough' }),
